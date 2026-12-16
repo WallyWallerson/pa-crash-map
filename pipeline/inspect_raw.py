@@ -16,7 +16,6 @@ import zipfile
 from pathlib import Path
 
 RAW = Path("data/raw")
-UNZIPPED = RAW / "unzipped"
 
 
 def guess_encoding(data: bytes) -> str:
@@ -56,19 +55,24 @@ def inspect_csv(path: Path) -> None:
         print(f"sample {i}:", "; ".join(f"{h}={v}" for h, v in zip(header, row)))
 
 
+def unzip_all(raw: Path = RAW) -> Path:
+    """Unzip every zip in raw/ into raw/unzipped/<zip name>/ (skips ones already unzipped)."""
+    unzipped = raw / "unzipped"
+    for z in sorted(raw.glob("*.zip")):
+        target = unzipped / z.stem
+        if not target.exists():
+            with zipfile.ZipFile(z) as zf:
+                zf.extractall(target)  # extractall refuses names like ../ that would escape the folder
+    return unzipped
+
+
 def main() -> None:
     print("Files in data/raw:")
     for f in sorted(RAW.iterdir()):
         if f.is_file():
             print(f"  {f.name}  ({f.stat().st_size / 1e6:.1f} MB)")
 
-    for z in sorted(RAW.glob("*.zip")):
-        target = UNZIPPED / z.stem
-        if not target.exists():
-            with zipfile.ZipFile(z) as zf:
-                zf.extractall(target)  # extractall refuses names like ../ that would escape the folder
-
-    for csv_path in sorted(UNZIPPED.rglob("*.csv")):
+    for csv_path in sorted(unzip_all().rglob("*.csv")):
         inspect_csv(csv_path)
 
 

@@ -77,6 +77,18 @@ python -m pipeline.inspect_raw
 Unzips everything in `data/raw/` into `data/raw/unzipped/` and prints, for every CSV: its table,
 encoding, row count, columns and 3 sample rows. What we learned is in `docs/DATA_NOTES.md`.
 
+## Build the clean data (Stage 2)
+
+```
+python -m pipeline.build
+```
+Rebuilds everything from the zips in `data/raw/`: `data/processed/crashes.parquet` (one row per crash)
+and the report `docs/DATA_QUALITY.md` (totals per year, missing locations, duplicates, and a comparison
+with PennDOT's published numbers). Code meanings live in `pipeline/codes.py`.
+
+To add a year: put its `Statewide_<YEAR>.zip` in `data/raw/`, add PennDOT's published totals for it
+to `pipeline/published_totals.csv`, and run the command again.
+
 ## Run the tests
 
 ```

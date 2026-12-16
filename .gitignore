@@ -6,6 +6,8 @@ data/processed/
 *.geojsonl
 *.zip
 *.csv
+# ...except our small lookup tables, which belong in git
+!pipeline/*.csv
 
 # Map tiles copied into the website
 web/public/tiles/
