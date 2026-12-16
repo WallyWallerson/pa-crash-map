@@ -4,7 +4,7 @@
 |---|---|
 | Look and feel | Similar to Flight Deck's map: https://www.tryflightdeck.com/map |
 | Reference site | Same: https://www.tryflightdeck.com/map |
-| Light or dark | Dark (dark mode first) |
+| Light or dark | Dark by default, with a light-mode button |
 | Colors | No fixed brand colors. Try a few accent-color themes and pick one. |
 | Name | Use a deliberately bad placeholder so it gets replaced later: **Fender Bender Finder** |
 | Who it's for | Anyone (the general public, no expertise needed) |

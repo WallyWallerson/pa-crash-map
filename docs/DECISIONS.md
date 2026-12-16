@@ -1,0 +1,60 @@
+# Decisions (from our interview, 2026-12-16)
+
+Everything we agreed on before building. If we change our mind, update this file.
+Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
+
+## How we work
+1. Stop after each stage; explain; wait for an OK before the next one.
+2. Claude runs the commands and shows the output, plus the commands to repeat them.
+3. Explanations: lots of detail (new files line by line, and the ideas behind them).
+4. Just for fun / learning. No deadline.
+5. Everything stays on this Windows PC, in this folder. No GitHub copy until Stage 8.
+   If work moves to the Mac too, set up a *private* GitHub backup then.
+6. Package versions are locked to exactly what we tested (`requirements.txt`, and later `package-lock.json`).
+
+## Data
+7. Claude downloads the files from PennDOT (free, no account): the dictionary and 2024 first.
+8. Build and test everything with 2024, then add all years 2006–2025 (about 500 MB of zips).
+9. 2025 is included and labeled **preliminary** everywhere.
+10. Claude looks up PennDOT's official yearly totals for the data quality report (with sources).
+11. County and municipality boundaries come from PennDOT/PASDA open data (terms checked first).
+12. Population for "per 10,000 residents": **2020 Census** counts, the same number for every year, labeled.
+13. If older years didn't record a detail, those crashes show as **"Not recorded"** (with a note), never quietly dropped.
+
+## Map
+14. Background map: **OpenFreeMap** (no key, no account). Terms checked in Stage 5.
+15. Zoomed out: hexagons, toggle between crashes / deaths / serious injuries.
+16. Dots appear at about "one town's streets" zoom (fine-tuned in Stage 4).
+17. Fatal crash dots drawn on top and a bit bigger, then serious injury, then the rest.
+18. By default the map shows **all** reportable crashes, including no-injury ones.
+19. Clicking a spot with several crashes: "3 crashes here" with ← → arrows.
+20. Crash card: full date + hour (e.g. "Sunday, March 3, 2024, around 5 PM"), no names, no blame language.
+21. Severity in plain words with the official term, e.g. "Someone was killed (Fatal)".
+22. Street name on the card and CSV, *if* the ROADWAY table has it (checked in Stage 1).
+23. Search: counties and towns only (no street-address search, which needs an outside service).
+24. "Near me" button (MapLibre's built-in one; location never leaves the phone).
+
+## Filters, charts, extras
+25. Filters work on everything (dots, hexagons, charts, CSV) using **DuckDB-WASM** and one small data file per year.
+26. First visit loads **2021–2025**; older years load when the slider is widened.
+27. Leaderboard and report cards show totals **and** per-10,000-resident rates.
+28. All Stage 6 extras: crash clock + charts, town report card, guided tours, compare + time-lapse.
+29. Compare mode: two counties, two towns, or two years.
+30. Every chart has a "Show as table" button (for screen readers and number lovers).
+31. CSV download: plain-word labels + CRN, up to 100,000 crashes at a time.
+32. Guided tour stories are chosen after Stage 3, from real numbers.
+
+## Look
+33. Style inspired by Flight Deck's map (borrow the style, not its code or images).
+34. Dark by default, with a light-mode button.
+35. Claude makes 3 accent themes in Stage 5; you pick one; severity colors stay color-blind-safe.
+36. Name: **Fender Bender Finder** (deliberately bad placeholder).
+37. Audience: anyone. English only for now.
+38. Current Chrome, Edge, Firefox, Safari (incl. iPhone) from about the last 2 years.
+39. No analytics, no tracking, no cookies.
+
+## Tools, testing, launch
+40. Tests: pytest for data steps; a few Vitest tests for the trickiest website logic (like URL filters).
+41. WSL + tippecanoe installed at the start of Stage 4.
+42. Hosting (Cloudflare Pages or GitHub Pages) chosen at Stage 4 from real file sizes.
+    Code will be public with an MIT license under the name **WallyWallerson**. Nothing goes online without an OK for each step.
