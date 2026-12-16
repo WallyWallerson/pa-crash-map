@@ -69,6 +69,14 @@ If PowerShell says scripts are disabled, run once:
 
 You know it's active when your prompt starts with `(.venv)`.
 
+## Look at the raw data (Stage 1)
+
+```
+python -m pipeline.inspect_raw
+```
+Unzips everything in `data/raw/` into `data/raw/unzipped/` and prints, for every CSV: its table,
+encoding, row count, columns and 3 sample rows. What we learned is in `docs/DATA_NOTES.md`.
+
 ## Run the tests
 
 ```

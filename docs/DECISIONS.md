@@ -28,7 +28,8 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 17. Fatal crash dots drawn on top and a bit bigger, then serious injury, then the rest.
 18. By default the map shows **all** reportable crashes, including no-injury ones.
 19. Clicking a spot with several crashes: "3 crashes here" with ← → arrows.
-20. Crash card: full date + hour (e.g. "Sunday, March 3, 2024, around 5 PM"), no names, no blame language.
+20. Crash card: day of week, month, year + hour (e.g. "A Sunday in March 2024, around 5 PM"), no names, no blame language.
+    (Changed in Stage 1: PennDOT's data has no day-of-month column, so a full date isn't possible.)
 21. Severity in plain words with the official term, e.g. "Someone was killed (Fatal)".
 22. Street name on the card and CSV, *if* the ROADWAY table has it (checked in Stage 1).
 23. Search: counties and towns only (no street-address search, which needs an outside service).

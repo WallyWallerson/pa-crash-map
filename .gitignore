@@ -22,3 +22,6 @@ web/dist/
 # Computer junk
 .DS_Store
 Thumbs.db
+
+# PennDOT data dictionary (download it again from the link in README)
+docs/*.pdf
