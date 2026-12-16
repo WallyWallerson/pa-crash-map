@@ -262,3 +262,5 @@ if __name__ == "__main__":
     build()
     from pipeline import summaries  # Stage 3: small files for the website
     summaries.main()
+    from pipeline import tiles  # Stage 4: map tiles (needs tippecanoe)
+    tiles.main()

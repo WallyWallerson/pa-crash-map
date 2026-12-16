@@ -90,6 +90,17 @@ The same command then makes the website's data files in `web/public/data/` (Stag
 (`by_year.json`, `by_county.json`, ...), hexagon totals in 3 sizes (`hex/r5`, `r6`, `r7`, one file per year)
 and one crash file per year (`crashes/<year>.parquet`). To remake only these, run `python -m pipeline.summaries`.
 
+Last, it makes the map tiles for the crash dots (Stage 4): `web/public/tiles/<year>.pmtiles`, one per year,
+zoom 13–14, with every crash on the map. To remake only these, run `python -m pipeline.tiles`.
+This needs **tippecanoe**, which only runs on Linux/Mac. On Windows it runs inside WSL (Ubuntu):
+```
+wsl --install -d Ubuntu
+wsl -d Ubuntu -u root -e apt-get install -y tippecanoe
+```
+(Run the first one in a normal terminal window, since Windows asks for administrator permission. Then restart if asked,
+and create your Linux username and password when Ubuntu opens.) On a Mac: `brew install tippecanoe`.
+Without tippecanoe the build still works; it just skips the tiles and says so.
+
 To add a year: put its `Statewide_<YEAR>.zip` in `data/raw/`, add PennDOT's published totals for it
 to `pipeline/published_totals.csv`, and run the command again.
 
