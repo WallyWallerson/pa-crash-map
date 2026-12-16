@@ -22,13 +22,27 @@ or the dictionary says nothing, it's listed under **Surprises**.
 
 All from one zip: `Statewide_2024.zip` (24 MB zipped, 197 MB unzipped), dated 2026-06-05.
 
-- **Years:** only 2024 (every row has `CRASH_YEAR = 2024`).
+- **Years:** Stage 1 looked at 2024 only; see "All 20 years" below for the rest.
 - **Counties:** all 67 Pennsylvania counties (it's the statewide file).
 - **To cover everything:** PennDOT has statewide zips for **2006–2025**. We still need the other 19
   (`Statewide_2006.zip` … `Statewide_2025.zip`, about 24–26 MB each, ~475 MB total), from
   `https://gis.penndot.pa.gov/gishub/crashZip/Statewide/Statewide_<YEAR>.zip`. No 2026 file exists yet,
   and nothing before 2006. As we agreed, we download them after Stage 2 works with 2024.
   We can't yet tell whether older years use different file or column names; we'll check when they arrive.
+
+## All 20 years (added after Stage 2)
+
+All statewide zips for **2006–2025** are now in `data/raw/` (491 MB zipped). Checked:
+- Every year has the same 8 file names (`<TABLE>_<YEAR>.csv`), and CRASH, FLAGS and ROADWAY have exactly the
+  same columns as 2024 (102, 134 and 13). PennDOT seems to republish old years in today's format.
+- All files are UTF-8. Each file only holds its own year's crashes (`CRASH_YEAR` = the file's year).
+- No CRN appears in two years. Every code in the data is in the dictionary.
+- **Missing locations are much worse in old years:** 2006 = 15.0% (19,367 crashes), 2007 = 3.5%, 2008 = 2.5%,
+  then about 1% or less. Maps of 2006 will look emptier than they really were; the About page must say so.
+  About 1,000 per year have only the old "DD MM:SS" coordinate columns; we don't use those, because we don't know
+  why PennDOT left the decimal ones blank. (Possible later improvement, ask PennDOT first.)
+- Totals per year and the comparison with PennDOT's booklets are in `docs/DATA_QUALITY.md`: deaths match
+  every year (2013 and 2023 are 1 lower than the booklet), crashes are 0.1–1.1% higher than the booklets.
 
 ## How the tables connect
 
