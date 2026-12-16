@@ -260,3 +260,5 @@ def _print_summary(s: dict, out: Path, report: Path | None) -> None:
 
 if __name__ == "__main__":
     build()
+    from pipeline import summaries  # Stage 3: small files for the website
+    summaries.main()

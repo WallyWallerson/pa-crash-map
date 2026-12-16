@@ -86,6 +86,10 @@ Rebuilds everything from the zips in `data/raw/`: `data/processed/crashes.parque
 and the report `docs/DATA_QUALITY.md` (totals per year, missing locations, duplicates, and a comparison
 with PennDOT's published numbers). Code meanings live in `pipeline/codes.py`.
 
+The same command then makes the website's data files in `web/public/data/` (Stage 3): chart summaries
+(`by_year.json`, `by_county.json`, ...), hexagon totals in 3 sizes (`hex/r5`, `r6`, `r7`, one file per year)
+and one crash file per year (`crashes/<year>.parquet`). To remake only these, run `python -m pipeline.summaries`.
+
 To add a year: put its `Statewide_<YEAR>.zip` in `data/raw/`, add PennDOT's published totals for it
 to `pipeline/published_totals.csv`, and run the command again.
 
