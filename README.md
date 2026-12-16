@@ -60,6 +60,10 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
+If `py` is "not recognized" right after installing Python, your terminal still has the old
+program list. Close it and open a new one, or refresh it in place:
+`$env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`
+
 If PowerShell says scripts are disabled, run once:
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
