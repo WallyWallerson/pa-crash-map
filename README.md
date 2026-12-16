@@ -1,0 +1,83 @@
+# Fender Bender Finder (placeholder name)
+
+A free, public, interactive map of every reportable traffic crash in Pennsylvania,
+built from PennDOT's public crash data.
+
+> Status: Stage 0 (setup). Later stages will fill in this README.
+
+## Where the data comes from (free, no account)
+
+- Download page (PennDOT "Crash Data Download" app): https://experience.arcgis.com/experience/51809b06e7b140208a4ed6fbad964990
+  (linked from PennDOT's Crash Information Tool: https://crashinfo.penndot.pa.gov/PCIT/welcome.html, "Public Crash Databases")
+- Statewide zips, one per year 2006-2025: `https://gis.penndot.pa.gov/gishub/crashZip/Statewide/Statewide_<YEAR>.zip`
+- Data dictionary: https://gis.penndot.pa.gov/gishub/crashZip/Crash_Data_Dictionary_2026.pdf
+
+Put the zips in `data/raw/` and the dictionary PDF in `docs/`.
+
+## Tools you need
+
+| Tool | Mac | Windows |
+|---|---|---|
+| Homebrew (Mac only) | see https://brew.sh | - |
+| Python 3.12 | `brew install python@3.12` | `winget install -e --id Python.Python.3.12` |
+| Node.js 20.19+ or 22.12+ | `brew install node` | `winget install -e --id OpenJS.NodeJS.LTS` |
+| git | `brew install git` | `winget install -e --id Git.Git` |
+| tippecanoe (Stage 4) | `brew install tippecanoe` | inside WSL Ubuntu, see below |
+
+### tippecanoe on Windows (via WSL)
+
+tippecanoe only runs on Mac/Linux. On Windows we use WSL, Microsoft's free built-in Linux.
+
+```powershell
+wsl --install -d Ubuntu      # in PowerShell "Run as administrator", then restart the PC
+```
+
+Ubuntu opens and asks you to make a Linux username + password (it lives only on this PC).
+Then, in the Ubuntu window:
+
+```bash
+sudo apt update
+sudo apt install -y build-essential libsqlite3-dev zlib1g-dev git
+git clone https://github.com/felt/tippecanoe.git
+cd tippecanoe && make -j && sudo make install
+tippecanoe --version
+```
+
+## Set up the Python environment (once)
+
+Mac (Terminal):
+```bash
+cd ~/Projects/pa-crash-map
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Windows (PowerShell):
+```powershell
+cd C:\Users\walte\Projects\pa-crash-map
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+If PowerShell says scripts are disabled, run once:
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+
+You know it's active when your prompt starts with `(.venv)`.
+
+## Run the tests
+
+```
+pytest
+```
+
+## Project layout
+
+```
+data/raw/         PennDOT zips (not in git)
+data/processed/   cleaned data we build (not in git)
+docs/             data dictionary PDF + our notes
+pipeline/         Python data steps
+tests/            pytest tests
+web/              the website (Stage 5)
+```

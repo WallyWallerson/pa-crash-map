@@ -1,0 +1,6 @@
+# Python packages for the data pipeline. Install with:  pip install -r requirements.txt
+duckdb    # fast SQL on big CSV files, right on your laptop
+pandas    # tables in Python
+pyarrow   # reads/writes .parquet files
+h3        # hexagon grid for the zoomed-out map
+pytest    # runs our tests

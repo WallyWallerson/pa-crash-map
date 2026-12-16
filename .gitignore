@@ -1,0 +1,24 @@
+# Big data files: never commit these (rebuild them with the pipeline instead)
+data/raw/
+data/processed/
+*.pmtiles
+*.geojson
+*.geojsonl
+*.zip
+*.csv
+
+# Map tiles copied into the website
+web/public/tiles/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Node / website build
+node_modules/
+web/dist/
+
+# Computer junk
+.DS_Store
+Thumbs.db
