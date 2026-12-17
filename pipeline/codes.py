@@ -122,7 +122,7 @@ FLAGS = {
     "UNBELTED": "Anyone in the crash unbelted (applicable vehicles only)",
     "YOUNG_DRIVER": "At least one driver age 16-20",
     "MATURE_DRIVER": "At least one driver over the age of 65",
-    "PEDESTRIAN": "At least one pedestrian (definition changed 10-25)",
+    "PEDESTRIAN": "At least one pedestrian (definition changed Oct 2025)",
     "BICYCLE": "A bicycle was involved",
     "VULNERABLE_ROAD_USER": "At least one vulnerable road user (pedestrian, bicyclist, other pedalcyclist, personal conveyance)",
     "MOTORCYCLE": "At least one motorcycle",

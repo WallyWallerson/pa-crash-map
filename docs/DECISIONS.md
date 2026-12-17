@@ -49,7 +49,7 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 33. Style inspired by Flight Deck's map (borrow the style, not its code or images).
 34. Dark by default, with a light-mode button.
 35. Accent color: **Mono** (white on dark, near-black on light; picked in Stage 6 from Mono, Mint, Iris); severity colors stay color-blind-safe.
-36. Name: **Fender Bender Finder** (deliberately bad placeholder).
+36. Name: **Keystone Crash Map** (chosen at launch; replaced the placeholder "Fender Bender Finder"). Address stays /pa-crash-map/.
 37. Audience: anyone. English only for now.
 38. Current Chrome, Edge, Firefox, Safari (incl. iPhone) from about the last 2 years.
 39. No analytics, no tracking, no cookies.
@@ -103,3 +103,6 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     sub-folder (/pa-crash-map/). Tested with `npm run preview -- --base /pa-crash-map/`.
 63. `npm run deploy` force-pushes the built site to the gh-pages branch, so the repo holds only the newest copy of
     the ~350 MB of data instead of a new copy every year.
+64. Phones (640px or narrower): the top bar uses two lines (name + About, then search), the panels start below it,
+    and only one panel is open at a time, so nothing covers anything else. Checked at 375x812 and 375x667.
+65. The About window links to the GitHub repo for code and feedback (issues).

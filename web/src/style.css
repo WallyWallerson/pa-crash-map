@@ -203,10 +203,15 @@ button.bar-row:hover { background: var(--hover); }
 
 /* Phones: panel goes along the bottom, starts closed */
 @media (max-width: 640px) {
-  .brand { font-size: 15px; }
+  /* top bar in two lines: name + About, then the search box full width (88px tall in all) */
+  .topbar { top: 8px; left: 8px; right: 8px; flex-wrap: wrap; gap: 8px; }
+  .brand-row { width: 100%; justify-content: space-between; }
+  .brand { font-size: 15px; white-space: nowrap; }
+  .about-button { white-space: nowrap; }
+  .search { width: 100%; }
   /* bottom: 72px keeps the map credits (which must stay visible) uncovered */
-  .panel { top: auto; bottom: 72px; left: 8px; right: 8px; width: auto; max-height: 55%; }
-  /* charts at the top, left of the map buttons so those stay usable */
-  .panel.side { bottom: auto; top: 54px; left: 8px; right: 52px; width: auto; max-height: 45%; }
-  .maplibregl-ctrl-top-right { top: 54px; }
+  .panel { top: auto; bottom: 72px; left: 8px; right: 8px; width: auto; max-height: calc(100% - 400px); } /* stays below the map buttons */
+  /* charts below the top bar, left of the map buttons so those stay usable. Only one panel is open at a time (main.ts) */
+  .panel.side { bottom: auto; top: 96px; left: 8px; right: 58px; width: auto; max-height: calc(100% - 240px); } /* stays above the closed Explore bar */
+  .maplibregl-ctrl-top-right { top: 96px; }
 }

@@ -1,4 +1,4 @@
-# Fender Bender Finder (placeholder name)
+# Keystone Crash Map
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data.

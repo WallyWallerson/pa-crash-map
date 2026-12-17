@@ -1,4 +1,4 @@
-// Fender Bender Finder: the map page. Reads the files the Python pipeline made (web/public/data and /tiles).
+// Keystone Crash Map: the map page. Reads the files the Python pipeline made (web/public/data and /tiles).
 import {
   GeolocateControl, MapLibreMap, NavigationControl, Popup, addProtocol, setWorkerUrl,
   type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type IControl, type LngLat,
@@ -484,6 +484,11 @@ async function render() {
 }
 
 if (innerWidth <= 640) $<HTMLDetailsElement>("panel").open = false; // phones: start with the whole map visible
+// Phones: the two panels would cover each other, so opening one closes the other.
+const panels = [$<HTMLDetailsElement>("panel"), $<HTMLDetailsElement>("insights")];
+for (const p of panels) p.addEventListener("toggle", () => {
+  if (p.open && innerWidth <= 640) for (const other of panels) if (other !== p) other.open = false;
+});
 updatePanel(state); // fill in the panel right away, before the map has finished loading
 map.on("load", () => void render());
 map.on("style.load", () => { if (renderId) void render(); }); // after a light/dark swap
