@@ -21,21 +21,35 @@ import { colorBreaks, legendLabels, type Table } from "./stats";
 import { $, el, fmt, loadJson, loadOnce, query, yearsText } from "./ui";
 import "./style.css";
 
+// A page opened before a new deploy asks for code files the deploy replaced ("Failed to fetch dynamically imported
+// module"), say when a tour first starts the filter engine. Reload to get the new files; at most once a minute, so a
+// real outage shows its error instead of reloading forever.
+window.addEventListener("vite:preloadError", (e) => {
+  if (Date.now() - Number(sessionStorage.getItem("reloadedAt")) < 60_000) return;
+  sessionStorage.setItem("reloadedAt", String(Date.now()));
+  e.preventDefault();
+  location.reload();
+});
+
 // Lets MapLibre read our .pmtiles files (it asks for small parts of the file, not the whole thing).
 addProtocol("pmtiles", new Protocol().tile);
 setWorkerUrl(workerUrl);
 
 const DOT_ZOOM = 13; // dots from here (Stage 4 tiles start at zoom 13); hexagons below
 // Each hexagon size covers a range of zoom levels: big ones zoomed out, small ones zoomed in.
-const HEX_ZOOMS: Record<number, [number, number]> = { 5: [0, 8], 6: [8, 10.5], 7: [10.5, DOT_ZOOM] };
+// The smallest size stays half a zoom step past DOT_ZOOM, fading out over the dots, so there's never an empty map.
+const HEX_FADE_OUT = DOT_ZOOM + 0.5;
+const HEX_ZOOMS: Record<number, [number, number]> = { 5: [0, 8], 6: [8, 10.5], 7: [10.5, HEX_FADE_OUT] };
 const HEX_SIZES: Record<number, string> = { 5: "about 250 km²", 6: "about 36 km²", 7: "about 5 km²" };
 const BASEMAPS = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
 // Hexagon colors: "magma", a color scale that still reads in order for color-blind people.
 const HEX_COLORS = ["#3b0f70", "#8c2981", "#de4968", "#fe9f6d", "#fcfdbf"];
-// Hexagons fade as you zoom in, so streets and town names show more and more, until they're gone at the zoom
-// where the crash dots take over. The legend shows the zoomed-out strength, so its colors stay easy to read.
+// Hexagons fade as you zoom in, so streets and town names show more and more, but stay easy to see until the
+// crash dots appear at DOT_ZOOM; then they fade out over the dots (decision 66). The legend shows the
+// zoomed-out strength, so its colors stay easy to read.
 const HEX_OPACITY_MAX = 0.8;
-const HEX_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 6, HEX_OPACITY_MAX, DOT_ZOOM, 0];
+const HEX_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"],
+  6, HEX_OPACITY_MAX, 12, 0.45, DOT_ZOOM, 0.35, HEX_FADE_OUT, 0];
 // Dot colors: Okabe-Ito, made to be told apart by color-blind people; size also shows severity (decision 17).
 const DOT_LEGEND = [
   { label: "Someone killed", color: "#D55E00", size: 14 },
@@ -142,6 +156,12 @@ const hexRes = () => Number(Object.entries(HEX_ZOOMS).find(([, [lo, hi]]) => map
 const hexData: Record<number, { key: string; totals: HexTotals }> = {}; // what each size was last built for
 const hexBuild: Record<number, number> = {}; // counts builds per size, so a slow old build can't overwrite a newer one
 
+/** The lowest of these layers on the map (to put a new layer under all of them), or undefined for the top. */
+function lowestOf(ids: string[]) {
+  const order = map.getStyle().layers.map((l) => l.id);
+  return ids.filter((id) => map.getLayer(id)).sort((x, y) => order.indexOf(x) - order.indexOf(y))[0];
+}
+
 /** Only the hexagon size for the current zoom is downloaded and built (Stage 7 speed-up): the other sizes wait
  *  until you zoom to them. Each size is kept until the years or filters change. */
 async function updateHexes(s: State, isCurrent: () => boolean) {
@@ -168,7 +188,7 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
       map.addLayer({
         id, type: "fill", source: id, minzoom: HEX_ZOOMS[res][0], maxzoom: HEX_ZOOMS[res][1],
         paint: { "fill-opacity": HEX_OPACITY, "fill-outline-color": "rgba(0,0,0,0.35)" },
-      }, map.getLayer("place-casing") ? "place-casing" : undefined); // under a report card's town border
+      }, lowestOf(["place-casing", ...dotLayerIds()])); // under the dots and a report card's town border
     }
   }
   hexBreaks[res] = colorBreaks([...hexData[res].totals.values()].map((t) => t[s.show]));
