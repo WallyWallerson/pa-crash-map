@@ -12,6 +12,7 @@ What it does:
 import csv
 import io
 import re
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -56,13 +57,19 @@ def inspect_csv(path: Path) -> None:
 
 
 def unzip_all(raw: Path = RAW) -> Path:
-    """Unzip every zip in raw/ into raw/unzipped/<zip name>/ (skips ones already unzipped)."""
+    """Unzip every zip in raw/ into raw/unzipped/<zip name>/. A zip that changed since it was last unzipped
+    (say, a fresh download of the preliminary year) is unzipped again, so the build never quietly uses old files."""
     unzipped = raw / "unzipped"
     for z in sorted(raw.glob("*.zip")):
         target = unzipped / z.stem
-        if not target.exists():
-            with zipfile.ZipFile(z) as zf:
-                zf.extractall(target)  # extractall refuses names like ../ that would escape the folder
+        stamp = target / ".from-zip"  # the zip's size and time when it was unzipped
+        info = f"{z.stat().st_size} {z.stat().st_mtime_ns}"
+        if stamp.exists() and stamp.read_text() == info:
+            continue
+        shutil.rmtree(target, ignore_errors=True)  # files from the old download go, so none are left over
+        with zipfile.ZipFile(z) as zf:
+            zf.extractall(target)  # extractall refuses names like ../ that would escape the folder
+        stamp.write_text(info)
     return unzipped
 
 

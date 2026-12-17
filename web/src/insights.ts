@@ -4,9 +4,9 @@
 import type { GeoJSONSource, LngLatBoundsLike, MapLibreMap } from "maplibre-gl";
 import type { Codes } from "./card";
 import { bars, clock, columns } from "./charts";
-import { isFiltered, parseState, whereSql, type Measure, type State } from "./state";
 import { colorBreaks, sumTable, toCsv, type Table, type Totals } from "./stats";
-import { $, el, fmt, loadJson, query } from "./ui";
+import { isFiltered, parseState, whereSql, yearRange, type Measure, type State } from "./state";
+import { $, el, fmt, loadOnce, query, yearsText } from "./ui";
 
 export type Ctx = {
   map: MapLibreMap;
@@ -34,14 +34,12 @@ const CONDITIONS = { collision_type: "Type of crash", weather: "Weather", illumi
 type Condition = keyof typeof CONDITIONS;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-const files = new Map<string, Promise<unknown>>();
-const cached = <T,>(path: string) => (files.get(path) ?? files.set(path, loadJson<T>(path)).get(path)!) as Promise<T>;
+const range = (from: number, to: number) => yearRange({ from, to });
 
 /** Totals grouped by a spec's columns, for years from..to with the filters, plus `where` (one place). */
 async function grouped(spec: Spec, s: State, from: number, to: number, where = ""): Promise<Map<string, Totals>> {
   if (!isFiltered(s) && !where) {
-    const file = await cached<Table | Record<string, Table>>(`/data/${spec.file}.json`);
+    const file = await loadOnce<Table | Record<string, Table>>(`/data/${spec.file}.json`);
     return sumTable(spec.part ? (file as Record<string, Table>)[spec.part] : (file as Table), from, to, spec.json);
   }
   const cols = spec.sql.join(", ");
@@ -117,7 +115,6 @@ export function initInsights(ctx: Ctx) {
   }
 
   const words = (s: State) => ctx.measureWords[s.show];
-  const yearsText = (s: State) => (s.from === s.to ? `${s.from}` : `${s.from}–${s.to}`);
   const filteredNote = (s: State) => (isFiltered(s) ? " (matching your filters)" : "");
 
   /** Crashes and deaths per year (or per month when only one year is chosen). `years` reuses a per-year query already made. */
@@ -213,7 +210,7 @@ export function initInsights(ctx: Ctx) {
     const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
     let shape = empty;
     if (place?.kind === "town") {
-      const towns = await cached<GeoJSON.FeatureCollection>("/data/towns.geojson"); // 0.6 MB, only loaded now
+      const towns = await loadOnce<GeoJSON.FeatureCollection>("/data/towns.geojson"); // 0.6 MB, only loaded now
       shape = { type: "FeatureCollection", features: towns.features.filter((f) => f.properties?.code === place!.code) };
     }
     const source = map.getSource<GeoJSONSource>("place");
@@ -323,7 +320,7 @@ export function initInsights(ctx: Ctx) {
   type Tour = { title: string; summary: string; steps: { text: string; search: string; center: [number, number]; zoom: number }[] };
   let tour: { t: Tour; step: number } | null = null;
   async function toursTab(): Promise<HTMLElement[]> {
-    const all = await cached<Tour[]>("/data/tours.json");
+    const all = await loadOnce<Tour[]>("/data/tours.json");
     if (!tour) {
       return [el("p", { className: "muted", textContent: "Short stories from the data. Each one moves the map and sets the filters." }),
         ...all.map((t) => el("button", { type: "button", className: "tour", onclick: () => go({ t, step: 0 }) },

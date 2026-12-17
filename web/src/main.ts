@@ -18,7 +18,7 @@ import {
   type Measure, type SeverityGroup, type State,
 } from "./state";
 import { colorBreaks, legendLabels, type Table } from "./stats";
-import { $, el, fmt, loadJson, query } from "./ui";
+import { $, el, fmt, loadJson, loadOnce, query, yearsText } from "./ui";
 import "./style.css";
 
 // Lets MapLibre read our .pmtiles files (it asks for small parts of the file, not the whole thing).
@@ -47,8 +47,6 @@ const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "De
 
 type Meta = { years: number[]; preliminary_year: number; built: string };
 type HexTotals = Map<string, Record<Measure, number>>;
-
-const yearsText = (s: State) => (s.from === s.to ? `${s.from}` : `${s.from}–${s.to}`);
 
 const [meta, codes, byYear, places] = await Promise.all([
   loadJson<Meta>("/data/meta.json"), loadJson<Codes>("/data/codes.json"),
@@ -419,7 +417,12 @@ $("open-about").onclick = async () => {
     `with crashes through ${last}.`;
   $<HTMLDialogElement>("about").showModal();
   // the crash clock's left-out crashes come from a bigger file, so it's only loaded when the window opens
-  const clock = await loadJson<Table>("/data/by_hour_day.json");
+  // (once: the charts panel shares it)
+  const clock = await loadOnce<Table>("/data/by_hour_day.json").catch(() => null);
+  if (!clock) {
+    $("about-hour").textContent = "Couldn't load the numbers for crashes with no recorded hour. Close this window and open it again to retry.";
+    return;
+  }
   const unknown = clock.rows.reduce((a, r) => a + (r[clock.columns.indexOf("hour")] === null ? (r[clock.columns.indexOf("crashes")] as number) : 0), 0);
   $("about-hour").textContent = `${fmt(unknown)} crashes (${pct(unknown, all)}) have no recorded hour, so they're left out of the crash clocks ` +
     `and the time-of-day filter.`;

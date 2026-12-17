@@ -13,11 +13,9 @@ Files:
   codes.json            code -> label lookups (from pipeline/codes.py)
   by_year.json          crashes, deaths, serious injuries, fatal crashes, missing locations per year
   by_county.json        per year and county
-  by_municipality.json  per year and municipality
   by_hour_day.json      per year, day of week and hour (crash clock)
   by_month.json         per year and month
   by_conditions.json    per year for weather, lighting, road surface, collision type
-  by_flag.json          per year, how many crashes had each flag
   hex/r5|r6|r7/<year>.json   hexagon totals (located crashes only), one file per year
   crashes/<year>.parquet     every crash of that year, for filtering in the browser, plus its hexagon
                              ids (r5, r6, r7) so filtered hexagons can be counted in the browser
@@ -73,8 +71,6 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
         "years": years,
         "preliminary_year": years[-1],  # PennDOT's newest year is still getting late reports (decision 9)
         "built": date.today().isoformat(),
-        "source": "Pennsylvania Department of Transportation (PennDOT) public crash data",
-        "hex_resolutions": HEX_RESOLUTIONS,
     })
     _write(out / "codes.json", {
         "day_of_week": codes.DAY_OF_WEEK, "severity": codes.SEVERITY, "severity_plain": codes.SEVERITY_PLAIN,
@@ -89,20 +85,12 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
                count(*) filter (where location_status <> 'ok') as not_on_map
         from crashes group by year order by year"""))
     _write(out / "by_county.json", _grouped(con, "county"))
-    _write(out / "by_municipality.json", _grouped(con, "municipality"))
     _write(out / "by_hour_day.json", _grouped(con, "day_of_week", "hour"))  # hour null = unknown hour
     _write(out / "by_month.json", _grouped(con, "month"))
     _write(out / "by_conditions.json", {
         name: _table(con, f"select year, {col} as code, {MEASURES} from crashes group by all order by all")
         for name, col in CONDITIONS.items()
     })
-    # UNPIVOT turns the 39 flag columns into rows (year, flag, value), so one GROUP BY counts them all.
-    flag_cols = ", ".join(f.lower() for f in codes.FLAGS)
-    _write(out / "by_flag.json", _table(con, f"""
-        select year, flag, {MEASURES} from (
-            unpivot (select year, fatal_count, serious_injury_count, {flag_cols} from crashes)
-            on {flag_cols} into name flag value is_set
-        ) where is_set = 1 group by all order by all"""))
 
     _write_hexes(con, out, years)
     if census:

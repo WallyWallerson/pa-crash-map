@@ -88,4 +88,4 @@ export function whereSql(s: State): string {
   return parts.length ? parts.join(" and ") : "true";
 }
 
-export const yearRange = (s: State) => Array.from({ length: s.to - s.from + 1 }, (_, i) => s.from + i);
+export const yearRange = (s: { from: number; to: number }) => Array.from({ length: s.to - s.from + 1 }, (_, i) => s.from + i);

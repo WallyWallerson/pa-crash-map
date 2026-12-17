@@ -1,8 +1,9 @@
 // Vitest tests for the trickiest website logic: the address bar and the crash card words.
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { crashCard, hourText, whenText, type Codes } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql } from "./state";
 import { colorBreaks, legendLabels, sumTable, toCsv } from "./stats";
+import { loadOnce } from "./ui";
 
 const YEARS = Array.from({ length: 20 }, (_, i) => 2006 + i); // 2006-2025
 
@@ -105,7 +106,20 @@ describe("chart math", () => {
   });
 
   test("CSV keeps commas, quotes and spreadsheet formulas safe", () => {
-    expect(toCsv(["street", "n"], [['MAIN ST & "A" ST, NORTH', -3], ["=HYPERLINK()", null]]))
-      .toBe('street,n\r\n"MAIN ST & ""A"" ST, NORTH",-3\r\n\'=HYPERLINK(),\r\n');
+    expect(toCsv(["street", "n"], [['MAIN ST & "A" ST, NORTH', -3], ["=HYPERLINK()", null], ["-2+3+cmd|' /C calc'!A0", -75.16]]))
+      .toBe('street,n\r\n"MAIN ST & ""A"" ST, NORTH",-3\r\n\'=HYPERLINK(),\r\n\'-2+3+cmd|\' /C calc\'!A0,-75.16\r\n');
+  });
+});
+
+describe("downloads", () => {
+  test("a file is downloaded once, but a failed download is tried again", async () => {
+    const answers = [new Response("", { status: 503 }), Response.json({ ok: 1 })];
+    const fetch = vi.fn(async () => answers.shift()!);
+    vi.stubGlobal("fetch", fetch);
+    await expect(loadOnce("/data/x.json")).rejects.toThrow("503");
+    expect(await loadOnce("/data/x.json")).toEqual({ ok: 1 }); // the failure wasn't kept
+    expect(await loadOnce("/data/x.json")).toEqual({ ok: 1 }); // and now it's kept
+    expect(fetch).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
   });
 });

@@ -49,8 +49,9 @@ export function legendLabels(breaks: number[]): string[] {
 export function toCsv(columns: string[], rows: unknown[][]): string {
   const cell = (v: unknown) => {
     const text = v === null || v === undefined ? "" : String(v);
-    // A value starting with = + - @ could run as a formula in a spreadsheet, so it gets a ' in front.
-    const safe = /^[=+\-@]/.test(text) && !/^-?\d/.test(text) ? `'${text}` : text;
+    // A value starting with = + - @ (or a tab or line break) could run as a formula in a spreadsheet, so it gets
+    // a ' in front. Only plain numbers like -3 or -75.16 are left alone: "-2+3+cmd|..." is an attack, not a number.
+    const safe = /^[=+\-@\t\r]/.test(text) && !/^-?\d+(\.\d+)?$/.test(text) ? `'${text}` : text;
     return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
   };
   return [columns, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";

@@ -28,8 +28,6 @@ def test_summaries_add_up(tmp_path):
     clock = load(out, "by_hour_day.json")["rows"]
     assert {r[2]: r[3] for r in clock} == {7: 3, None: 1}  # hour -> crashes
 
-    flags = load(out, "by_flag.json")["rows"]
-    assert flags == [[2024, "speeding", 1, 0, 0]]  # only crash A was speeding
     assert (out / "crashes" / "2024.parquet").exists()
 
 

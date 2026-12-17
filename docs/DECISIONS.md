@@ -91,3 +91,6 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     and charts were already color-blind-safe (Okabe-Ito, magma, one-hue blues) and every chart has "Show as table".
 58. Opening a report card on a middle-sized screen (when the place wouldn't fit between the two panels) folds the
     Explore panel away; one click opens it again.
+59. A zip is unzipped again whenever it changed (size or time differs from when it was last unzipped), so a
+    fresh download of the preliminary year is never silently ignored. The old folder is deleted first.
+60. Files the website never reads are not built: by_municipality.json and by_flag.json were removed (1 MB).

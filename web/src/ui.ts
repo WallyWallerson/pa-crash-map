@@ -6,6 +6,17 @@ export async function loadJson<T>(path: string): Promise<T> {
   return res.json();
 }
 
+const loaded = new Map<string, Promise<unknown>>();
+/** Like loadJson, but each file is downloaded once and kept. A failed download is forgotten, so the next try
+ *  downloads it again instead of failing forever (say, after a phone loses signal for a moment). */
+export function loadOnce<T>(path: string): Promise<T> {
+  if (!loaded.has(path)) loaded.set(path, loadJson<T>(path).catch((err) => { loaded.delete(path); throw err; }));
+  return loaded.get(path) as Promise<T>;
+}
+
+/** "2024" or "2021–2025". */
+export const yearsText = (s: { from: number; to: number }) => (s.from === s.to ? `${s.from}` : `${s.from}–${s.to}`);
+
 export const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 /** Makes a page element. Text always goes in as text (never as HTML), so data can't turn into code. */
