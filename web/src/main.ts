@@ -11,16 +11,18 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
 import { cellToBoundary } from "h3-js";
 import { crashCard, type Codes, type CrashProps } from "./card";
+import { hourName } from "./charts";
+import { downloadCsv, initInsights } from "./insights";
 import {
   FLAG_GROUPS, MEASURES, SEVERITY_GROUPS, isFiltered, parseState, stateToSearch, whereSql, yearRange,
   type Measure, type SeverityGroup, type State,
 } from "./state";
+import { colorBreaks, legendLabels, type Table } from "./stats";
+import { $, el, fmt, loadJson, query } from "./ui";
 import "./style.css";
 
 // Lets MapLibre read our .pmtiles files (it asks for small parts of the file, not the whole thing).
 addProtocol("pmtiles", new Protocol().tile);
-// DuckDB's code only downloads the first time a filter is used, so the map itself loads faster.
-const query = async (years: number[], sql: string) => (await import("./db")).query(years, sql);
 setWorkerUrl(workerUrl);
 
 const DOT_ZOOM = 13; // dots from here (Stage 4 tiles start at zoom 13); hexagons below
@@ -39,24 +41,9 @@ const DOT_LEGEND = [
 ];
 const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "Deaths", serious_injuries: "Serious injuries" };
 
-type Table = { columns: string[]; rows: (number | string | null)[][] };
 type Meta = { years: number[]; preliminary_year: number };
 type HexTotals = Map<string, Record<Measure, number>>;
 
-async function loadJson<T>(path: string): Promise<T> {
-  const res = await fetch(path);
-  if (!res.ok) throw new Error(`Couldn't load ${path} (${res.status})`);
-  return res.json();
-}
-
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-/** Makes a page element. Text always goes in as text (never as HTML), so data can't turn into code. */
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...kids);
-  return node;
-}
-const fmt = (n: number) => n.toLocaleString("en-US");
 const yearsText = (s: State) => (s.from === s.to ? `${s.from}` : `${s.from}–${s.to}`);
 
 const [meta, codes, byYear, places] = await Promise.all([
@@ -90,7 +77,7 @@ class ThemeToggle implements IControl {
 }
 map.addControl(new ThemeToggle(), "top-right");
 
-const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots");
+const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots") || id === "place";
 function setLight(light: boolean) {
   document.documentElement.classList.toggle("light", light);
   // Swap the background map but keep our hexagons and dots on top.
@@ -133,15 +120,6 @@ function hexShapes(totals: HexTotals): GeoJSON.FeatureCollection {
       return { type: "Feature", properties: t, geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] } };
     }),
   };
-}
-
-/** Where the colors change, from the data itself: half the hexagons get the first color, the top 3% the last. */
-function colorBreaks(values: number[]): number[] {
-  const sorted = values.filter((v) => v > 0).sort((a, b) => a - b);
-  if (!sorted.length) return [];
-  const round = (v: number) => Number(v.toPrecision(v < 10 ? 1 : 2)); // 1,234 -> 1,200: easier to read in the legend
-  const breaks = [0.5, 0.75, 0.9, 0.97].map((q) => round(sorted[Math.floor(q * (sorted.length - 1))]));
-  return [...new Set(breaks)].filter((b) => b > 1); // the map needs each break bigger than the last
 }
 
 const hexBreaks: Record<number, number[]> = {};
@@ -211,7 +189,9 @@ function updateDotLayers(s: State) {
 }
 
 /** With filters on, ask DuckDB which crashes on screen match, and hide the other dots. */
+let dotFilterId = 0;
 async function updateDotFilter(s: State, isCurrent: () => boolean) {
+  const id = ++dotFilterId; // every map move or render asks again; only the newest answer counts
   let filter: FilterSpecification | null = null;
   if (isFiltered(s)) {
     filter = ["boolean", false]; // zoomed out, dots aren't shown anyway
@@ -220,7 +200,7 @@ async function updateDotFilter(s: State, isCurrent: () => boolean) {
       const rows = await query(yearRange(s), `select crn from crashes where location_status = 'ok' and ${whereSql(s)}
         and lat between ${b.getSouth().toFixed(5)} and ${b.getNorth().toFixed(5)}
         and lon between ${b.getWest().toFixed(5)} and ${b.getEast().toFixed(5)}`);
-      if (!isCurrent()) return;
+      if (!isCurrent() || id !== dotFilterId) return;
       const crns = rows.map((r) => r.crn as string);
       if (crns.length) filter = ["match", ["get", "crn"], crns, true, false];
     }
@@ -272,7 +252,7 @@ map.on("mousemove", (e) => {
 function setState(change: Partial<State>) {
   state = { ...state, ...change };
   history.replaceState(null, "", `${location.pathname}${stateToSearch(state, meta.years)}${location.hash}`);
-  void render();
+  return render();
 }
 
 for (const id of ["from", "to"]) {
@@ -310,7 +290,11 @@ for (const [group, flags] of Object.entries(FLAG_GROUPS)) {
     ...Object.entries(flags).map(([flag, text]) => chip(text, codes.flags?.[flag] ?? "",
       () => state.flags.includes(flag), () => setState({ flags: toggled(state.flags, flag) })))));
 }
-$("clear-filters").onclick = () => setState({ severity: [], flags: [] });
+const hourSelect = $<HTMLSelectElement>("hour");
+hourSelect.append(el("option", { value: "", textContent: "Any time" }),
+  ...Array.from({ length: 24 }, (_, h) => el("option", { value: String(h), textContent: `${hourName(h)} (${h}:00–${h}:59)` })));
+hourSelect.onchange = () => setState({ hour: hourSelect.value === "" ? null : Number(hourSelect.value) });
+$("clear-filters").onclick = () => setState({ severity: [], flags: [], hour: null });
 
 function updatePanel(s: State) {
   $<HTMLSelectElement>("from").value = String(s.from);
@@ -319,7 +303,8 @@ function updatePanel(s: State) {
     b.setAttribute("aria-checked", String(b.dataset.measure === s.show));
   }
   for (const [b, isOn] of chips) b.setAttribute("aria-pressed", String(isOn()));
-  const n = s.severity.length + s.flags.length;
+  hourSelect.value = s.hour === null ? "" : String(s.hour);
+  const n = s.severity.length + s.flags.length + (s.hour === null ? 0 : 1);
   $("filter-count").textContent = n ? `(${n} on)` : "";
 }
 
@@ -363,38 +348,61 @@ function updateLegend() {
   }
   const res = Number(Object.entries(HEX_ZOOMS).find(([, [lo, hi]]) => zoom >= lo && zoom < hi)?.[0] ?? 5);
   const breaks = hexBreaks[res] ?? [];
-  const edges = [1, ...breaks];
+  const labels = legendLabels(breaks);
   $("legend").replaceChildren(
     el("div", { className: "legend-title", textContent: `${MEASURE_WORDS[state.show]} per hexagon (${HEX_SIZES[res]}), ${yearsText(state)}` }),
-    ...hexColorsFor(breaks).map((color, i) => el("div", { className: "legend-row" }, swatch("swatch", `background:${color}`),
-      i === breaks.length ? `${fmt(edges[i])} or more`
-        : edges[i] === edges[i + 1] - 1 ? fmt(edges[i]) : `${fmt(edges[i])}–${fmt(edges[i + 1] - 1)}`)),
+    ...hexColorsFor(breaks).map((color, i) => el("div", { className: "legend-row" }, swatch("swatch", `background:${color}`), labels[i])),
     el("div", { className: "legend-title", textContent: "Zoom in to see each crash." }),
   );
 }
 
-// ---------- search (decision 23) ----------
-const placeBoxes = new Map<string, [number, number, number, number]>();
-for (const [kind, code, name, west, south, east, north] of places.rows) {
-  const countyCode = kind === "county" ? code : Math.floor((code as number) / 1000); // town 2301 is in county 2
-  const text = kind === "county" ? `${name} County` : `${name}, ${codes.county?.[String(countyCode)]} County`;
-  placeBoxes.set(text, [west, south, east, north] as [number, number, number, number]);
-  $("places").append(el("option", { value: text }));
-}
-$<HTMLInputElement>("search").addEventListener("change", (e) => {
-  const box = placeBoxes.get((e.target as HTMLInputElement).value);
-  if (box) map.fitBounds(box, { padding: 60, maxZoom: 15 });
+// ---------- the right-hand panel: charts, report cards, compare, tours (Stage 6) ----------
+const insights = initInsights({
+  map, codes, years: meta.years, places, getState: () => state, setState: (c) => void setState(c), measureWords: MEASURE_WORDS,
 });
 
-// ---------- accent themes (decision 35) ----------
-const themeButtons = document.querySelectorAll<HTMLButtonElement>(".themes button");
-for (const b of themeButtons) {
-  b.setAttribute("aria-pressed", String(b.dataset.accent === document.documentElement.dataset.accent));
-  b.onclick = () => {
-    document.documentElement.dataset.accent = b.dataset.accent;
-    for (const other of themeButtons) other.setAttribute("aria-pressed", String(other === b));
-  };
+// ---------- search (decision 23): picking a place opens its report card ----------
+const placeKeys = new Map<string, string>(); // "Pittsburgh City, Allegheny County" -> "town:2301"
+for (const [key, info] of insights.placeInfo) {
+  placeKeys.set(info.name, key);
+  $("places").append(el("option", { value: info.name }));
 }
+$<HTMLInputElement>("search").addEventListener("change", (e) => {
+  const key = placeKeys.get((e.target as HTMLInputElement).value);
+  if (key) insights.openByKey(key);
+});
+
+// ---------- time-lapse: show one year (or one hour of the day) at a time ----------
+let stopPlaying: (() => void) | null = null;
+async function play(kind: "years" | "hours") {
+  if (stopPlaying) return stopPlaying(); // pressing a play button while playing stops it
+  let stopped = false;
+  stopPlaying = () => { stopped = true; };
+  const button = $(`play-${kind}`), label = button.textContent, overlay = $("playing");
+  const saved = { from: state.from, to: state.to, hour: state.hour };
+  button.textContent = "■ Stop";
+  overlay.hidden = false;
+  for (const v of kind === "years" ? meta.years : Array.from({ length: 24 }, (_, h) => h)) {
+    if (stopped) break;
+    overlay.textContent = kind === "years" ? `${v}` : `${hourName(v)} to ${hourName((v + 1) % 24)}`;
+    await setState(kind === "years" ? { from: v, to: v } : { hour: v });
+    await new Promise((r) => setTimeout(r, 900)); // time to look before the next step
+  }
+  stopPlaying = null;
+  overlay.hidden = true;
+  button.textContent = label;
+  void setState(saved);
+}
+$("play-years").onclick = () => void play("years");
+$("play-hours").onclick = () => void play("hours");
+
+// ---------- CSV of the crashes on screen ----------
+$<HTMLButtonElement>("download-view").onclick = (e) => {
+  const b = map.getBounds();
+  const where = `location_status = 'ok' and lat between ${b.getSouth().toFixed(5)} and ${b.getNorth().toFixed(5)}
+    and lon between ${b.getWest().toFixed(5)} and ${b.getEast().toFixed(5)}`;
+  void downloadCsv({ codes }, state, where, `pa-crashes-${state.from}-${state.to}.csv`, e.currentTarget as HTMLButtonElement);
+};
 
 // ---------- putting it together ----------
 let renderId = 0;
@@ -407,7 +415,7 @@ async function render() {
   const status = $("status");
   const slow = isFiltered(s) ? setTimeout(() => { status.textContent = "Loading the filter engine (8 MB, first time only)…"; }, 400) : 0;
   try {
-    await Promise.all([updateHexes(s, isCurrent), updateTotals(s, isCurrent), updateDotFilter(s, isCurrent)]);
+    await Promise.all([updateHexes(s, isCurrent), updateTotals(s, isCurrent), updateDotFilter(s, isCurrent), insights.update()]);
     if (isCurrent()) status.textContent = "";
   } catch (err) {
     console.error(err);
@@ -417,6 +425,7 @@ async function render() {
   }
 }
 
+if (innerWidth <= 640) $<HTMLDetailsElement>("panel").open = false; // phones: start with the whole map visible
 updatePanel(state); // fill in the panel right away, before the map has finished loading
 map.on("load", () => void render());
 map.on("style.load", () => { if (renderId) void render(); }); // after a light/dark swap

@@ -1,7 +1,7 @@
 # Tests for pipeline/summaries.py, using the same tiny made-up crashes as test_build.py.
 import json
 
-from pipeline import build, codes, summaries
+from pipeline import build, summaries
 from tests.test_build import make_raw
 
 
@@ -12,7 +12,7 @@ def load(out, name):
 def test_summaries_add_up(tmp_path):
     build.build(raw=make_raw(tmp_path), processed=tmp_path / "processed", report=None)
     out = tmp_path / "web"
-    summaries.write_all(tmp_path / "processed" / "crashes.parquet", out)
+    summaries.write_all(tmp_path / "processed" / "crashes.parquet", out, census=None)
 
     assert load(out, "meta.json")["years"] == [2024]
     by_year = load(out, "by_year.json")
@@ -33,15 +33,10 @@ def test_summaries_add_up(tmp_path):
     assert (out / "crashes" / "2024.parquet").exists()
 
 
-def test_places_and_hexagon_ids(tmp_path):
+def test_hexagon_ids_in_crash_files(tmp_path):
     build.build(raw=make_raw(tmp_path), processed=tmp_path / "processed", report=None)
     out = tmp_path / "web"
-    summaries.write_all(tmp_path / "processed" / "crashes.parquet", out)
-
-    # Search list: Dauphin County and its town 22301, boxed around the crashes on the map (A and D).
-    places = load(out, "places.json")
-    assert [r[:3] for r in places["rows"]] == [["county", 22, "Dauphin"], ["town", 22301, codes.MUNICIPALITY[22301]]]
-    assert places["rows"][0][3:] == [-76.88, 40.27, -76.88, 40.27]  # west, south, east, north
+    summaries.write_all(tmp_path / "processed" / "crashes.parquet", out, census=None)
 
     # The per-year crash file knows each located crash's hexagons, so the browser can count filtered hexagons.
     import duckdb

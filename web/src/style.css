@@ -5,8 +5,11 @@
   --glass: rgba(20, 20, 22, 0.62);
   --glass-line: rgba(255, 255, 255, 0.14);
   --hover: rgba(255, 255, 255, 0.08);
-  --accent: #f2f2f2;
+  --accent: #f2f2f2; /* Mono, picked in Stage 6 (decision 35), like Flight Deck */
   --on-accent: #000;
+  /* Chart colors (Stage 6): one blue; the crash clock steps from near the background (few) to bright (many) */
+  --series: #338ced;
+  --seq-1: #0e3d7e; --seq-2: #1b64be; --seq-3: #338ced; --seq-4: #84b9f3; --seq-5: #cce3fd;
   color-scheme: dark;
 }
 :root.light {
@@ -15,15 +18,12 @@
   --glass: rgba(255, 255, 255, 0.72);
   --glass-line: rgba(0, 0, 0, 0.12);
   --hover: rgba(0, 0, 0, 0.06);
-  --accent: #111;
+  --accent: #111; /* Mono on the light map */
   --on-accent: #fff;
+  --series: #257de0;
+  --seq-1: #cce3fd; --seq-2: #84b9f3; --seq-3: #338ced; --seq-4: #1b64be; --seq-5: #0e3d7e;
   color-scheme: light;
 }
-/* The three accent themes to choose from (decision 35). Severity colors never change. */
-:root[data-accent="mint"] { --accent: #4ade80; --on-accent: #04230f; }
-:root[data-accent="iris"] { --accent: #a78bfa; --on-accent: #160b33; }
-:root.light[data-accent="mint"] { --accent: #15803d; --on-accent: #fff; }
-:root.light[data-accent="iris"] { --accent: #6d28d9; --on-accent: #fff; }
 
 html, body, #map { margin: 0; height: 100%; }
 body {
@@ -102,14 +102,6 @@ select option { color: #000; }
 .status { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
 .status:empty { display: none; }
 
-/* Accent theme picker, bottom left */
-.themes { position: absolute; left: 16px; bottom: 28px; display: flex; gap: 8px; padding: 6px; border-radius: 999px; }
-.themes button { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
-.themes button[aria-pressed="true"] { border-color: var(--text); }
-.themes [data-accent="mono"] { background: #f2f2f2; }
-:root.light .themes [data-accent="mono"] { background: #111; }
-.themes [data-accent="mint"] { background: #4ade80; }
-.themes [data-accent="iris"] { background: #a78bfa; }
 
 /* MapLibre's buttons, restyled as a glass column on the right like Flight Deck's toolbar */
 .maplibregl-ctrl-top-right { top: 8px; right: 8px; }
@@ -137,9 +129,75 @@ select option { color: #000; }
 .maplibregl-ctrl.maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib-inner { background: var(--glass) !important; color: var(--muted); }
 .maplibregl-ctrl-attrib a { color: var(--muted); }
 
+/* Right panel: charts, report cards, compare, tours (Stage 6) */
+.panel.side { left: auto; right: 58px; width: 380px; }
+.tabs { margin: 6px 0 10px; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.muted { color: var(--muted); font-size: 12px; margin: 6px 0; }
+.chart { margin: 16px 0; }
+.chart h3, .place-name { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+.place-name { font-size: 16px; margin-top: 4px; }
+.chart select { margin: 0 0 8px; }
+.check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.as-table summary { cursor: pointer; color: var(--muted); font-size: 11.5px; margin-top: 6px; }
+.as-table table, table.compare { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.as-table th, .as-table td, .compare th, .compare td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--glass-line); }
+.as-table th:first-child, .as-table td:first-child, .compare th:first-child { text-align: left; font-weight: 500; }
+
+/* Upright columns: thin bars (at most 24px), 4px rounded tops, square at the bottom line */
+.columns { display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--glass-line); padding-top: 16px; }
+.col { flex: 1; height: 100%; box-sizing: border-box; padding-top: 14px; /* room for the number */ display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; min-width: 0; }
+.col-bar { width: 100%; max-width: 24px; background: var(--series); border-radius: 4px 4px 0 0; min-height: 1px; }
+.col:hover .col-bar { filter: brightness(1.25); }
+.col-value { font-size: 10.5px; white-space: nowrap; color: var(--text); line-height: 14px; min-height: 14px; } /* sits on top of its bar */
+.col:last-child .col-value { align-self: flex-end; } /* keep the last number inside the chart */
+.col-label { position: absolute; bottom: -16px; font-size: 10px; color: var(--muted); }
+.columns { margin-bottom: 18px; }
+.columns .col:nth-child(even) .col-label { visibility: hidden; } /* every other label, so they don't crowd */
+.columns:has(.col:nth-child(-n + 12):last-child) .col-label { visibility: visible; }
+
+/* Sideways bars: name, bar, number at the end */
+.bars { display: grid; gap: 4px; }
+.bar-row { display: grid; grid-template-columns: 38% 1fr auto; align-items: center; gap: 8px; font-size: 12px;
+  background: none; border: 0; padding: 2px 0; text-align: left; border-radius: 6px; }
+button.bar-row { cursor: pointer; }
+button.bar-row:hover { background: var(--hover); }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 10px; }
+.bar { display: block; height: 100%; background: var(--series); border-radius: 0 4px 4px 0; min-width: 1px; }
+.bar-value { font-variant-numeric: tabular-nums; color: var(--text); }
+
+/* Crash clock: 24 columns of hours, 7 rows of days */
+.clock { display: grid; grid-template-columns: 30px repeat(24, 1fr); gap: 2px; font-size: 10px; }
+.clock-hour { grid-column: span 6; color: var(--muted); }
+.clock-day { color: var(--muted); line-height: 13px; }
+.cell { height: 13px; border-radius: 2px; background: var(--hover); }
+.cell:hover { outline: 1px solid var(--text); }
+.s1 { background: var(--seq-1); } .s2 { background: var(--seq-2); } .s3 { background: var(--seq-3); }
+.s4 { background: var(--seq-4); } .s5 { background: var(--seq-5); }
+
+.facts { padding-left: 18px; font-size: 13px; }
+.facts li { margin: 4px 0; }
+.compare-pick { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.compare-pick select { flex: 1; min-width: 0; }
+.segmented button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.tour { display: grid; gap: 2px; width: 100%; text-align: left; background: var(--hover); border: 1px solid var(--glass-line);
+  border-radius: 12px; padding: 10px 12px; margin: 8px 0; cursor: pointer; font-size: 12.5px; }
+.tour span { color: var(--muted); }
+.tour-nav { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 4px; }
+.tour-nav button:disabled { opacity: 0.4; cursor: default; }
+
+/* Time-lapse: the year or hour being shown, big, at the top middle of the map */
+.playing { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); padding: 6px 18px;
+  font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; pointer-events: none; }
+#hour { margin-top: 2px; }
+
 /* Phones: panel goes along the bottom, starts closed */
 @media (max-width: 640px) {
   .brand { font-size: 15px; }
-  .panel { top: auto; bottom: 12px; left: 8px; right: 8px; width: auto; max-height: 55%; }
-  .themes { bottom: auto; top: 54px; left: auto; right: 56px; }
+  /* bottom: 72px keeps the map credits (which must stay visible) uncovered */
+  .panel { top: auto; bottom: 72px; left: 8px; right: 8px; width: auto; max-height: 55%; }
+  /* charts at the top, left of the map buttons so those stay usable */
+  .panel.side { bottom: auto; top: 54px; left: 8px; right: 52px; width: auto; max-height: 45%; }
+  .maplibregl-ctrl-top-right { top: 54px; }
 }

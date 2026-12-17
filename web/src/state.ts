@@ -37,14 +37,15 @@ export type State = {
   show: Measure;
   severity: SeverityGroup[]; // empty = every severity (decision 18)
   flags: string[]; // crashes must have ALL of these
+  hour: number | null; // 0-23 = only crashes in that hour (the time-lapse uses this); null = any time
 };
 
 export function defaultState(years: number[]): State {
   const last = years[years.length - 1];
-  return { from: Math.max(years[0], last - 4), to: last, show: "crashes", severity: [], flags: [] }; // decision 26
+  return { from: Math.max(years[0], last - 4), to: last, show: "crashes", severity: [], flags: [], hour: null }; // decision 26
 }
 
-/** Reads ?from=2021&to=2025&show=deaths&sev=killed,serious&flags=pedestrian. Anything invalid is ignored. */
+/** Reads ?from=2021&to=2025&show=deaths&sev=killed,serious&flags=pedestrian&hour=17. Anything invalid is ignored. */
 export function parseState(search: string, years: number[]): State {
   const q = new URLSearchParams(search);
   const s = defaultState(years);
@@ -57,6 +58,8 @@ export function parseState(search: string, years: number[]): State {
   const list = (key: string) => (q.get(key) ?? "").split(",").filter(Boolean);
   s.severity = list("sev").filter((g): g is SeverityGroup => g in SEVERITY_GROUPS);
   s.flags = list("flags").filter((f) => ALL_FLAGS.includes(f));
+  const hour = q.get("hour");
+  if (hour !== null && /^\d{1,2}$/.test(hour) && Number(hour) <= 23) s.hour = Number(hour);
   return s;
 }
 
@@ -69,17 +72,19 @@ export function stateToSearch(s: State, years: number[]): string {
   if (s.show !== d.show) q.set("show", s.show);
   if (s.severity.length) q.set("sev", s.severity.join(","));
   if (s.flags.length) q.set("flags", s.flags.join(","));
+  if (s.hour !== null) q.set("hour", String(s.hour));
   const text = q.toString().replaceAll("%2C", ",");
   return text ? `?${text}` : "";
 }
 
-export const isFiltered = (s: State) => s.severity.length > 0 || s.flags.length > 0;
+export const isFiltered = (s: State) => s.severity.length > 0 || s.flags.length > 0 || s.hour !== null;
 
 /** The filters as SQL for DuckDB. Only names from the lists above ever get in, never typed text. */
 export function whereSql(s: State): string {
   const parts: string[] = [];
   if (s.severity.length) parts.push(`severity in (${s.severity.flatMap((g) => SEVERITY_GROUPS[g].codes).join(", ")})`);
   for (const f of s.flags) if (ALL_FLAGS.includes(f)) parts.push(`${f} = 1`);
+  if (s.hour !== null) parts.push(`hour = ${Math.trunc(s.hour)}`);
   return parts.length ? parts.join(" and ") : "true";
 }
 

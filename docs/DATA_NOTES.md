@@ -230,3 +230,17 @@ number (won't publish).
 
 - County codes 01–67, municipality codes (2,584), police agency codes, state codes, vehicle make codes,
   and code tables for every "See Column Code" column. Stage 2's `codes.py` will copy the ones we use.
+
+## Borders and population (added in Stage 6)
+
+- Source: U.S. Census Bureau 2020 "cartographic boundary" files (simplified for 1:500,000 maps) and the
+  2020-2024 population estimates file. Population is `ESTIMATESBASE2020`: the April 2020 census count,
+  adjusted for later border fixes. Pennsylvania adds up to 13,002,909.
+- PennDOT numbers counties alphabetically 1-67 but puts **Philadelphia last (67)**; the Census uses its own
+  codes. So counties are matched by name, never by number.
+- Towns are matched by county + name, ignoring spaces, punctuation and the type word ("Oil City" = "Oil City city",
+  "Black Lick" = "Blacklick"). The type word only breaks ties (Milford Borough vs Milford Township in Pike County).
+- PennDOT's dictionary misspells 10 boroughs ("EdinBorough Borough" for Edinboro); the site shows the Census spelling.
+- Philadelphia is a city and a county at once, so its population is the county's.
+- 8 small boroughs in PennDOT's list (e.g. Wyomissing Hills) aren't in the 2024 Census list; none has a crash in 2006-2025.
+- 3 towns have two PennDOT codes each (e.g. Lower Macungie 39104 and 39203); the crash data only ever uses one of them.

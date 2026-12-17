@@ -48,7 +48,7 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 ## Look
 33. Style inspired by Flight Deck's map (borrow the style, not its code or images).
 34. Dark by default, with a light-mode button.
-35. Claude makes 3 accent themes in Stage 5; you pick one; severity colors stay color-blind-safe.
+35. Accent color: **Mono** (white on dark, near-black on light; picked in Stage 6 from Mono, Mint, Iris); severity colors stay color-blind-safe.
 36. Name: **Fender Bender Finder** (deliberately bad placeholder).
 37. Audience: anyone. English only for now.
 38. Current Chrome, Edge, Firefox, Safari (incl. iPhone) from about the last 2 years.
@@ -64,4 +64,17 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 43. Each dot in the map tiles carries what its crash card shows, so cards appear instantly with no database.
 44. DuckDB only downloads (8 MB, compressed) the first time a filter is used. A first visit is about 2 MB.
 45. Light mode flips the hexagon colors so darker always means more crashes on a light map.
-46. Search uses a box around each place's crashes for now; real boundaries come with the town report card (Stage 6).
+46. ~~Search uses a box around each place's crashes~~ Replaced in Stage 6: search zooms to each place's real border.
+
+## Added in Stage 6
+47. Borders and population come from the **U.S. Census Bureau** (public domain), not PennDOT's PASDA files, because
+    PASDA's terms make every user promise to defend the state against lawsuits. Census towns are matched to PennDOT's
+    town codes by county + name; every town that has a crash matched (2,575 of 2,584 codes).
+48. Accent color: Mono (see 35).
+49. "Outside PA" keeps the rectangle: checked against the real outline, only 21 of 2.4 million located crashes are
+    more than 1 km outside Pennsylvania.
+50. Per-person numbers use the 2020 Census count, and say that people who crash in a place may live elsewhere.
+51. Guided tours use the 5 newest complete years; each story's main claim is checked when the data is built.
+52. CSV downloads stop at 100,000 crashes (zoom in, pick fewer years or add a filter); codes become words, and
+    values that look like spreadsheet formulas get a ' in front so they can't run.
+53. Hour of day is a filter (and in the link), so the hour time-lapse is just the filter stepping 0 to 23.

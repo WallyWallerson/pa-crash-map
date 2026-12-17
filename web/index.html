@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-accent="mono">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,18 +39,40 @@
       <details class="filters" id="filters">
         <summary>Filters <span id="filter-count"></span></summary>
         <div id="filter-groups"></div>
+        <h3><label for="hour">Time of day</label></h3>
+        <select id="hour"></select>
         <button type="button" class="link" id="clear-filters">Clear filters</button>
       </details>
 
+      <div class="field">
+        <span class="field-label">Time-lapse</span>
+        <div class="chips">
+          <button type="button" class="chip" id="play-years">▶ Play the years</button>
+          <button type="button" class="chip" id="play-hours">▶ Play the hours</button>
+        </div>
+      </div>
+
       <div class="legend" id="legend" aria-live="polite"></div>
+      <button type="button" class="link" id="download-view">Download the crashes on screen (CSV)</button>
       <p class="status" id="status" aria-live="polite"></p>
     </details>
 
-    <div class="themes glass" role="group" aria-label="Accent color (pick your favorite)">
-      <button type="button" data-accent="mono" aria-label="Mono accent"></button>
-      <button type="button" data-accent="mint" aria-label="Mint accent"></button>
-      <button type="button" data-accent="iris" aria-label="Iris accent"></button>
-    </div>
+    <div class="playing glass pill" id="playing" aria-live="polite" hidden></div>
+
+    <details class="panel side glass" id="insights">
+      <summary><h2>Charts, report cards &amp; tours</h2></summary>
+      <div class="segmented tabs" role="tablist" aria-label="What to show">
+        <button type="button" role="tab" id="tab-charts-button" aria-controls="tab-charts">Charts</button>
+        <button type="button" role="tab" id="tab-place-button" aria-controls="tab-place" hidden>Place</button>
+        <button type="button" role="tab" id="tab-compare-button" aria-controls="tab-compare">Compare</button>
+        <button type="button" role="tab" id="tab-tours-button" aria-controls="tab-tours">Tours</button>
+      </div>
+      <p class="status" id="insights-status" aria-live="polite"></p>
+      <div role="tabpanel" id="tab-charts" aria-labelledby="tab-charts-button"></div>
+      <div role="tabpanel" id="tab-place" aria-labelledby="tab-place-button" hidden></div>
+      <div role="tabpanel" id="tab-compare" aria-labelledby="tab-compare-button" hidden></div>
+      <div role="tabpanel" id="tab-tours" aria-labelledby="tab-tours-button" hidden></div>
+    </details>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

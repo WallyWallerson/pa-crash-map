@@ -2,21 +2,22 @@
 import { describe, expect, test } from "vitest";
 import { crashCard, hourText, whenText, type Codes } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql } from "./state";
+import { colorBreaks, legendLabels, sumTable, toCsv } from "./stats";
 
 const YEARS = Array.from({ length: 20 }, (_, i) => 2006 + i); // 2006-2025
 
 describe("address bar", () => {
   test("no settings = 2021-2025, every crash", () => {
-    expect(parseState("", YEARS)).toEqual({ from: 2021, to: 2025, show: "crashes", severity: [], flags: [] });
+    expect(parseState("", YEARS)).toEqual({ from: 2021, to: 2025, show: "crashes", severity: [], flags: [], hour: null });
   });
 
   test("reads every setting", () => {
-    const s = parseState("?from=2010&to=2012&show=deaths&sev=killed,serious&flags=pedestrian,deer_related", YEARS);
-    expect(s).toEqual({ from: 2010, to: 2012, show: "deaths", severity: ["killed", "serious"], flags: ["pedestrian", "deer_related"] });
+    const s = parseState("?from=2010&to=2012&show=deaths&sev=killed,serious&flags=pedestrian,deer_related&hour=0", YEARS);
+    expect(s).toEqual({ from: 2010, to: 2012, show: "deaths", severity: ["killed", "serious"], flags: ["pedestrian", "deer_related"], hour: 0 });
   });
 
   test("ignores nonsense instead of breaking (or letting odd text into SQL)", () => {
-    const s = parseState("?from=1999&to=abc&show=everything&sev=bad&flags=x;drop table", YEARS);
+    const s = parseState("?from=1999&to=abc&show=everything&sev=bad&flags=x;drop table&hour=24", YEARS);
     expect(s).toEqual(defaultState(YEARS));
   });
 
@@ -25,8 +26,8 @@ describe("address bar", () => {
   });
 
   test("writing then reading gives the same settings; defaults are left out", () => {
-    const s = { from: 2015, to: 2020, show: "serious_injuries" as const, severity: ["killed" as const], flags: ["bicycle"] };
-    expect(stateToSearch(s, YEARS)).toBe("?from=2015&to=2020&show=serious_injuries&sev=killed&flags=bicycle");
+    const s = { from: 2015, to: 2020, show: "serious_injuries" as const, severity: ["killed" as const], flags: ["bicycle"], hour: 17 };
+    expect(stateToSearch(s, YEARS)).toBe("?from=2015&to=2020&show=serious_injuries&sev=killed&flags=bicycle&hour=17");
     expect(parseState(stateToSearch(s, YEARS), YEARS)).toEqual(s);
     expect(stateToSearch(defaultState(YEARS), YEARS)).toBe("");
   });
@@ -78,5 +79,33 @@ describe("crash card", () => {
       ],
       footer: ["PennDOT crash number 2024000001", "2025 data is preliminary: PennDOT is still receiving reports."],
     });
+  });
+});
+
+describe("chart math", () => {
+  const table = { columns: ["year", "county", "crashes", "deaths", "serious_injuries"],
+    rows: [[2020, 1, 10, 1, 2], [2021, 1, 5, 0, 1], [2021, 2, 7, 2, 0], [2022, 1, 100, 9, 9]] };
+
+  test("adds up only the chosen years, per key", () => {
+    const sums = sumTable(table, 2020, 2021, ["county"]);
+    expect([...sums]).toEqual([["1", { crashes: 15, deaths: 1, serious_injuries: 3 }], ["2", { crashes: 7, deaths: 2, serious_injuries: 0 }]]);
+  });
+
+  test("legend ranges have no gaps or overlaps", () => {
+    const breaks = colorBreaks(Array.from({ length: 100 }, (_, i) => i + 1)); // 1..100
+    expect(breaks).toEqual([50, 75, 90, 97]);
+    expect(legendLabels(breaks)).toEqual(["1–49", "50–74", "75–89", "90–96", "97 or more"]);
+  });
+
+  test("tiny numbers: one color step, and a range of one number shows as one number", () => {
+    expect(colorBreaks([1, 1, 1, 2, 2])).toEqual([2]);
+    expect(legendLabels([2])).toEqual(["1", "2 or more"]);
+    expect(colorBreaks([0, 0])).toEqual([]);
+    expect(legendLabels([])).toEqual(["1 or more"]);
+  });
+
+  test("CSV keeps commas, quotes and spreadsheet formulas safe", () => {
+    expect(toCsv(["street", "n"], [['MAIN ST & "A" ST, NORTH', -3], ["=HYPERLINK()", null]]))
+      .toBe('street,n\r\n"MAIN ST & ""A"" ST, NORTH",-3\r\n\'=HYPERLINK(),\r\n');
   });
 });

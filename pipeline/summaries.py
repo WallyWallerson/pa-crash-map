@@ -21,7 +21,9 @@ Files:
   hex/r5|r6|r7/<year>.json   hexagon totals (located crashes only), one file per year
   crashes/<year>.parquet     every crash of that year, for filtering in the browser, plus its hexagon
                              ids (r5, r6, r7) so filtered hexagons can be counted in the browser
-  places.json           every county and town with the area its crashes cover, for search
+  places.json           every county and town: 2020 population and the box around its border, for search
+  towns.geojson         each town's outline, for the town report card (from pipeline/places.py)
+  tours.json            the 3 guided tours, with numbers counted from the data (pipeline/tours.py)
 """
 
 import gzip
@@ -32,7 +34,7 @@ from pathlib import Path
 import duckdb
 import h3
 
-from pipeline import codes
+from pipeline import codes, places, tours
 
 PROCESSED = Path("data/processed/crashes.parquet")
 WEB_DATA = Path("web/public/data")
@@ -61,7 +63,8 @@ def _grouped(con, *cols: str) -> dict:
     return _table(con, f"select {by}, {MEASURES} from crashes group by {by} order by {by}")
 
 
-def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA) -> None:
+def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | None = places.CENSUS) -> None:
+    """census=None skips the Census borders and population (the tests use that, so they need no downloads)."""
     con = duckdb.connect()
     con.sql(f"create view crashes as select * from '{parquet.as_posix()}'")
     years = [r[0] for r in con.sql("select distinct year from crashes order by year").fetchall()]
@@ -102,7 +105,17 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA) -> None:
         ) where is_set = 1 group by all order by all"""))
 
     _write_hexes(con, out, years)
-    _write(out / "places.json", _places(con))
+    if census:
+        rows, towns = places.town_places(census)
+        used = {c for (c,) in con.sql("select distinct municipality from crashes").fetchall()}
+        rows = [r for r in rows if r[0] == "county" or r[1] in used]  # search only towns that have crashes
+        towns["features"] = [f for f in towns["features"] if f["properties"]["code"] in used]
+        _write(out / "places.json", {"columns": ["kind", "code", "name", "population", "west", "south", "east", "north"],
+                                     "rows": rows})
+        _write(out / "towns.geojson", towns)
+        population = {r[1]: r[3] for r in rows if r[0] == "county"}
+        last_complete = years[-2]  # the newest year is preliminary
+        _write(out / "tours.json", tours.tours(con, last_complete - 4, last_complete, codes.COUNTY, population))
 
     # One parquet file per year with every crash, for filters, charts and CSV download in the browser.
     (out / "crashes").mkdir(parents=True, exist_ok=True)
@@ -125,22 +138,6 @@ def _write_hexes(con, out: Path, years: list[int]) -> None:
             _write(out / "hex" / f"r{res}" / f"{year}.json", _table(con, f"""
                 select r{res} as h3, {MEASURES} from located where year = {year}
                 group by r{res} order by r{res}"""))
-
-
-def _places(con) -> dict:
-    """Counties and towns for the search box, each with a box around (almost all of) its crashes."""
-    # shortcut: the box comes from crash locations (2nd-98th percentile, to skip stray points), not real
-    # boundaries; switch to PennDOT/PASDA boundaries (decision 11) when the town report card needs outlines.
-    box = """round(quantile_cont(lon, 0.02), 4) as west, round(quantile_cont(lat, 0.02), 4) as south,
-             round(quantile_cont(lon, 0.98), 4) as east, round(quantile_cont(lat, 0.98), 4) as north"""
-    rows = []
-    for kind, col in [("county", "county"), ("town", "municipality")]:
-        for code, *bounds in con.sql(f"""select {col}, {box} from crashes
-                                         where location_status = 'ok' and {col} is not null group by 1 order by 1""").fetchall():
-            name = codes.COUNTY.get(code) if kind == "county" else codes.MUNICIPALITY.get(code)
-            if name:  # codes not in the dictionary have no name to search for
-                rows.append([kind, code, name, *bounds])
-    return {"columns": ["kind", "code", "name", "west", "south", "east", "north"], "rows": rows}
 
 
 def size_report(out: Path = WEB_DATA) -> list[tuple[str, int, int, int]]:

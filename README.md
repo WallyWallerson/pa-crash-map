@@ -14,6 +14,12 @@ built from PennDOT's public crash data.
 
 Put the zips in `data/raw/` and the dictionary PDF in `docs/`.
 
+Borders and population (Stage 6) come from the U.S. Census Bureau (public domain, no account). The pipeline
+downloads the 3 files (about 21 MB) into `data/raw/census/` by itself the first time:
+- 2020 town and county outlines: https://www2.census.gov/geo/tiger/GENZ2020/shp/
+- 2020 population: https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv
+DuckDB also downloads its free "spatial" add-on (for reading map shapes) once, from duckdb.org.
+
 ## Tools you need
 
 | Tool | Mac | Windows |
@@ -116,11 +122,23 @@ and open http://localhost:5173. `npm run build` makes the finished site in `web/
 map tiles), and `npm test` runs the website tests.
 
 How it fits together:
-- `web/src/main.ts`: the map (MapLibre), hexagons, dots, the panel, search, light/dark and accent themes
+- `web/src/main.ts`: the map (MapLibre), hexagons, dots, the left panel, search, light/dark, time-lapse, CSV of the screen
+- `web/src/insights.ts`: the right panel (Stage 6): charts, town/county report card, compare, guided tours, CSV download
+- `web/src/charts.ts`: bar charts and the crash clock, each with "Show as table"
+- `web/src/stats.ts`: plain math (adding up years, color steps, legend labels, CSV text), tested with Vitest
+- `web/src/ui.ts`: small helpers shared by the files above
 - `web/src/card.ts`: the words on a crash card
-- `web/src/state.ts`: years and filters, kept in the address bar so a link shows the same view
+- `web/src/state.ts`: years, filters and hour, kept in the address bar so a link shows the same view
 - `web/src/db.ts`: DuckDB in the browser, only started when a filter is used
 - `web/scripts/gzip-duckdb.mjs`: compresses DuckDB's 36 MB engine file to 8 MB (hosting limit is 25 MiB per file)
+
+## Charts and extras (Stage 6)
+
+`python -m pipeline.build` (or just `python -m pipeline.summaries`) now also makes:
+- `towns.geojson`: each town's border, and population + real boxes in `places.json` (`pipeline/places.py`).
+  To see how Census towns were matched to PennDOT's town codes, run `python -m pipeline.places`.
+- `tours.json`: the 3 guided tours (`pipeline/tours.py`). Their numbers are counted from the data, and the build
+  stops with an error if new data no longer supports a story.
 
 ## Run the tests
 
@@ -131,7 +149,7 @@ pytest
 ## Project layout
 
 ```
-data/raw/         PennDOT zips (not in git)
+data/raw/         PennDOT zips + data/raw/census (not in git)
 data/processed/   cleaned data we build (not in git)
 docs/             data dictionary PDF + our notes
 pipeline/         Python data steps

@@ -26,10 +26,12 @@ function connect(): Promise<Db> {
     await db.instantiate(await engineUrl());
     return { db, conn: await db.connect() };
   })();
+  ready.catch(() => { ready = null; });
   return ready;
 }
 
-/** Runs SQL on the crash files for these years, which it can call `crashes`. Rows come back as plain objects. */
+/** Runs SQL on the crash files for these years, which it can call `crashes` (with a `year` column added).
+ *  Rows come back as plain objects. */
 export async function query(years: number[], sql: string): Promise<Record<string, unknown>[]> {
   const { db, conn } = await connect();
   for (const year of years) {
@@ -39,6 +41,8 @@ export async function query(years: number[], sql: string): Promise<Record<string
     registered.add(year);
   }
   const files = years.map((y) => `'${y}.parquet'`).join(", ");
-  const table = await conn.query(`with crashes as (select * from read_parquet([${files}])) ${sql}`);
+  // Each file is one year, so the year comes from the file name ("2024.parquet").
+  const table = await conn.query(`with crashes as (select * exclude (filename), regexp_extract(filename, '(\\d{4})', 1)::int as year
+    from read_parquet([${files}], filename = true)) ${sql}`);
   return table.toArray().map((row) => row.toJSON());
 }
