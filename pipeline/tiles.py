@@ -8,8 +8,8 @@ so on Windows we run it inside WSL. The steps:
   1. Python writes one small CSV per year: crn, severity, lat, lon (crashes on the map only).
   2. Tippecanoe turns each CSV into web/public/tiles/<year>.pmtiles.
 
-Dots only carry crn and severity: severity for color/size (fatal on top), crn to look up the
-rest of the crash card and the filters from the per-year crash file (Stage 3) in the browser.
+Each dot carries crn, severity (color/size, fatal on top) and what the crash card shows, so the card
+appears instantly without loading anything else. Filters use the per-year crash files (Stage 3).
 """
 
 import platform
@@ -26,6 +26,9 @@ TILES = Path("web/public/tiles")
 # Dots appear from zoom 13 (a few neighborhoods on screen); hexagons cover the zooms below that.
 # Above zoom 14 the map just enlarges zoom 14 tiles, which is how MapLibre normally works.
 MIN_ZOOM, MAX_ZOOM = 13, 14
+# What the crash card shows (decisions 20-22). Codes stay numbers; the website turns them into words.
+CARD_COLUMNS = ["month", "day_of_week", "hour", "street", "county", "municipality", "fatal_count",
+                "serious_injury_count", "vehicle_count", "collision_type", "weather1", "illumination", "road_condition"]
 
 
 def export_points(parquet: Path = PROCESSED, out: Path = POINTS) -> list[Path]:
@@ -38,7 +41,7 @@ def export_points(parquet: Path = PROCESSED, out: Path = POINTS) -> list[Path]:
         # Dots are drawn in file order, so the last ones end up on top: serious injuries near the end,
         # fatal (severity 1) at the very end (decision 19). Sorting on the code number wouldn't work:
         # 0 means "property damage only". (false sorts before true.)
-        con.sql(f"""copy (select crn, severity, lat, lon from '{parquet.as_posix()}'
+        con.sql(f"""copy (select crn, severity, lat, lon, {", ".join(CARD_COLUMNS)} from '{parquet.as_posix()}'
                           where year = {year} and location_status = 'ok'
                           order by severity = 1, severity = 2, crn)
                     to '{path.as_posix()}' (header)""")
@@ -66,7 +69,7 @@ TIPPECANOE_OPTIONS = [
     "--force", "--quiet", "-l", "crashes", "-Z", str(MIN_ZOOM), "-z", str(MAX_ZOOM),
     "-r1",  # keep EVERY crash at every zoom (tippecanoe normally drops points to save space)
     "--no-feature-limit", "--no-tile-size-limit",  # never drop; we check tile sizes ourselves
-    "-T", "crn:string", "-T", "severity:int",  # crn stays text so it matches the crash files
+    "-T", "crn:string", "-T", "street:string",  # crn stays text so it matches the crash files
 ]
 
 

@@ -1,0 +1,23 @@
+{
+  "name": "fender-bender-finder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/gzip-duckdb.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/gzip-duckdb.mjs",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@duckdb/duckdb-wasm": "1.33.1-dev57.0",
+    "h3-js": "4.5.0",
+    "maplibre-gl": "6.22.0",
+    "pmtiles": "4.5.0"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

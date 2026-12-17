@@ -16,3 +16,10 @@
 - Look at the Flight Deck map page again when we build the site, and write down its layout,
   panels, fonts and spacing. Borrow the *style*, not its code, logo or images.
 - Severity colors must stay color-blind-safe, whatever accent theme we pick.
+
+## What we took from Flight Deck's map (looked at in Stage 5)
+- Near-black map; white text; small type (13–15px); bold 600 headings.
+- "Glass" panels and pills: see-through white (6%) with a 16px blur, thin light edge, soft shadow, fully rounded pills.
+- Layout: name top left, search pill top right, a column of round icon buttons down the right side,
+  a floating panel on the left with segmented "tab" buttons.
+- Its font (Suisse Intl) costs money, so we use the computer's own system font instead.

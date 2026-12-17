@@ -1,0 +1,424 @@
+// Fender Bender Finder: the map page. Reads the files the Python pipeline made (web/public/data and /tiles).
+import {
+  GeolocateControl, MapLibreMap, NavigationControl, Popup, addProtocol, setWorkerUrl,
+  type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type IControl, type LngLat,
+  type MapGeoJSONFeature,
+} from "maplibre-gl";
+// MapLibre unpacks tiles in a background "worker". Vite repackages libraries while developing, which hides
+// that file from MapLibre, so we tell it where the file is ("?url" = give me its web address).
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { Protocol } from "pmtiles";
+import { cellToBoundary } from "h3-js";
+import { crashCard, type Codes, type CrashProps } from "./card";
+import {
+  FLAG_GROUPS, MEASURES, SEVERITY_GROUPS, isFiltered, parseState, stateToSearch, whereSql, yearRange,
+  type Measure, type SeverityGroup, type State,
+} from "./state";
+import "./style.css";
+
+// Lets MapLibre read our .pmtiles files (it asks for small parts of the file, not the whole thing).
+addProtocol("pmtiles", new Protocol().tile);
+// DuckDB's code only downloads the first time a filter is used, so the map itself loads faster.
+const query = async (years: number[], sql: string) => (await import("./db")).query(years, sql);
+setWorkerUrl(workerUrl);
+
+const DOT_ZOOM = 13; // dots from here (Stage 4 tiles start at zoom 13); hexagons below
+// Each hexagon size covers a range of zoom levels: big ones zoomed out, small ones zoomed in.
+const HEX_ZOOMS: Record<number, [number, number]> = { 5: [0, 8], 6: [8, 10.5], 7: [10.5, DOT_ZOOM] };
+const HEX_SIZES: Record<number, string> = { 5: "about 250 km²", 6: "about 36 km²", 7: "about 5 km²" };
+const BASEMAPS = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
+// Hexagon colors: "magma", a color scale that still reads in order for color-blind people.
+const HEX_COLORS = ["#3b0f70", "#8c2981", "#de4968", "#fe9f6d", "#fcfdbf"];
+// Dot colors: Okabe-Ito, made to be told apart by color-blind people; size also shows severity (decision 17).
+const DOT_LEGEND = [
+  { label: "Someone killed", color: "#D55E00", size: 14 },
+  { label: "Serious injury", color: "#E69F00", size: 11 },
+  { label: "Other injury", color: "#F0E442", size: 8 },
+  { label: "No one hurt / unknown", color: "#56B4E9", size: 8 },
+];
+const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "Deaths", serious_injuries: "Serious injuries" };
+
+type Table = { columns: string[]; rows: (number | string | null)[][] };
+type Meta = { years: number[]; preliminary_year: number };
+type HexTotals = Map<string, Record<Measure, number>>;
+
+async function loadJson<T>(path: string): Promise<T> {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`Couldn't load ${path} (${res.status})`);
+  return res.json();
+}
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Makes a page element. Text always goes in as text (never as HTML), so data can't turn into code. */
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+}
+const fmt = (n: number) => n.toLocaleString("en-US");
+const yearsText = (s: State) => (s.from === s.to ? `${s.from}` : `${s.from}–${s.to}`);
+
+const [meta, codes, byYear, places] = await Promise.all([
+  loadJson<Meta>("/data/meta.json"), loadJson<Codes>("/data/codes.json"),
+  loadJson<Table>("/data/by_year.json"), loadJson<Table>("/data/places.json"),
+]);
+let state = parseState(location.search, meta.years);
+
+// ---------- the map ----------
+const map = new MapLibreMap({
+  container: "map",
+  style: BASEMAPS.dark,
+  bounds: [[-80.52, 39.72], [-74.69, 42.27]], // Pennsylvania
+  fitBoundsOptions: { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 }, // beside the panel
+  hash: true, // the address bar remembers where you are, so links and reloads keep the view
+});
+map.addControl(new NavigationControl(), "top-right");
+// "Near me" (decision 24): the browser asks permission; the location never leaves the device.
+map.addControl(new GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
+
+/** A light/dark button in the same column as MapLibre's buttons (decision 34). */
+class ThemeToggle implements IControl {
+  onAdd() {
+    const button = el("button", { type: "button", className: "theme-toggle", title: "Light or dark map" },
+      el("span", { className: "maplibregl-ctrl-icon", textContent: "◐" }));
+    button.setAttribute("aria-label", "Switch between light and dark map");
+    button.onclick = () => setLight(!isLight());
+    return el("div", { className: "maplibregl-ctrl maplibregl-ctrl-group" }, button);
+  }
+  onRemove() {}
+}
+map.addControl(new ThemeToggle(), "top-right");
+
+const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots");
+function setLight(light: boolean) {
+  document.documentElement.classList.toggle("light", light);
+  // Swap the background map but keep our hexagons and dots on top.
+  map.setStyle(light ? BASEMAPS.light : BASEMAPS.dark, {
+    transformStyle: (prev, next) => prev ? {
+      ...next,
+      sources: { ...next.sources, ...Object.fromEntries(Object.entries(prev.sources).filter(([id]) => ourSource(id))) },
+      layers: [...next.layers, ...prev.layers.filter((l) => "source" in l && ourSource(l.source as string))],
+    } : next,
+  });
+}
+
+// ---------- hexagons ----------
+/** Adds up each hexagon's crashes, deaths and serious injuries over the chosen years (and filters). */
+async function hexTotals(res: number, s: State): Promise<HexTotals> {
+  const totals: HexTotals = new Map();
+  const add = (h3: string, crashes: number, deaths: number, serious: number) => {
+    const t = totals.get(h3) ?? { crashes: 0, deaths: 0, serious_injuries: 0 };
+    t.crashes += crashes; t.deaths += deaths; t.serious_injuries += serious;
+    totals.set(h3, t);
+  };
+  if (isFiltered(s)) {
+    const rows = await query(yearRange(s), `select r${res} as h3, count(*)::int as c, sum(fatal_count)::int as d,
+      sum(serious_injury_count)::int as s from crashes where r${res} is not null and ${whereSql(s)} group by 1`);
+    for (const r of rows) add(r.h3 as string, r.c as number, r.d as number, r.s as number);
+  } else {
+    // No filters: the small ready-made files from Stage 3 are much faster than asking DuckDB.
+    for (const t of await Promise.all(yearRange(s).map((y) => loadJson<Table>(`/data/hex/r${res}/${y}.json`)))) {
+      for (const [h3, c, d, sv] of t.rows) add(h3 as string, c as number, d as number, sv as number);
+    }
+  }
+  return totals;
+}
+
+function hexShapes(totals: HexTotals): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: [...totals].map(([h3, t]) => {
+      const ring = cellToBoundary(h3, true); // true = [longitude, latitude] order, which is what maps use
+      return { type: "Feature", properties: t, geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] } };
+    }),
+  };
+}
+
+/** Where the colors change, from the data itself: half the hexagons get the first color, the top 3% the last. */
+function colorBreaks(values: number[]): number[] {
+  const sorted = values.filter((v) => v > 0).sort((a, b) => a - b);
+  if (!sorted.length) return [];
+  const round = (v: number) => Number(v.toPrecision(v < 10 ? 1 : 2)); // 1,234 -> 1,200: easier to read in the legend
+  const breaks = [0.5, 0.75, 0.9, 0.97].map((q) => round(sorted[Math.floor(q * (sorted.length - 1))]));
+  return [...new Set(breaks)].filter((b) => b > 1); // the map needs each break bigger than the last
+}
+
+const hexBreaks: Record<number, number[]> = {};
+/** The colors in use, one more than there are breaks. Busiest = brightest on the dark map, darkest on the light one. */
+const isLight = () => document.documentElement.classList.contains("light");
+const hexColorsFor = (breaks: number[]) => {
+  const colors = isLight() ? [...HEX_COLORS].reverse() : HEX_COLORS;
+  return colors.slice(colors.length - 1 - breaks.length);
+};
+
+function hexColor(measure: Measure, breaks: number[]): ExpressionSpecification {
+  const [first, ...rest] = hexColorsFor(breaks);
+  const step = breaks.length ? ["step", ["get", measure], first, ...breaks.flatMap((b, i) => [b, rest[i]])] : first;
+  return ["case", ["==", ["get", measure], 0], "rgba(0,0,0,0)", step] as ExpressionSpecification;
+}
+
+async function updateHexes(s: State, isCurrent: () => boolean) {
+  const resolutions = Object.keys(HEX_ZOOMS).map(Number);
+  const all = await Promise.all(resolutions.map((res) => hexTotals(res, s)));
+  if (!isCurrent()) return;
+  resolutions.forEach((res, i) => {
+    hexBreaks[res] = colorBreaks([...all[i].values()].map((t) => t[s.show]));
+    const id = `hex${res}`;
+    const source = map.getSource<GeoJSONSource>(id);
+    if (source) source.setData(hexShapes(all[i]));
+    else {
+      map.addSource(id, { type: "geojson", data: hexShapes(all[i]) });
+      map.addLayer({
+        id, type: "fill", source: id, minzoom: HEX_ZOOMS[res][0], maxzoom: HEX_ZOOMS[res][1],
+        paint: { "fill-opacity": 0.72, "fill-outline-color": "rgba(0,0,0,0.35)" },
+      });
+    }
+    map.setPaintProperty(id, "fill-color", hexColor(s.show, hexBreaks[res]));
+  });
+  updateLegend();
+}
+
+// ---------- dots ----------
+const dotLayers = new Set<number>(); // years that have a dot layer on the map
+const dotLayerIds = () => [...dotLayers].map((y) => `dots${y}`);
+
+function updateDotLayers(s: State) {
+  for (const year of [...dotLayers]) {
+    if (year >= s.from && year <= s.to) continue;
+    map.removeLayer(`dots${year}`);
+    map.removeSource(`dots${year}`);
+    dotLayers.delete(year);
+  }
+  for (const year of yearRange(s)) {
+    if (dotLayers.has(year)) continue;
+    map.addSource(`dots${year}`, { type: "vector", url: `pmtiles://${location.origin}/tiles/${year}.pmtiles` });
+    map.addLayer({
+      id: `dots${year}`, type: "circle", source: `dots${year}`, "source-layer": "crashes", minzoom: DOT_ZOOM,
+      layout: { "circle-sort-key": ["match", ["get", "severity"], 1, 2, 2, 1, 0] }, // fatal on top, then serious
+      paint: {
+        "circle-color": ["match", ["get", "severity"], 1, "#D55E00", 2, "#E69F00", [3, 4, 8], "#F0E442", "#56B4E9"],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"],
+          DOT_ZOOM, ["match", ["get", "severity"], 1, 6, 2, 4.5, 3],
+          17, ["match", ["get", "severity"], 1, 10, 2, 8, 6]],
+        "circle-opacity": ["match", ["get", "severity"], [1, 2], 1, 0.75],
+        "circle-stroke-color": "#000",
+        "circle-stroke-width": 0.75,
+      },
+    });
+    dotLayers.add(year);
+  }
+}
+
+/** With filters on, ask DuckDB which crashes on screen match, and hide the other dots. */
+async function updateDotFilter(s: State, isCurrent: () => boolean) {
+  let filter: FilterSpecification | null = null;
+  if (isFiltered(s)) {
+    filter = ["boolean", false]; // zoomed out, dots aren't shown anyway
+    if (map.getZoom() >= DOT_ZOOM - 0.5) {
+      const b = map.getBounds();
+      const rows = await query(yearRange(s), `select crn from crashes where location_status = 'ok' and ${whereSql(s)}
+        and lat between ${b.getSouth().toFixed(5)} and ${b.getNorth().toFixed(5)}
+        and lon between ${b.getWest().toFixed(5)} and ${b.getEast().toFixed(5)}`);
+      if (!isCurrent()) return;
+      const crns = rows.map((r) => r.crn as string);
+      if (crns.length) filter = ["match", ["get", "crn"], crns, true, false];
+    }
+  }
+  for (const id of dotLayerIds()) map.setFilter(id, filter);
+}
+
+// ---------- crash card (decisions 19-22) ----------
+const popup = new Popup({ maxWidth: "300px" });
+
+function showCards(features: MapGeoJSONFeature[], at: LngLat) {
+  // The same crash can be found twice where tiles meet; fatal crashes go first.
+  const byCrn = new Map(features.map((f) => [String(f.properties.crn), f]));
+  const crashes = [...byCrn.values()].sort((a, b) => Number(b.properties.severity === 1) - Number(a.properties.severity === 1));
+  let index = 0;
+  const render = () => {
+    const f = crashes[index];
+    const year = Number(f.layer.id.replace("dots", ""));
+    const card = crashCard(codes, f.properties as CrashProps, year, meta.preliminary_year);
+    const box = el("div", { className: "card" });
+    if (crashes.length > 1) {
+      const move = (step: number) => () => { index = (index + step + crashes.length) % crashes.length; render(); };
+      const prev = el("button", { type: "button", textContent: "←", onclick: move(-1) });
+      const next = el("button", { type: "button", textContent: "→", onclick: move(1) });
+      prev.setAttribute("aria-label", "Previous crash");
+      next.setAttribute("aria-label", "Next crash");
+      box.append(el("nav", {}, prev, `${crashes.length} crashes here · ${index + 1} of ${crashes.length}`, next));
+    }
+    box.append(el("h3", { textContent: card.title }), ...card.lines.map((t) => el("p", { textContent: t })),
+      el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t }))));
+    popup.setDOMContent(box);
+  };
+  render();
+  popup.setLngLat(at).addTo(map);
+}
+
+map.on("click", (e) => {
+  if (map.getZoom() < DOT_ZOOM) return;
+  const { x, y } = e.point;
+  const hits = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: dotLayerIds() });
+  if (hits.length) showCards(hits, e.lngLat);
+});
+map.on("mousemove", (e) => {
+  const hit = map.getZoom() >= DOT_ZOOM && map.queryRenderedFeatures(e.point, { layers: dotLayerIds() }).length > 0;
+  map.getCanvas().style.cursor = hit ? "pointer" : "";
+});
+
+// ---------- the panel ----------
+function setState(change: Partial<State>) {
+  state = { ...state, ...change };
+  history.replaceState(null, "", `${location.pathname}${stateToSearch(state, meta.years)}${location.hash}`);
+  void render();
+}
+
+for (const id of ["from", "to"]) {
+  const select = $<HTMLSelectElement>(id);
+  for (const y of meta.years) {
+    select.append(el("option", { value: String(y), textContent: y === meta.preliminary_year ? `${y}*` : String(y) }));
+  }
+  select.onchange = () => {
+    const from = Number($<HTMLSelectElement>("from").value), to = Number($<HTMLSelectElement>("to").value);
+    setState({ from: Math.min(from, to), to: Math.max(from, to) });
+  };
+}
+
+for (const m of MEASURES) {
+  const b = el("button", { type: "button", textContent: MEASURE_WORDS[m], onclick: () => setState({ show: m }) });
+  b.setAttribute("role", "radio");
+  b.dataset.measure = m;
+  $("show").append(b);
+}
+
+const chips: [HTMLButtonElement, () => boolean][] = []; // each filter button + "is it on?"
+function chip(text: string, title: string, isOn: () => boolean, toggle: () => void) {
+  const b = el("button", { type: "button", className: "chip", textContent: text, title, onclick: toggle });
+  chips.push([b, isOn]);
+  return b;
+}
+const toggled = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+const groups = $("filter-groups");
+groups.append(el("h3", { textContent: "How bad" }), el("div", { className: "chips" },
+  ...(Object.keys(SEVERITY_GROUPS) as SeverityGroup[]).map((g) => chip(SEVERITY_GROUPS[g].label, "",
+    () => state.severity.includes(g), () => setState({ severity: toggled(state.severity, g) })))));
+for (const [group, flags] of Object.entries(FLAG_GROUPS)) {
+  groups.append(el("h3", { textContent: group }), el("div", { className: "chips" },
+    // the tooltip is PennDOT's own definition from the data dictionary
+    ...Object.entries(flags).map(([flag, text]) => chip(text, codes.flags?.[flag] ?? "",
+      () => state.flags.includes(flag), () => setState({ flags: toggled(state.flags, flag) })))));
+}
+$("clear-filters").onclick = () => setState({ severity: [], flags: [] });
+
+function updatePanel(s: State) {
+  $<HTMLSelectElement>("from").value = String(s.from);
+  $<HTMLSelectElement>("to").value = String(s.to);
+  for (const b of $("show").querySelectorAll<HTMLButtonElement>("button")) {
+    b.setAttribute("aria-checked", String(b.dataset.measure === s.show));
+  }
+  for (const [b, isOn] of chips) b.setAttribute("aria-pressed", String(isOn()));
+  const n = s.severity.length + s.flags.length;
+  $("filter-count").textContent = n ? `(${n} on)` : "";
+}
+
+async function updateTotals(s: State, isCurrent: () => boolean) {
+  let crashes = 0, deaths = 0, serious = 0;
+  if (isFiltered(s)) {
+    const [r] = await query(yearRange(s), `select count(*)::int as c, coalesce(sum(fatal_count), 0)::int as d,
+      coalesce(sum(serious_injury_count), 0)::int as s from crashes where ${whereSql(s)}`);
+    [crashes, deaths, serious] = [r.c as number, r.d as number, r.s as number];
+  } else {
+    const col = (name: string) => byYear.columns.indexOf(name);
+    for (const row of byYear.rows) {
+      if ((row[0] as number) < s.from || (row[0] as number) > s.to) continue;
+      crashes += row[col("crashes")] as number;
+      deaths += row[col("deaths")] as number;
+      serious += row[col("serious_injuries")] as number;
+    }
+  }
+  if (!isCurrent()) return;
+  const prelim = s.to >= meta.preliminary_year ? ` *${meta.preliminary_year} is preliminary.` : "";
+  $("totals").replaceChildren(
+    el("strong", { textContent: fmt(crashes) }), ` ${isFiltered(s) ? "matching crashes" : "crashes"} · `,
+    el("strong", { textContent: fmt(deaths) }), " deaths · ",
+    el("strong", { textContent: fmt(serious) }), ` serious injuries in ${yearsText(s)}.${prelim}`,
+  );
+}
+
+function swatch(className: string, style: string) {
+  const s = el("span", { className });
+  s.setAttribute("style", style);
+  return s;
+}
+
+function updateLegend() {
+  const zoom = map.getZoom();
+  if (zoom >= DOT_ZOOM) {
+    $("legend").replaceChildren(el("div", { className: "legend-title", textContent: "Each dot is one crash" }),
+      ...DOT_LEGEND.map((d) => el("div", { className: "legend-row" },
+        swatch("swatch dot", `background:${d.color};width:${d.size}px;height:${d.size}px`), d.label)));
+    return;
+  }
+  const res = Number(Object.entries(HEX_ZOOMS).find(([, [lo, hi]]) => zoom >= lo && zoom < hi)?.[0] ?? 5);
+  const breaks = hexBreaks[res] ?? [];
+  const edges = [1, ...breaks];
+  $("legend").replaceChildren(
+    el("div", { className: "legend-title", textContent: `${MEASURE_WORDS[state.show]} per hexagon (${HEX_SIZES[res]}), ${yearsText(state)}` }),
+    ...hexColorsFor(breaks).map((color, i) => el("div", { className: "legend-row" }, swatch("swatch", `background:${color}`),
+      i === breaks.length ? `${fmt(edges[i])} or more`
+        : edges[i] === edges[i + 1] - 1 ? fmt(edges[i]) : `${fmt(edges[i])}–${fmt(edges[i + 1] - 1)}`)),
+    el("div", { className: "legend-title", textContent: "Zoom in to see each crash." }),
+  );
+}
+
+// ---------- search (decision 23) ----------
+const placeBoxes = new Map<string, [number, number, number, number]>();
+for (const [kind, code, name, west, south, east, north] of places.rows) {
+  const countyCode = kind === "county" ? code : Math.floor((code as number) / 1000); // town 2301 is in county 2
+  const text = kind === "county" ? `${name} County` : `${name}, ${codes.county?.[String(countyCode)]} County`;
+  placeBoxes.set(text, [west, south, east, north] as [number, number, number, number]);
+  $("places").append(el("option", { value: text }));
+}
+$<HTMLInputElement>("search").addEventListener("change", (e) => {
+  const box = placeBoxes.get((e.target as HTMLInputElement).value);
+  if (box) map.fitBounds(box, { padding: 60, maxZoom: 15 });
+});
+
+// ---------- accent themes (decision 35) ----------
+const themeButtons = document.querySelectorAll<HTMLButtonElement>(".themes button");
+for (const b of themeButtons) {
+  b.setAttribute("aria-pressed", String(b.dataset.accent === document.documentElement.dataset.accent));
+  b.onclick = () => {
+    document.documentElement.dataset.accent = b.dataset.accent;
+    for (const other of themeButtons) other.setAttribute("aria-pressed", String(other === b));
+  };
+}
+
+// ---------- putting it together ----------
+let renderId = 0;
+async function render() {
+  const id = ++renderId;
+  const isCurrent = () => id === renderId; // a newer change arrived while we waited: drop this result
+  const s = state;
+  updatePanel(s);
+  updateDotLayers(s);
+  const status = $("status");
+  const slow = isFiltered(s) ? setTimeout(() => { status.textContent = "Loading the filter engine (8 MB, first time only)…"; }, 400) : 0;
+  try {
+    await Promise.all([updateHexes(s, isCurrent), updateTotals(s, isCurrent), updateDotFilter(s, isCurrent)]);
+    if (isCurrent()) status.textContent = "";
+  } catch (err) {
+    console.error(err);
+    if (isCurrent()) status.textContent = `Something went wrong: ${(err as Error).message}`;
+  } finally {
+    clearTimeout(slow);
+  }
+}
+
+updatePanel(state); // fill in the panel right away, before the map has finished loading
+map.on("load", () => void render());
+map.on("style.load", () => { if (renderId) void render(); }); // after a light/dark swap
+map.on("zoomend", updateLegend);
+map.on("moveend", () => { if (isFiltered(state)) void updateDotFilter(state, () => true); });

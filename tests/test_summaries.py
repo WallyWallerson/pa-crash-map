@@ -1,7 +1,7 @@
 # Tests for pipeline/summaries.py, using the same tiny made-up crashes as test_build.py.
 import json
 
-from pipeline import build, summaries
+from pipeline import build, codes, summaries
 from tests.test_build import make_raw
 
 
@@ -31,3 +31,20 @@ def test_summaries_add_up(tmp_path):
     flags = load(out, "by_flag.json")["rows"]
     assert flags == [[2024, "speeding", 1, 0, 0]]  # only crash A was speeding
     assert (out / "crashes" / "2024.parquet").exists()
+
+
+def test_places_and_hexagon_ids(tmp_path):
+    build.build(raw=make_raw(tmp_path), processed=tmp_path / "processed", report=None)
+    out = tmp_path / "web"
+    summaries.write_all(tmp_path / "processed" / "crashes.parquet", out)
+
+    # Search list: Dauphin County and its town 22301, boxed around the crashes on the map (A and D).
+    places = load(out, "places.json")
+    assert [r[:3] for r in places["rows"]] == [["county", 22, "Dauphin"], ["town", 22301, codes.MUNICIPALITY[22301]]]
+    assert places["rows"][0][3:] == [-76.88, 40.27, -76.88, 40.27]  # west, south, east, north
+
+    # The per-year crash file knows each located crash's hexagons, so the browser can count filtered hexagons.
+    import duckdb
+    rows = dict(duckdb.sql(f"select crn, r7 from '{(out / 'crashes' / '2024.parquet').as_posix()}'").fetchall())
+    assert rows["B"] is None and rows["C"] is None  # no location / outside PA: no hexagon
+    assert rows["A"] == rows["D"] == load(out, "hex/r7/2024.json")["rows"][0][0]

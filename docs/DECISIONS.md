@@ -57,5 +57,11 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 ## Tools, testing, launch
 40. Tests: pytest for data steps; a few Vitest tests for the trickiest website logic (like URL filters).
 41. WSL + tippecanoe installed at the start of Stage 4.
-42. Hosting: **Cloudflare Pages** (chosen at Stage 4). Site is ~175 MB in ~110 files, biggest 5.4 MB (limit 25 MiB per file, 20,000 files); no traffic cap like GitHub Pages' 100 GB/month; the finished folder is uploaded directly, so data files stay out of git. Nothing signed up or uploaded until Stage 8, with OK. Check range requests (needed by PMTiles) before launch.
+42. Hosting: **Cloudflare Pages** (chosen at Stage 4). Site is ~345 MB in ~130 files (Stage 5: tiles now carry the crash card details), biggest 12.6 MB (limit 25 MiB per file, 20,000 files); no traffic cap like GitHub Pages' 100 GB/month; the finished folder is uploaded directly, so data files stay out of git. Nothing signed up or uploaded until Stage 8, with OK. Check range requests (needed by PMTiles) before launch.
     Code will be public with an MIT license under the name **WallyWallerson**. Nothing goes online without an OK for each step.
+
+## Added in Stage 5
+43. Each dot in the map tiles carries what its crash card shows, so cards appear instantly with no database.
+44. DuckDB only downloads (8 MB, compressed) the first time a filter is used. A first visit is about 2 MB.
+45. Light mode flips the hexagon colors so darker always means more crashes on a light map.
+46. Search uses a box around each place's crashes for now; real boundaries come with the town report card (Stage 6).

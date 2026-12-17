@@ -19,7 +19,9 @@ Files:
   by_conditions.json    per year for weather, lighting, road surface, collision type
   by_flag.json          per year, how many crashes had each flag
   hex/r5|r6|r7/<year>.json   hexagon totals (located crashes only), one file per year
-  crashes/<year>.parquet     every crash of that year, for filtering in the browser
+  crashes/<year>.parquet     every crash of that year, for filtering in the browser, plus its hexagon
+                             ids (r5, r6, r7) so filtered hexagons can be counted in the browser
+  places.json           every county and town with the area its crashes cover, for search
 """
 
 import gzip
@@ -100,16 +102,18 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA) -> None:
         ) where is_set = 1 group by all order by all"""))
 
     _write_hexes(con, out, years)
+    _write(out / "places.json", _places(con))
 
     # One parquet file per year with every crash, for filters, charts and CSV download in the browser.
     (out / "crashes").mkdir(parents=True, exist_ok=True)
     for year in years:
-        con.sql(f"""copy (select * exclude (year) from crashes where year = {year} order by crn)
+        con.sql(f"""copy (select c.* exclude (year), l.r5, l.r6, l.r7
+                          from crashes c left join located l using (crn) where c.year = {year} order by crn)
                     to '{(out / "crashes" / f"{year}.parquet").as_posix()}' (format parquet, compression zstd)""")
 
 
 def _write_hexes(con, out: Path, years: list[int]) -> None:
-    located = con.sql("""select year, lat, lon, fatal_count, serious_injury_count
+    located = con.sql("""select crn, year, lat, lon, fatal_count, serious_injury_count
                          from crashes where location_status = 'ok'""").df()
     # Each resolution is computed straight from the point: a small hexagon isn't always fully inside
     # its "parent" big hexagon, so deriving big ones from small ones could put edge crashes in the wrong cell.
@@ -121,6 +125,22 @@ def _write_hexes(con, out: Path, years: list[int]) -> None:
             _write(out / "hex" / f"r{res}" / f"{year}.json", _table(con, f"""
                 select r{res} as h3, {MEASURES} from located where year = {year}
                 group by r{res} order by r{res}"""))
+
+
+def _places(con) -> dict:
+    """Counties and towns for the search box, each with a box around (almost all of) its crashes."""
+    # shortcut: the box comes from crash locations (2nd-98th percentile, to skip stray points), not real
+    # boundaries; switch to PennDOT/PASDA boundaries (decision 11) when the town report card needs outlines.
+    box = """round(quantile_cont(lon, 0.02), 4) as west, round(quantile_cont(lat, 0.02), 4) as south,
+             round(quantile_cont(lon, 0.98), 4) as east, round(quantile_cont(lat, 0.98), 4) as north"""
+    rows = []
+    for kind, col in [("county", "county"), ("town", "municipality")]:
+        for code, *bounds in con.sql(f"""select {col}, {box} from crashes
+                                         where location_status = 'ok' and {col} is not null group by 1 order by 1""").fetchall():
+            name = codes.COUNTY.get(code) if kind == "county" else codes.MUNICIPALITY.get(code)
+            if name:  # codes not in the dictionary have no name to search for
+                rows.append([kind, code, name, *bounds])
+    return {"columns": ["kind", "code", "name", "west", "south", "east", "north"], "rows": rows}
 
 
 def size_report(out: Path = WEB_DATA) -> list[tuple[str, int, int, int]]:

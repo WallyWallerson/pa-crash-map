@@ -12,6 +12,7 @@ data/processed/
 # Map tiles and summary files made by the pipeline
 web/public/tiles/
 web/public/data/
+web/public/duckdb/
 
 # Python
 .venv/

@@ -104,6 +104,24 @@ Without tippecanoe the build still works; it just skips the tiles and says so.
 To add a year: put its `Statewide_<YEAR>.zip` in `data/raw/`, add PennDOT's published totals for it
 to `pipeline/published_totals.csv`, and run the command again.
 
+## Run the website (Stage 5)
+
+Needs the data files from `python -m pipeline.build` first. Then:
+```
+cd web
+npm install
+npm run dev
+```
+and open http://localhost:5173. `npm run build` makes the finished site in `web/dist/` (about 345 MB, mostly
+map tiles), and `npm test` runs the website tests.
+
+How it fits together:
+- `web/src/main.ts`: the map (MapLibre), hexagons, dots, the panel, search, light/dark and accent themes
+- `web/src/card.ts`: the words on a crash card
+- `web/src/state.ts`: years and filters, kept in the address bar so a link shows the same view
+- `web/src/db.ts`: DuckDB in the browser, only started when a filter is used
+- `web/scripts/gzip-duckdb.mjs`: compresses DuckDB's 36 MB engine file to 8 MB (hosting limit is 25 MiB per file)
+
 ## Run the tests
 
 ```
