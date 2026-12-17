@@ -109,5 +109,5 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 66. Hexagons use our own grid laid out on the flat web map (`pipeline/hexgrid.py`, drawn by `web/src/hexgrid.ts`)
     instead of H3. H3 hexagons are made for a round Earth, so on the flat map they looked tilted and uneven; ours
     are straight, pointy side up, in neat rows. Same 3 sizes (about 250, 36 and 5 km² on the ground in PA).
-66. No empty zoom between hexagons and dots: hexagons fade from 80% (zoom 6) to 35% at zoom 13, where the dots
+67. No empty zoom between hexagons and dots: hexagons fade from 80% (zoom 6) to 35% at zoom 13, where the dots
     start, then fade to 0 by zoom 13.5 underneath the dots. Before, they were nearly invisible from about zoom 12.

@@ -45,7 +45,7 @@ const BASEMAPS = { dark: "https://tiles.openfreemap.org/styles/dark", light: "ht
 // Hexagon colors: "magma", a color scale that still reads in order for color-blind people.
 const HEX_COLORS = ["#3b0f70", "#8c2981", "#de4968", "#fe9f6d", "#fcfdbf"];
 // Hexagons fade as you zoom in, so streets and town names show more and more, but stay easy to see until the
-// crash dots appear at DOT_ZOOM; then they fade out over the dots (decision 66). The legend shows the
+// crash dots appear at DOT_ZOOM; then they fade out over the dots (decision 67). The legend shows the
 // zoomed-out strength, so its colors stay easy to read.
 const HEX_OPACITY_MAX = 0.8;
 const HEX_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"],
