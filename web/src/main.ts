@@ -9,7 +9,7 @@ import {
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
-import { cellToBoundary } from "h3-js";
+import { hexBoundary } from "./hexgrid";
 import { crashCard, type Codes, type CrashProps } from "./card";
 import { hourName } from "./charts";
 import { downloadCsv, initInsights } from "./insights";
@@ -96,30 +96,29 @@ function setLight(light: boolean) {
 /** Adds up each hexagon's crashes, deaths and serious injuries over the chosen years (and filters). */
 async function hexTotals(res: number, s: State): Promise<HexTotals> {
   const totals: HexTotals = new Map();
-  const add = (h3: string, crashes: number, deaths: number, serious: number) => {
-    const t = totals.get(h3) ?? { crashes: 0, deaths: 0, serious_injuries: 0 };
+  const add = (hex: string, crashes: number, deaths: number, serious: number) => {
+    const t = totals.get(hex) ?? { crashes: 0, deaths: 0, serious_injuries: 0 };
     t.crashes += crashes; t.deaths += deaths; t.serious_injuries += serious;
-    totals.set(h3, t);
+    totals.set(hex, t);
   };
   if (isFiltered(s)) {
-    const rows = await query(yearRange(s), `select r${res} as h3, count(*)::int as c, sum(fatal_count)::int as d,
+    const rows = await query(yearRange(s), `select r${res} as hex, count(*)::int as c, sum(fatal_count)::int as d,
       sum(serious_injury_count)::int as s from crashes where r${res} is not null and ${whereSql(s)} group by 1`);
-    for (const r of rows) add(r.h3 as string, r.c as number, r.d as number, r.s as number);
+    for (const r of rows) add(r.hex as string, r.c as number, r.d as number, r.s as number);
   } else {
     // No filters: the small ready-made files from Stage 3 are much faster than asking DuckDB.
     for (const t of await Promise.all(yearRange(s).map((y) => loadJson<Table>(`data/hex/r${res}/${y}.json`)))) {
-      for (const [h3, c, d, sv] of t.rows) add(h3 as string, c as number, d as number, sv as number);
+      for (const [hex, c, d, sv] of t.rows) add(hex as string, c as number, d as number, sv as number);
     }
   }
   return totals;
 }
 
-function hexShapes(totals: HexTotals): GeoJSON.FeatureCollection {
+function hexShapes(res: number, totals: HexTotals): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
-    features: [...totals].map(([h3, t]) => {
-      const ring = cellToBoundary(h3, true); // true = [longitude, latitude] order, which is what maps use
-      return { type: "Feature", properties: t, geometry: { type: "Polygon", coordinates: [[...ring, ring[0]]] } };
+    features: [...totals].map(([hex, t]) => {
+      return { type: "Feature", properties: t, geometry: { type: "Polygon", coordinates: [hexBoundary(hex, res)] } };
     }),
   };
 }
@@ -163,9 +162,9 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
     if (!isCurrent() || build !== hexBuild[res]) return;
     hexData[res] = { key, totals };
     const source = map.getSource<GeoJSONSource>(id);
-    if (source) source.setData(hexShapes(totals));
+    if (source) source.setData(hexShapes(res, totals));
     else {
-      map.addSource(id, { type: "geojson", data: hexShapes(totals) });
+      map.addSource(id, { type: "geojson", data: hexShapes(res, totals) });
       map.addLayer({
         id, type: "fill", source: id, minzoom: HEX_ZOOMS[res][0], maxzoom: HEX_ZOOMS[res][1],
         paint: { "fill-opacity": HEX_OPACITY, "fill-outline-color": "rgba(0,0,0,0.35)" },

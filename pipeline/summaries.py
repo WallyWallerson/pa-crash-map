@@ -30,14 +30,13 @@ from datetime import date
 from pathlib import Path
 
 import duckdb
-import h3
 
-from pipeline import codes, places, tours
+from pipeline import codes, hexgrid, places, tours
 
 PROCESSED = Path("data/processed/crashes.parquet")
 WEB_DATA = Path("web/public/data")
-# H3 hexagon sizes (average area): r5 ~253 km² (whole state), r6 ~36 km² (region), r7 ~5 km² (town).
-HEX_RESOLUTIONS = [5, 6, 7]
+# Hexagon sizes (pipeline/hexgrid.py): r5 ~250 km² (whole state), r6 ~36 km² (region), r7 ~5 km² (town).
+HEX_RESOLUTIONS = list(hexgrid.HEX_SIZES)
 
 # What every summary counts: crashes (one per CRN), people killed, people seriously injured.
 MEASURES = "count(*) as crashes, sum(fatal_count) as deaths, sum(serious_injury_count) as serious_injuries"
@@ -116,15 +115,15 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
 def _write_hexes(con, out: Path, years: list[int]) -> None:
     located = con.sql("""select crn, year, lat, lon, fatal_count, serious_injury_count
                          from crashes where location_status = 'ok'""").df()
-    # Each resolution is computed straight from the point: a small hexagon isn't always fully inside
-    # its "parent" big hexagon, so deriving big ones from small ones could put edge crashes in the wrong cell.
+    # Each size is computed straight from the point: a small hexagon isn't fully inside one big hexagon,
+    # so adding up small ones into big ones would put edge crashes in the wrong cell.
     for res in HEX_RESOLUTIONS:
-        located[f"r{res}"] = [h3.latlng_to_cell(la, lo, res) for la, lo in zip(located.lat, located.lon)]
+        located[f"r{res}"] = [hexgrid.cell(la, lo, res) for la, lo in zip(located.lat, located.lon)]
     con.register("located", located)
     for res in HEX_RESOLUTIONS:
         for year in years:
             _write(out / "hex" / f"r{res}" / f"{year}.json", _table(con, f"""
-                select r{res} as h3, {MEASURES} from located where year = {year}
+                select r{res} as hex, {MEASURES} from located where year = {year}
                 group by r{res} order by r{res}"""))
 
 

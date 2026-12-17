@@ -106,3 +106,6 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 64. Phones (640px or narrower): the top bar uses two lines (name + About, then search), the panels start below it,
     and only one panel is open at a time, so nothing covers anything else. Checked at 375x812 and 375x667.
 65. The About window links to the GitHub repo for code and feedback (issues).
+66. Hexagons use our own grid laid out on the flat web map (`pipeline/hexgrid.py`, drawn by `web/src/hexgrid.ts`)
+    instead of H3. H3 hexagons are made for a round Earth, so on the flat map they looked tilted and uneven; ours
+    are straight, pointy side up, in neat rows. Same 3 sizes (about 250, 36 and 5 km² on the ground in PA).

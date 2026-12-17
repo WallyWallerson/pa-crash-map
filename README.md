@@ -93,7 +93,7 @@ and the report `docs/DATA_QUALITY.md` (totals per year, missing locations, dupli
 with PennDOT's published numbers). Code meanings live in `pipeline/codes.py`.
 
 The same command then makes the website's data files in `web/public/data/` (Stage 3): chart summaries
-(`by_year.json`, `by_county.json`, ...), hexagon totals in 3 sizes (`hex/r5`, `r6`, `r7`, one file per year)
+(`by_year.json`, `by_county.json`, ...), hexagon totals in 3 sizes (`hex/r5`, `r6`, `r7`, one file per year; the grid is in `pipeline/hexgrid.py`)
 and one crash file per year (`crashes/<year>.parquet`). To remake only these, run `python -m pipeline.summaries`.
 
 Last, it makes the map tiles for the crash dots (Stage 4): `web/public/tiles/<year>.pmtiles`, one per year,

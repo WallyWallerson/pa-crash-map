@@ -4,6 +4,7 @@ import { crashCard, hourText, whenText, type Codes } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql } from "./state";
 import { colorBreaks, legendLabels, sumTable, toCsv } from "./stats";
 import { loadOnce } from "./ui";
+import { hexBoundary } from "./hexgrid";
 
 const YEARS = Array.from({ length: 20 }, (_, i) => 2006 + i); // 2006-2025
 
@@ -121,5 +122,24 @@ describe("downloads", () => {
     expect(await loadOnce("/data/x.json")).toEqual({ ok: 1 }); // and now it's kept
     expect(fetch).toHaveBeenCalledTimes(2);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("hexagons", () => {
+  // Same hexagon as tests/test_hexgrid.py: the pipeline puts Harrisburg (40.2732, -76.8867) in "-3555,1768".
+  const ring = hexBoundary("-3555,1768", 7);
+
+  test("the hexagon drawn for an id is around the crashes the pipeline put in it", () => {
+    const lons = ring.map((p) => p[0]), lats = ring.map((p) => p[1]);
+    expect(Math.min(...lons) < -76.8867 && -76.8867 < Math.max(...lons)).toBe(true);
+    expect(Math.min(...lats) < 40.2732 && 40.2732 < Math.max(...lats)).toBe(true);
+  });
+
+  test("straight, not tilted: a corner points up and two sides stand straight up and down", () => {
+    expect(ring).toHaveLength(7); // 6 corners + the first again
+    expect(ring[0]).toEqual(ring[6]);
+    expect(ring[1][0]).toBeCloseTo((ring[0][0] + ring[2][0]) / 2, 9); // top corner is right in the middle
+    expect(ring[2][0]).toBeCloseTo(ring[3][0], 9); // left side is vertical
+    expect(ring[5][0]).toBeCloseTo(ring[0][0], 9); // right side is vertical
   });
 });
