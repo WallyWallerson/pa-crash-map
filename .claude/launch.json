@@ -27,9 +27,12 @@
         "--",
         "--port",
         "4173",
-        "--strictPort"
+        "--strictPort",
+        "--base",
+        "/pa-crash-map/"
       ],
-      "port": 4173
+      "port": 4173,
+      "url": "http://localhost:4173"
     }
   ]
 }

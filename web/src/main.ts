@@ -49,8 +49,8 @@ type Meta = { years: number[]; preliminary_year: number; built: string };
 type HexTotals = Map<string, Record<Measure, number>>;
 
 const [meta, codes, byYear, places] = await Promise.all([
-  loadJson<Meta>("/data/meta.json"), loadJson<Codes>("/data/codes.json"),
-  loadJson<Table>("/data/by_year.json"), loadJson<Table>("/data/places.json"),
+  loadJson<Meta>("data/meta.json"), loadJson<Codes>("data/codes.json"),
+  loadJson<Table>("data/by_year.json"), loadJson<Table>("data/places.json"),
 ]);
 let state = parseState(location.search, meta.years);
 
@@ -107,7 +107,7 @@ async function hexTotals(res: number, s: State): Promise<HexTotals> {
     for (const r of rows) add(r.h3 as string, r.c as number, r.d as number, r.s as number);
   } else {
     // No filters: the small ready-made files from Stage 3 are much faster than asking DuckDB.
-    for (const t of await Promise.all(yearRange(s).map((y) => loadJson<Table>(`/data/hex/r${res}/${y}.json`)))) {
+    for (const t of await Promise.all(yearRange(s).map((y) => loadJson<Table>(`data/hex/r${res}/${y}.json`)))) {
       for (const [h3, c, d, sv] of t.rows) add(h3 as string, c as number, d as number, sv as number);
     }
   }
@@ -190,7 +190,7 @@ function updateDotLayers(s: State) {
   }
   for (const year of yearRange(s)) {
     if (dotLayers.has(year)) continue;
-    map.addSource(`dots${year}`, { type: "vector", url: `pmtiles://${location.origin}/tiles/${year}.pmtiles` });
+    map.addSource(`dots${year}`, { type: "vector", url: `pmtiles://${new URL(`tiles/${year}.pmtiles`, document.baseURI).href}` });
     map.addLayer({
       id: `dots${year}`, type: "circle", source: `dots${year}`, "source-layer": "crashes", minzoom: DOT_ZOOM,
       layout: { "circle-sort-key": ["match", ["get", "severity"], 1, 2, 2, 1, 0] }, // fatal on top, then serious
@@ -418,7 +418,7 @@ $("open-about").onclick = async () => {
   $<HTMLDialogElement>("about").showModal();
   // the crash clock's left-out crashes come from a bigger file, so it's only loaded when the window opens
   // (once: the charts panel shares it)
-  const clock = await loadOnce<Table>("/data/by_hour_day.json").catch(() => null);
+  const clock = await loadOnce<Table>("data/by_hour_day.json").catch(() => null);
   if (!clock) {
     $("about-hour").textContent = "Couldn't load the numbers for crashes with no recorded hour. Close this window and open it again to retry.";
     return;

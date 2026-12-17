@@ -9,7 +9,7 @@ const registered = new Set<number>();
 
 /** Downloads the compressed engine file (see scripts/gzip-duckdb.mjs) and unpacks it in the browser. */
 async function engineUrl(): Promise<string> {
-  const res = await fetch("/duckdb/duckdb-eh.wasm.gz");
+  const res = await fetch("duckdb/duckdb-eh.wasm.gz");
   if (!res.ok) throw new Error(`Couldn't load DuckDB (${res.status})`);
   let bytes = new Uint8Array(await res.arrayBuffer());
   // Some servers unpack .gz files on the way already; gzip files always start with bytes 1f 8b.
@@ -37,7 +37,7 @@ export async function query(years: number[], sql: string): Promise<Record<string
   for (const year of years) {
     if (registered.has(year)) continue;
     // HTTP = DuckDB reads only the parts of the file it needs, not the whole file.
-    await db.registerFileURL(`${year}.parquet`, `${location.origin}/data/crashes/${year}.parquet`, duckdb.DuckDBDataProtocol.HTTP, false);
+    await db.registerFileURL(`${year}.parquet`, new URL(`data/crashes/${year}.parquet`, document.baseURI).href, duckdb.DuckDBDataProtocol.HTTP, false);
     registered.add(year);
   }
   const files = years.map((y) => `'${y}.parquet'`).join(", ");

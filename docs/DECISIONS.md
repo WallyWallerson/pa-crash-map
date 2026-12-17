@@ -57,7 +57,7 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 ## Tools, testing, launch
 40. Tests: pytest for data steps; a few Vitest tests for the trickiest website logic (like URL filters).
 41. WSL + tippecanoe installed at the start of Stage 4.
-42. Hosting: **Cloudflare Pages** (chosen at Stage 4). Site is ~345 MB in ~130 files (Stage 5: tiles now carry the crash card details), biggest 12.6 MB (limit 25 MiB per file, 20,000 files); no traffic cap like GitHub Pages' 100 GB/month; the finished folder is uploaded directly, so data files stay out of git. Nothing signed up or uploaded until Stage 8, with OK. Check range requests (needed by PMTiles) before launch.
+42. Hosting: **Cloudflare Pages** (chosen at Stage 4; replaced by 61). Site is ~345 MB in ~130 files (Stage 5: tiles now carry the crash card details), biggest 12.6 MB (limit 25 MiB per file, 20,000 files); no traffic cap like GitHub Pages' 100 GB/month; the finished folder is uploaded directly, so data files stay out of git. Nothing signed up or uploaded until Stage 8, with OK. Check range requests (needed by PMTiles) before launch.
     Code will be public with an MIT license under the name **WallyWallerson**. Nothing goes online without an OK for each step.
 
 ## Added in Stage 5
@@ -94,3 +94,12 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 59. A zip is unzipped again whenever it changed (size or time differs from when it was last unzipped), so a
     fresh download of the preliminary year is never silently ignored. The old folder is deleted first.
 60. Files the website never reads are not built: by_municipality.json and by_flag.json were removed (1 MB).
+61. Hosting moved from Cloudflare Pages to **GitHub Pages** (replaces 42). Checked at launch: Cloudflare Pages (and
+    Workers static assets) always send the whole file for a range request, and the PMTiles map library refuses
+    that ("Check that your storage backend supports HTTP Byte Serving"), so no crash dots would show. GitHub
+    Pages answers range requests (tested: 206 Partial Content). Cloudflare R2 would work but may ask for a credit
+    card. Free GitHub Pages needs a public repo, so pa-crash-map is public (MIT license, see 42).
+62. All file paths are relative to the page (Vite base "./"), because GitHub Pages serves the site in a
+    sub-folder (/pa-crash-map/). Tested with `npm run preview -- --base /pa-crash-map/`.
+63. `npm run deploy` force-pushes the built site to the gh-pages branch, so the repo holds only the newest copy of
+    the ~350 MB of data instead of a new copy every year.

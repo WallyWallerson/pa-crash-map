@@ -61,7 +61,7 @@ pip install -r requirements.txt
 
 Windows (PowerShell):
 ```powershell
-cd C:\Users\walte\Projects\pa-crash-map
+cd path\to\pa-crash-map
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -107,8 +107,7 @@ wsl -d Ubuntu -u root -e apt-get install -y tippecanoe
 and create your Linux username and password when Ubuntu opens.) On a Mac: `brew install tippecanoe`.
 Without tippecanoe the build still works; it just skips the tiles and says so.
 
-To add a year: put its `Statewide_<YEAR>.zip` in `data/raw/`, add PennDOT's published totals for it
-to `pipeline/published_totals.csv`, and run the command again.
+To add a year (or update the preliminary one): see "Add a new year of data" below.
 
 ## Run the website (Stage 5)
 
@@ -130,7 +129,7 @@ How it fits together:
 - `web/src/card.ts`: the words on a crash card
 - `web/src/state.ts`: years, filters and hour, kept in the address bar so a link shows the same view
 - `web/src/db.ts`: DuckDB in the browser, only started when a filter is used
-- `web/scripts/gzip-duckdb.mjs`: compresses DuckDB's 36 MB engine file to 8 MB (hosting limit is 25 MiB per file)
+- `web/scripts/gzip-duckdb.mjs`: compresses DuckDB's 36 MB engine file to 8 MB, so the first filter loads faster
 
 ## Charts and extras (Stage 6)
 
@@ -154,6 +153,42 @@ How it fits together:
   npm run preview
   ```
   and open http://localhost:4173. A first visit downloads 17 files, 2.4 MB (it was 27 files, 4.4 MB).
+
+## Put the site online (Stage 8)
+
+The site is hosted for free on **GitHub Pages** at https://wallywallerson.github.io/pa-crash-map/
+(decision 61 explains why not Cloudflare Pages). The code lives on the `main` branch; the finished site
+lives on the `gh-pages` branch, which GitHub Pages serves. To publish the current site:
+```
+cd web
+npm run deploy
+```
+This builds the site (`web/dist/`) and uploads it to `gh-pages`, replacing the old copy. GitHub Pages shows
+the new version a few minutes later. You need to be signed in to GitHub once on your computer
+(`gh auth login`). To test the built site exactly as GitHub serves it, in a sub-folder:
+```
+npm run preview -- --base /pa-crash-map/
+```
+and open http://localhost:4173/pa-crash-map/.
+
+Limits to know (GitHub Pages, free): the site must stay under 1 GB (it's about 350 MB) and about 100 GB of
+downloads a month (a first visit is about 2.4 MB, so roughly 40,000 visits).
+
+## Add a new year of data
+
+PennDOT adds a new year about once a year, and keeps adding late reports to the newest one.
+1. Download the year's zip from PennDOT (see "Where the data comes from") and put it in `data/raw/`.
+   To update the preliminary year, just replace its zip: a changed zip is unzipped again (decision 59).
+2. Add PennDOT's published totals for any finished year to `pipeline/published_totals.csv`.
+3. Rebuild everything: `python -m pipeline.build` (data, website files and map tiles; it takes a while).
+   Read `docs/DATA_QUALITY.md` to check the new year looks right. If a guided tour's story is no longer true,
+   the build stops and says which one.
+4. Run the tests: `pytest` and `npm --prefix web test`.
+5. Look at it: `npm --prefix web run dev`.
+6. Publish: `npm --prefix web run deploy`, then commit and push the code.
+
+The newest year is always marked preliminary, and the tours use the 5 newest complete years, so nothing in
+the code needs changing.
 
 ## Run the tests
 

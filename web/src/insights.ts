@@ -39,7 +39,7 @@ const range = (from: number, to: number) => yearRange({ from, to });
 /** Totals grouped by a spec's columns, for years from..to with the filters, plus `where` (one place). */
 async function grouped(spec: Spec, s: State, from: number, to: number, where = ""): Promise<Map<string, Totals>> {
   if (!isFiltered(s) && !where) {
-    const file = await loadOnce<Table | Record<string, Table>>(`/data/${spec.file}.json`);
+    const file = await loadOnce<Table | Record<string, Table>>(`data/${spec.file}.json`);
     return sumTable(spec.part ? (file as Record<string, Table>)[spec.part] : (file as Table), from, to, spec.json);
   }
   const cols = spec.sql.join(", ");
@@ -210,7 +210,7 @@ export function initInsights(ctx: Ctx) {
     const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
     let shape = empty;
     if (place?.kind === "town") {
-      const towns = await loadOnce<GeoJSON.FeatureCollection>("/data/towns.geojson"); // 0.6 MB, only loaded now
+      const towns = await loadOnce<GeoJSON.FeatureCollection>("data/towns.geojson"); // 0.6 MB, only loaded now
       shape = { type: "FeatureCollection", features: towns.features.filter((f) => f.properties?.code === place!.code) };
     }
     const source = map.getSource<GeoJSONSource>("place");
@@ -240,8 +240,9 @@ export function initInsights(ctx: Ctx) {
     const paPeople = ctx.places.rows.filter((r) => r[0] === "county").reduce((a, r) => a + (r[3] as number), 0);
     const perYear = (n: number, people: number, per: number) => ((n / years.length / people) * per).toFixed(1);
     const facts = el("ul", { className: "facts" },
-      el("li", {}, el("strong", { textContent: fmt(t.crashes) }), ` crashes, `, el("strong", { textContent: fmt(t.deaths) }),
-        ` deaths and `, el("strong", { textContent: fmt(t.serious_injuries) }), ` serious injuries in ${yearsText(s)}${filteredNote(s)}.`),
+      el("li", {}, el("strong", { textContent: fmt(t.crashes) }), t.crashes === 1 ? " crash, " : " crashes, ",
+        el("strong", { textContent: fmt(t.deaths) }), t.deaths === 1 ? " death and " : " deaths and ",
+        el("strong", { textContent: fmt(t.serious_injuries) }), `${t.serious_injuries === 1 ? " serious injury" : " serious injuries"} in ${yearsText(s)}${filteredNote(s)}.`),
       el("li", { textContent: `${perYear(t.crashes, info.population, 1000)} crashes a year per 1,000 people (Pennsylvania: ${perYear(pa.crashes, paPeople, 1000)}).` }),
       el("li", { textContent: `${perYear(t.deaths, info.population, 100000)} deaths a year per 100,000 people (Pennsylvania: ${perYear(pa.deaths, paPeople, 100000)}).` }),
     );
@@ -320,7 +321,7 @@ export function initInsights(ctx: Ctx) {
   type Tour = { title: string; summary: string; steps: { text: string; search: string; center: [number, number]; zoom: number }[] };
   let tour: { t: Tour; step: number } | null = null;
   async function toursTab(): Promise<HTMLElement[]> {
-    const all = await loadOnce<Tour[]>("/data/tours.json");
+    const all = await loadOnce<Tour[]>("data/tours.json");
     if (!tour) {
       return [el("p", { className: "muted", textContent: "Short stories from the data. Each one moves the map and sets the filters." }),
         ...all.map((t) => el("button", { type: "button", className: "tour", onclick: () => go({ t, step: 0 }) },
