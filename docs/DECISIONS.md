@@ -78,3 +78,16 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 52. CSV downloads stop at 100,000 crashes (zoom in, pick fewer years or add a filter); codes become words, and
     values that look like spreadsheet formulas get a ' in front so they can't run.
 53. Hour of day is a filter (and in the link), so the hour time-lapse is just the filter stepping 0 to 23.
+
+## Added in Stage 7
+54. Hexagons fade as you zoom in: 80% strength at zoom 6, gone at zoom 13 where the dots start. The legend shows
+    the 80% colors.
+55. Only the hexagon size for the current zoom is downloaded and built; other sizes wait until you zoom to them.
+    First visit: 27 files / 4.4 MB / one 166 ms freeze before, 17 files / 2.4 MB / no freeze after.
+56. "About the data" is a pop-up window (a <dialog>), not a second page, so a link to a view keeps working and there's
+    nothing extra to host. Its numbers come from the data files, never typed in by hand.
+57. Accessibility: on/off buttons use aria-pressed (not radio/tab roles, which promise arrow-key moves we don't
+    have); the smallest chart text is 11 px; the map takes Enter to open the crash cards in the middle; the dot colors
+    and charts were already color-blind-safe (Okabe-Ito, magma, one-hue blues) and every chart has "Show as table".
+58. Opening a report card on a middle-sized screen (when the place wouldn't fit between the two panels) folds the
+    Explore panel away; one click opens it again.

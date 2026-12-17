@@ -9,7 +9,10 @@
     <div id="map" role="region" aria-label="Map of Pennsylvania crashes"></div>
 
     <header class="topbar">
-      <div class="brand">Fender Bender Finder</div>
+      <div class="brand-row">
+        <h1 class="brand">Fender Bender Finder</h1>
+        <button type="button" class="about-button glass pill" id="open-about">About the data</button>
+      </div>
       <label class="search glass pill">
         <span class="sr-only">Search a county or town</span>
         <input id="search" list="places" type="search" placeholder="Search a county or town" autocomplete="off" />
@@ -31,7 +34,7 @@
 
       <div class="field">
         <span class="field-label" id="show-label">Hexagons count</span>
-        <div class="segmented" id="show" role="radiogroup" aria-labelledby="show-label"></div>
+        <div class="segmented" id="show" role="group" aria-labelledby="show-label"></div>
       </div>
 
       <p class="totals" id="totals" aria-live="polite"></p>
@@ -47,8 +50,8 @@
       <div class="field">
         <span class="field-label">Time-lapse</span>
         <div class="chips">
-          <button type="button" class="chip" id="play-years">▶ Play the years</button>
-          <button type="button" class="chip" id="play-hours">▶ Play the hours</button>
+          <button type="button" class="chip" id="play-years" aria-label="Play the years">▶ Play the years</button>
+          <button type="button" class="chip" id="play-hours" aria-label="Play the hours">▶ Play the hours</button>
         </div>
       </div>
 
@@ -61,18 +64,71 @@
 
     <details class="panel side glass" id="insights">
       <summary><h2>Charts, report cards &amp; tours</h2></summary>
-      <div class="segmented tabs" role="tablist" aria-label="What to show">
-        <button type="button" role="tab" id="tab-charts-button" aria-controls="tab-charts">Charts</button>
-        <button type="button" role="tab" id="tab-place-button" aria-controls="tab-place" hidden>Place</button>
-        <button type="button" role="tab" id="tab-compare-button" aria-controls="tab-compare">Compare</button>
-        <button type="button" role="tab" id="tab-tours-button" aria-controls="tab-tours">Tours</button>
+      <div class="segmented tabs" role="group" aria-label="What to show">
+        <button type="button" id="tab-charts-button" aria-controls="tab-charts">Charts</button>
+        <button type="button" id="tab-place-button" aria-controls="tab-place" hidden>Place</button>
+        <button type="button" id="tab-compare-button" aria-controls="tab-compare">Compare</button>
+        <button type="button" id="tab-tours-button" aria-controls="tab-tours">Tours</button>
       </div>
       <p class="status" id="insights-status" aria-live="polite"></p>
-      <div role="tabpanel" id="tab-charts" aria-labelledby="tab-charts-button"></div>
-      <div role="tabpanel" id="tab-place" aria-labelledby="tab-place-button" hidden></div>
-      <div role="tabpanel" id="tab-compare" aria-labelledby="tab-compare-button" hidden></div>
-      <div role="tabpanel" id="tab-tours" aria-labelledby="tab-tours-button" hidden></div>
+      <section id="tab-charts" aria-label="Charts"></section>
+      <section id="tab-place" aria-label="Place report card" hidden></section>
+      <section id="tab-compare" aria-label="Compare" hidden></section>
+      <section id="tab-tours" aria-label="Guided tours" hidden></section>
     </details>
+
+    <dialog class="about glass" id="about" aria-labelledby="about-title">
+      <form method="dialog"><button class="about-close" aria-label="Close">✕</button></form>
+      <h2 id="about-title">About the data</h2>
+      <p>
+        This map shows every <strong>reportable</strong> traffic crash in Pennsylvania from
+        <span id="about-years"></span>, using the public crash data from the
+        <a href="https://crashinfo.penndot.pa.gov/PCIT/welcome.html" target="_blank" rel="noopener">Pennsylvania Department of Transportation (PennDOT)</a>.
+        It is a student project, <strong>not an official PennDOT website</strong>.
+      </p>
+
+      <h3>What "reportable" means</h3>
+      <p>
+        PennDOT counts a crash when it happened on a road open to the public, involved at least one moving motor vehicle
+        (or one stopped in traffic), and someone was killed or hurt, or a vehicle was too damaged to drive away
+        (usually towed). Smaller fender benders aren't in the data.
+      </p>
+
+      <h3>How things are counted</h3>
+      <ul>
+        <li>Each crash is counted once, by PennDOT's crash number, however many vehicles or people were in it.</li>
+        <li>Crashes are placed where they happened. People in them may live somewhere else, so "per person" numbers
+          (using the 2020 Census from the U.S. Census Bureau) are only a rough guide.</li>
+        <li><span id="about-missing"></span></li>
+        <li><span id="about-hour"></span></li>
+        <li>Totals here can differ slightly from PennDOT's yearly <em>Crash Facts</em> booklets, which are made on a
+          different date: by up to about 1% for crashes, and by 1 death in 2013 and 2023.</li>
+      </ul>
+
+      <h3>The newest year isn't finished</h3>
+      <p id="about-prelim"></p>
+
+      <h3>No personal information</h3>
+      <p>
+        PennDOT's public data has no names, addresses, license plates or birth dates, and this site never adds any.
+        A crash card only shows what PennDOT published: when, where, how bad, and what kind of crash.
+      </p>
+
+      <h3>No guarantee</h3>
+      <p>
+        The data is shown as PennDOT published it and may contain mistakes or late changes. Use it to learn and ask
+        questions, not for legal, insurance or safety decisions. Always check PennDOT for official numbers.
+      </p>
+
+      <h3>Updated</h3>
+      <p id="about-built"></p>
+      <p class="muted">
+        Map: <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>,
+        © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors,
+        drawn with <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a>.
+        Borders and population: U.S. Census Bureau.
+      </p>
+    </dialog>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

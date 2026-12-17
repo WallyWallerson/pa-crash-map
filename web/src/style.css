@@ -52,7 +52,18 @@ button, select, input { font: inherit; color: inherit; }
   pointer-events: none; /* let the map be dragged between the items */
 }
 .topbar > * { pointer-events: auto; }
-.brand { font-weight: 650; font-size: 17px; letter-spacing: -0.01em; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
+.brand-row { display: flex; align-items: center; gap: 10px; }
+.brand { font-weight: 650; font-size: 17px; letter-spacing: -0.01em; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); margin: 0; }
+.about-button { border: 1px solid var(--glass-line); padding: 5px 12px; font-size: 12.5px; cursor: pointer; }
+
+/* About the data: a window over the map */
+.about { max-width: 620px; max-height: 85vh; border-radius: 18px; padding: 20px 24px; color: var(--text); overflow: auto; }
+.about::backdrop { background: rgba(0, 0, 0, 0.55); }
+.about h2 { margin: 0 0 8px; font-size: 20px; }
+.about h3 { margin: 18px 0 6px; font-size: 14px; }
+.about p, .about li { font-size: 14px; line-height: 1.5; }
+.about a { color: inherit; }
+.about-close { float: right; background: var(--hover); border: 0; border-radius: 999px; width: 30px; height: 30px; cursor: pointer; }
 :root.light .brand { text-shadow: 0 1px 8px rgba(255, 255, 255, 0.8); }
 .search { display: flex; align-items: center; padding: 0 14px; height: 34px; width: min(300px, 50vw); }
 .search input { border: 0; background: none; outline: none; width: 100%; font-size: 13px; }
@@ -80,7 +91,7 @@ select option { color: #000; }
 .segmented button {
   flex: 1; border: 0; background: none; border-radius: 999px; padding: 6px 8px; font-size: 12.5px; font-weight: 500; cursor: pointer;
 }
-.segmented button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
+.segmented button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .totals { margin: 12px 0; font-size: 13px; }
 .totals strong { font-size: 15px; }
 
@@ -123,7 +134,7 @@ select option { color: #000; }
 .maplibregl-popup-close-button { color: var(--muted); font-size: 18px; right: 4px; top: 2px; }
 .card h3 { font-size: 14px; margin: 0 22px 6px 0; }
 .card p { margin: 3px 0; font-size: 13px; }
-.card .footer { color: var(--muted); font-size: 11.5px; margin-top: 8px; }
+.card .footer { color: var(--muted); font-size: 12px; margin-top: 8px; }
 .card nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
 .card nav button { background: var(--hover); border: 0; border-radius: 999px; width: 26px; height: 26px; cursor: pointer; }
 .maplibregl-ctrl.maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib-inner { background: var(--glass) !important; color: var(--muted); }
@@ -132,14 +143,13 @@ select option { color: #000; }
 /* Right panel: charts, report cards, compare, tours (Stage 6) */
 .panel.side { left: auto; right: 58px; width: 380px; }
 .tabs { margin: 6px 0 10px; }
-.tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
 .muted { color: var(--muted); font-size: 12px; margin: 6px 0; }
 .chart { margin: 16px 0; }
 .chart h3, .place-name { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
 .place-name { font-size: 16px; margin-top: 4px; }
 .chart select { margin: 0 0 8px; }
 .check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-.as-table summary { cursor: pointer; color: var(--muted); font-size: 11.5px; margin-top: 6px; }
+.as-table summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 6px; }
 .as-table table, table.compare { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .as-table th, .as-table td, .compare th, .compare td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--glass-line); }
 .as-table th:first-child, .as-table td:first-child, .compare th:first-child { text-align: left; font-weight: 500; }
@@ -149,9 +159,9 @@ select option { color: #000; }
 .col { flex: 1; height: 100%; box-sizing: border-box; padding-top: 14px; /* room for the number */ display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; min-width: 0; }
 .col-bar { width: 100%; max-width: 24px; background: var(--series); border-radius: 4px 4px 0 0; min-height: 1px; }
 .col:hover .col-bar { filter: brightness(1.25); }
-.col-value { font-size: 10.5px; white-space: nowrap; color: var(--text); line-height: 14px; min-height: 14px; } /* sits on top of its bar */
+.col-value { font-size: 11px; white-space: nowrap; color: var(--text); line-height: 14px; min-height: 14px; } /* sits on top of its bar */
 .col:last-child .col-value { align-self: flex-end; } /* keep the last number inside the chart */
-.col-label { position: absolute; bottom: -16px; font-size: 10px; color: var(--muted); }
+.col-label { position: absolute; bottom: -16px; font-size: 11px; color: var(--muted); }
 .columns { margin-bottom: 18px; }
 .columns .col:nth-child(even) .col-label { visibility: hidden; } /* every other label, so they don't crowd */
 .columns:has(.col:nth-child(-n + 12):last-child) .col-label { visibility: visible; }
@@ -168,10 +178,10 @@ button.bar-row:hover { background: var(--hover); }
 .bar-value { font-variant-numeric: tabular-nums; color: var(--text); }
 
 /* Crash clock: 24 columns of hours, 7 rows of days */
-.clock { display: grid; grid-template-columns: 30px repeat(24, 1fr); gap: 2px; font-size: 10px; }
+.clock { display: grid; grid-template-columns: 32px repeat(24, 1fr); gap: 2px; font-size: 11px; }
 .clock-hour { grid-column: span 6; color: var(--muted); }
-.clock-day { color: var(--muted); line-height: 13px; }
-.cell { height: 13px; border-radius: 2px; background: var(--hover); }
+.clock-day { color: var(--muted); line-height: 14px; }
+.cell { height: 14px; border-radius: 2px; background: var(--hover); }
 .cell:hover { outline: 1px solid var(--text); }
 .s1 { background: var(--seq-1); } .s2 { background: var(--seq-2); } .s3 { background: var(--seq-3); }
 .s4 { background: var(--seq-4); } .s5 { background: var(--seq-5); }
@@ -180,7 +190,6 @@ button.bar-row:hover { background: var(--hover); }
 .facts li { margin: 4px 0; }
 .compare-pick { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
 .compare-pick select { flex: 1; min-width: 0; }
-.segmented button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .tour { display: grid; gap: 2px; width: 100%; text-align: left; background: var(--hover); border: 1px solid var(--glass-line);
   border-radius: 12px; padding: 10px 12px; margin: 8px 0; cursor: pointer; font-size: 12.5px; }
 .tour span { color: var(--muted); }

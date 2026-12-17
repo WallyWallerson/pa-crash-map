@@ -97,7 +97,7 @@ export function initInsights(ctx: Ctx) {
     const id = ++renderId;
     const isCurrent = () => id === renderId;
     for (const t of tabs) {
-      $(`tab-${t}-button`).setAttribute("aria-selected", String(t === tab));
+      $(`tab-${t}-button`).setAttribute("aria-pressed", String(t === tab));
       $(`tab-${t}`).hidden = t !== tab;
     }
     $("tab-place-button").hidden = !place;
@@ -120,14 +120,23 @@ export function initInsights(ctx: Ctx) {
   const yearsText = (s: State) => (s.from === s.to ? `${s.from}` : `${s.from}–${s.to}`);
   const filteredNote = (s: State) => (isFiltered(s) ? " (matching your filters)" : "");
 
-  /** Crashes and deaths per year (or per month when only one year is chosen). */
-  async function timeCharts(s: State, where = ""): Promise<HTMLElement[]> {
+  /** Crashes and deaths per year (or per month when only one year is chosen). `years` reuses a per-year query already made. */
+  async function timeCharts(s: State, where = "", years?: Promise<Map<string, Totals>>): Promise<HTMLElement[]> {
     const byMonth = s.from === s.to;
-    const m = await grouped(byMonth ? SPECS.month : SPECS.year, s, s.from, s.to, where);
+    const m = await (byMonth ? grouped(SPECS.month, s, s.from, s.to, where) : years ?? grouped(SPECS.year, s, s.from, s.to, where));
     const keys = byMonth ? range(1, 12) : range(s.from, s.to);
     const items = (measure: Measure) => keys.map((k) => ({ label: byMonth ? MONTHS[k - 1] : `’${String(k).slice(2)}`, value: m.get(String(k))?.[measure] ?? 0 }));
     const per = byMonth ? `per month, ${s.from}` : "per year";
     return [columns(`Crashes ${per}`, items("crashes"), "crashes"), columns(`Deaths ${per}`, items("deaths"), "deaths")];
+  }
+
+  /** The crash clock, with a line saying how many crashes it leaves out because their hour wasn't recorded. */
+  function clockChart(s: State, m: Map<string, Totals>): HTMLElement {
+    const grid = clockGrid(m, s.show);
+    const chart = clock(`Crash clock: ${words(s).toLowerCase()} by day and hour`, grid, words(s).toLowerCase());
+    const missing = total(m)[s.show] - grid.flat().reduce((a, v) => a + v, 0);
+    if (missing > 0) chart.append(el("p", { className: "muted", textContent: `Not shown: ${fmt(missing)} ${words(s).toLowerCase()} with no recorded hour.` }));
+    return chart;
   }
 
   async function conditionChart(s: State, where = "", picker = true): Promise<HTMLElement> {
@@ -168,7 +177,7 @@ export function initInsights(ctx: Ctx) {
     return [
       el("p", { className: "muted", textContent: `${yearsText(s)}, all of Pennsylvania${filteredNote(s)}. Click a county for its report card.` }),
       ...time,
-      clock(`Crash clock: ${words(s).toLowerCase()} by day and hour`, clockGrid(clockData, s.show), words(s).toLowerCase()),
+      clockChart(s, clockData),
       cond, board,
       el("p", { className: "muted", textContent: "Population: 2020 Census (U.S. Census Bureau)." }),
     ];
@@ -179,11 +188,25 @@ export function initInsights(ctx: Ctx) {
     place = { kind, code };
     tab = "place";
     panel.open = true;
-    // leave room for the left and right panels on wide screens, so the place isn't hidden behind them
-    const padding = innerWidth > 1100 ? { left: 340, right: 460, top: 60, bottom: 30 } : 40;
-    map.fitBounds(placeInfo.get(`${kind}:${code}`)!.box, { padding, maxZoom: 15 });
+    map.fitBounds(placeInfo.get(`${kind}:${code}`)!.box, { padding: clearOfPanels(), maxZoom: 15 });
     void showOutline();
     void update();
+  }
+
+  /** Map padding that keeps a place out from behind the panels. On phones the panels sit above and below the map
+   *  instead. On middle-sized screens there's no room between both panels, so the Explore panel is folded away
+   *  (one click opens it again). */
+  function clearOfPanels() {
+    if (innerWidth <= 640) return 40;
+    const explore = $<HTMLDetailsElement>("panel");
+    const padding = () => {
+      const left = explore.getBoundingClientRect();
+      return { left: explore.open ? left.right + 20 : 20, right: innerWidth - panel.getBoundingClientRect().left + 20,
+        top: explore.open ? 60 : left.bottom + 20, bottom: 30 };
+    };
+    const room = (p: { left: number; right: number }) => innerWidth - p.left - p.right >= 200;
+    if (!room(padding())) explore.open = false;
+    return room(padding()) ? padding() : 40;
   }
 
   async function showOutline() {
@@ -209,9 +232,10 @@ export function initInsights(ctx: Ctx) {
     const info = placeInfo.get(`${place.kind}:${place.code}`)!;
     const where = `${place.kind === "county" ? "county" : "municipality"} = ${Math.trunc(place.code)}`;
     const years = range(s.from, s.to);
+    const hereByYear = grouped(SPECS.year, s, s.from, s.to, where); // asked once, used by the facts and the year charts
     const [time, clockData, cond, here, state, streets] = await Promise.all([
-      timeCharts(s, where), grouped(SPECS.clock, s, s.from, s.to, where), conditionChart(s, where, false),
-      grouped(SPECS.year, s, s.from, s.to, where), grouped(SPECS.year, s, s.from, s.to),
+      timeCharts(s, where, hereByYear), grouped(SPECS.clock, s, s.from, s.to, where), conditionChart(s, where, false),
+      hereByYear, grouped(SPECS.year, s, s.from, s.to),
       query(years, `select street, count(*)::int as n from crashes where ${whereSql(s)} and ${where}
                     and street is not null group by 1 order by 2 desc, 1 limit 5`),
     ]);
@@ -233,7 +257,7 @@ export function initInsights(ctx: Ctx) {
       el("h3", { className: "place-name", textContent: info.name }),
       el("p", { className: "muted", textContent: `${fmt(info.population)} people (2020 Census). People who crash here may live elsewhere, so the per-person numbers are only a rough guide.` }),
       facts, ...time,
-      clock(`Crash clock: ${words(s).toLowerCase()} by day and hour`, clockGrid(clockData, s.show), words(s).toLowerCase()),
+      clockChart(s, clockData),
       cond, streetList, download,
     ];
   }

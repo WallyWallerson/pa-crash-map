@@ -140,6 +140,21 @@ How it fits together:
 - `tours.json`: the 3 guided tours (`pipeline/tours.py`). Their numbers are counted from the data, and the build
   stops with an error if new data no longer supports a story.
 
+## Polish (Stage 7)
+
+- **About the data** (button next to the title): where the data comes from, what "reportable" means, crashes with
+  no location or hour, the preliminary newest year, no personal information, no guarantee, and the build date.
+  Its numbers are counted from the data files when it opens, so they stay right after a rebuild.
+- **Keyboard:** Tab reaches every control. With the map focused, arrow keys move it, + and - zoom, and Enter reads
+  the crashes in the middle of the screen. On/off buttons tell screen readers whether they're pressed.
+- **Speed:** only the hexagon size for the current zoom is downloaded and drawn. To measure the real site:
+  ```
+  cd web
+  npm run build
+  npm run preview
+  ```
+  and open http://localhost:4173. A first visit downloads 17 files, 2.4 MB (it was 27 files, 4.4 MB).
+
 ## Run the tests
 
 ```

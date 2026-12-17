@@ -32,6 +32,10 @@ const HEX_SIZES: Record<number, string> = { 5: "about 250 km²", 6: "about 36 km
 const BASEMAPS = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
 // Hexagon colors: "magma", a color scale that still reads in order for color-blind people.
 const HEX_COLORS = ["#3b0f70", "#8c2981", "#de4968", "#fe9f6d", "#fcfdbf"];
+// Hexagons fade as you zoom in, so streets and town names show more and more, until they're gone at the zoom
+// where the crash dots take over. The legend shows the zoomed-out strength, so its colors stay easy to read.
+const HEX_OPACITY_MAX = 0.8;
+const HEX_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 6, HEX_OPACITY_MAX, DOT_ZOOM, 0];
 // Dot colors: Okabe-Ito, made to be told apart by color-blind people; size also shows severity (decision 17).
 const DOT_LEGEND = [
   { label: "Someone killed", color: "#D55E00", size: 14 },
@@ -41,7 +45,7 @@ const DOT_LEGEND = [
 ];
 const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "Deaths", serious_injuries: "Serious injuries" };
 
-type Meta = { years: number[]; preliminary_year: number };
+type Meta = { years: number[]; preliminary_year: number; built: string };
 type HexTotals = Map<string, Record<Measure, number>>;
 
 const yearsText = (s: State) => (s.from === s.to ? `${s.from}` : `${s.from}–${s.to}`);
@@ -136,24 +140,42 @@ function hexColor(measure: Measure, breaks: number[]): ExpressionSpecification {
   return ["case", ["==", ["get", measure], 0], "rgba(0,0,0,0)", step] as ExpressionSpecification;
 }
 
+/** The hexagon size for the current zoom (5, 6 or 7), or 0 when zoomed in far enough for dots. */
+const hexRes = () => Number(Object.entries(HEX_ZOOMS).find(([, [lo, hi]]) => map.getZoom() >= lo && map.getZoom() < hi)?.[0] ?? 0);
+const hexData: Record<number, { key: string; totals: HexTotals }> = {}; // what each size was last built for
+const hexBuild: Record<number, number> = {}; // counts builds per size, so a slow old build can't overwrite a newer one
+
+/** Only the hexagon size for the current zoom is downloaded and built (Stage 7 speed-up): the other sizes wait
+ *  until you zoom to them. Each size is kept until the years or filters change. */
 async function updateHexes(s: State, isCurrent: () => boolean) {
-  const resolutions = Object.keys(HEX_ZOOMS).map(Number);
-  const all = await Promise.all(resolutions.map((res) => hexTotals(res, s)));
-  if (!isCurrent()) return;
-  resolutions.forEach((res, i) => {
-    hexBreaks[res] = colorBreaks([...all[i].values()].map((t) => t[s.show]));
-    const id = `hex${res}`;
+  const res = hexRes();
+  const key = `${s.from}-${s.to}-${whereSql(s)}`;
+  for (const other of Object.keys(HEX_ZOOMS).map(Number)) {
+    // sizes built for older settings are emptied, so zooming to them never shows old numbers for a moment
+    if (other !== res && hexData[other] && hexData[other].key !== key) {
+      delete hexData[other];
+      map.getSource<GeoJSONSource>(`hex${other}`)?.setData({ type: "FeatureCollection", features: [] });
+    }
+  }
+  if (!res) return updateLegend();
+  const id = `hex${res}`;
+  if (hexData[res]?.key !== key || !map.getSource(id)) {
+    const build = (hexBuild[res] = (hexBuild[res] ?? 0) + 1);
+    const totals = await hexTotals(res, s);
+    if (!isCurrent() || build !== hexBuild[res]) return;
+    hexData[res] = { key, totals };
     const source = map.getSource<GeoJSONSource>(id);
-    if (source) source.setData(hexShapes(all[i]));
+    if (source) source.setData(hexShapes(totals));
     else {
-      map.addSource(id, { type: "geojson", data: hexShapes(all[i]) });
+      map.addSource(id, { type: "geojson", data: hexShapes(totals) });
       map.addLayer({
         id, type: "fill", source: id, minzoom: HEX_ZOOMS[res][0], maxzoom: HEX_ZOOMS[res][1],
-        paint: { "fill-opacity": 0.72, "fill-outline-color": "rgba(0,0,0,0.35)" },
-      });
+        paint: { "fill-opacity": HEX_OPACITY, "fill-outline-color": "rgba(0,0,0,0.35)" },
+      }, map.getLayer("place-casing") ? "place-casing" : undefined); // under a report card's town border
     }
-    map.setPaintProperty(id, "fill-color", hexColor(s.show, hexBreaks[res]));
-  });
+  }
+  hexBreaks[res] = colorBreaks([...hexData[res].totals.values()].map((t) => t[s.show]));
+  map.setPaintProperty(id, "fill-color", hexColor(s.show, hexBreaks[res]));
   updateLegend();
 }
 
@@ -243,6 +265,14 @@ map.on("click", (e) => {
   const hits = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: dotLayerIds() });
   if (hits.length) showCards(hits, e.lngLat);
 });
+// Keyboard: with the map focused (Tab to it), arrow keys move it, + and - zoom, and Enter reads the crashes
+// in the middle of the screen, so crash cards don't need a mouse.
+map.getCanvas().addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || map.getZoom() < DOT_ZOOM) return;
+  const { x, y } = map.project(map.getCenter());
+  const hits = map.queryRenderedFeatures([[x - 20, y - 20], [x + 20, y + 20]], { layers: dotLayerIds() });
+  if (hits.length) showCards(hits, map.getCenter());
+});
 map.on("mousemove", (e) => {
   const hit = map.getZoom() >= DOT_ZOOM && map.queryRenderedFeatures(e.point, { layers: dotLayerIds() }).length > 0;
   map.getCanvas().style.cursor = hit ? "pointer" : "";
@@ -268,7 +298,6 @@ for (const id of ["from", "to"]) {
 
 for (const m of MEASURES) {
   const b = el("button", { type: "button", textContent: MEASURE_WORDS[m], onclick: () => setState({ show: m }) });
-  b.setAttribute("role", "radio");
   b.dataset.measure = m;
   $("show").append(b);
 }
@@ -300,7 +329,7 @@ function updatePanel(s: State) {
   $<HTMLSelectElement>("from").value = String(s.from);
   $<HTMLSelectElement>("to").value = String(s.to);
   for (const b of $("show").querySelectorAll<HTMLButtonElement>("button")) {
-    b.setAttribute("aria-checked", String(b.dataset.measure === s.show));
+    b.setAttribute("aria-pressed", String(b.dataset.measure === s.show));
   }
   for (const [b, isOn] of chips) b.setAttribute("aria-pressed", String(isOn()));
   hourSelect.value = s.hour === null ? "" : String(s.hour);
@@ -341,17 +370,17 @@ function swatch(className: string, style: string) {
 function updateLegend() {
   const zoom = map.getZoom();
   if (zoom >= DOT_ZOOM) {
-    $("legend").replaceChildren(el("div", { className: "legend-title", textContent: "Each dot is one crash" }),
+    $("legend").replaceChildren(el("div", { className: "legend-title", textContent: "Each dot is one crash. Click one (or press Enter on the map) to read about it." }),
       ...DOT_LEGEND.map((d) => el("div", { className: "legend-row" },
         swatch("swatch dot", `background:${d.color};width:${d.size}px;height:${d.size}px`), d.label)));
     return;
   }
-  const res = Number(Object.entries(HEX_ZOOMS).find(([, [lo, hi]]) => zoom >= lo && zoom < hi)?.[0] ?? 5);
+  const res = hexRes() || 5;
   const breaks = hexBreaks[res] ?? [];
   const labels = legendLabels(breaks);
   $("legend").replaceChildren(
     el("div", { className: "legend-title", textContent: `${MEASURE_WORDS[state.show]} per hexagon (${HEX_SIZES[res]}), ${yearsText(state)}` }),
-    ...hexColorsFor(breaks).map((color, i) => el("div", { className: "legend-row" }, swatch("swatch", `background:${color}`), labels[i])),
+    ...hexColorsFor(breaks).map((color, i) => el("div", { className: "legend-row" }, swatch("swatch", `background:${color};opacity:${HEX_OPACITY_MAX}`), labels[i])),
     el("div", { className: "legend-title", textContent: "Zoom in to see each crash." }),
   );
 }
@@ -372,15 +401,40 @@ $<HTMLInputElement>("search").addEventListener("change", (e) => {
   if (key) insights.openByKey(key);
 });
 
+// ---------- About the data (Stage 7): its numbers are counted from the data files, so they stay right ----------
+$("open-about").onclick = async () => {
+  const col = (name: string) => byYear.columns.indexOf(name);
+  const pct = (part: number, whole: number) => `${((100 * part) / whole).toFixed(1)}%`;
+  const all = byYear.rows.reduce((a, r) => a + (r[col("crashes")] as number), 0);
+  const off = byYear.rows.reduce((a, r) => a + (r[col("not_on_map")] as number), 0);
+  const worst = byYear.rows.reduce((a, r) => ((r[col("not_on_map")] as number) / (r[col("crashes")] as number) >
+    (a[col("not_on_map")] as number) / (a[col("crashes")] as number) ? r : a));
+  const first = meta.years[0], last = meta.years[meta.years.length - 1];
+  $("about-years").textContent = `${first} to ${last} (${fmt(all)} crashes)`;
+  $("about-missing").textContent = `${fmt(off)} crashes (${pct(off, all)}) have no usable location, so they are in the ` +
+    `totals and charts but not on the map. ${worst[0]} has the most: ${pct(worst[col("not_on_map")] as number, worst[col("crashes")] as number)}.`;
+  $("about-prelim").textContent = `${meta.preliminary_year} is preliminary: PennDOT is still adding crash reports to it, ` +
+    `so its numbers may still go up. It's marked with a * in the year lists.`;
+  $("about-built").textContent = `Data built on ${new Date(`${meta.built}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" })}, ` +
+    `with crashes through ${last}.`;
+  $<HTMLDialogElement>("about").showModal();
+  // the crash clock's left-out crashes come from a bigger file, so it's only loaded when the window opens
+  const clock = await loadJson<Table>("/data/by_hour_day.json");
+  const unknown = clock.rows.reduce((a, r) => a + (r[clock.columns.indexOf("hour")] === null ? (r[clock.columns.indexOf("crashes")] as number) : 0), 0);
+  $("about-hour").textContent = `${fmt(unknown)} crashes (${pct(unknown, all)}) have no recorded hour, so they're left out of the crash clocks ` +
+    `and the time-of-day filter.`;
+};
+
 // ---------- time-lapse: show one year (or one hour of the day) at a time ----------
 let stopPlaying: (() => void) | null = null;
 async function play(kind: "years" | "hours") {
   if (stopPlaying) return stopPlaying(); // pressing a play button while playing stops it
   let stopped = false;
   stopPlaying = () => { stopped = true; };
-  const button = $(`play-${kind}`), label = button.textContent, overlay = $("playing");
+  const button = $(`play-${kind}`), label = button.textContent, spoken = button.getAttribute("aria-label"), overlay = $("playing");
   const saved = { from: state.from, to: state.to, hour: state.hour };
   button.textContent = "■ Stop";
+  button.setAttribute("aria-label", "Stop"); // screen readers say the word, not "black square"
   overlay.hidden = false;
   for (const v of kind === "years" ? meta.years : Array.from({ length: 24 }, (_, h) => h)) {
     if (stopped) break;
@@ -391,6 +445,7 @@ async function play(kind: "years" | "hours") {
   stopPlaying = null;
   overlay.hidden = true;
   button.textContent = label;
+  button.setAttribute("aria-label", spoken ?? "");
   void setState(saved);
 }
 $("play-years").onclick = () => void play("years");
@@ -430,4 +485,11 @@ updatePanel(state); // fill in the panel right away, before the map has finished
 map.on("load", () => void render());
 map.on("style.load", () => { if (renderId) void render(); }); // after a light/dark swap
 map.on("zoomend", updateLegend);
+// Crossing into another hexagon size while zooming: build that size now, not when the zoom ends.
+let lastRes = -1;
+map.on("zoom", () => {
+  if (!renderId || hexRes() === lastRes) return;
+  lastRes = hexRes();
+  void updateHexes(state, () => true);
+});
 map.on("moveend", () => { if (isFiltered(state)) void updateDotFilter(state, () => true); });
