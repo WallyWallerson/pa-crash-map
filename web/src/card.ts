@@ -49,6 +49,16 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} 
 
 export type Card = { title: string; lines: string[]; footer: string[] };
 
+/** The safety stories (data/tours.json, made by pipeline/tours.py). */
+export type Story = { id: string; title: string };
+
+/** The stories a crash or hot spot links to. `ids` comes from the pipeline: "motorcycles,dark" on a crash dot,
+ *  ["intersections"] on a hot spot. Ids the site doesn't know are skipped. */
+export function matchingStories(ids: string | string[] | undefined, stories: Story[]): Story[] {
+  const wanted = typeof ids === "string" ? ids.split(",") : ids ?? [];
+  return stories.filter((s) => wanted.includes(s.id));
+}
+
 export function crashCard(codes: Codes, p: CrashProps, year: number, preliminaryYear: number): Card {
   const lines = [whenText(codes, num(p.day_of_week), num(p.month), year, num(p.hour))];
 

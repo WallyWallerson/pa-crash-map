@@ -1,9 +1,11 @@
 // The right-hand panel (Stage 6): charts, the place report card, compare, and guided tours.
 // Every number follows the years and filters in the left panel. With no filters on, numbers come from the
 // small ready-made summary files; with filters (or for one place), DuckDB counts them in the browser.
-import type { GeoJSONSource, LngLatBoundsLike, MapLibreMap } from "maplibre-gl";
+import type { GeoJSONSource, LngLatBoundsLike, MapLibreMap, PaddingOptions } from "maplibre-gl";
 import type { Codes } from "./card";
 import { bars, clock, columns } from "./charts";
+import { spotPlace, type Hotspots, type Spot } from "./hotspots";
+import { milesDriven, perMiles, perPeople, personYears, rateText, roundRate, type People } from "./rates";
 import { colorBreaks, sumTable, toCsv, type Table, type Totals } from "./stats";
 import { isFiltered, parseState, whereSql, yearRange, type Measure, type State } from "./state";
 import { $, el, fmt, loadOnce, query, yearsText } from "./ui";
@@ -12,10 +14,14 @@ export type Ctx = {
   map: MapLibreMap;
   codes: Codes;
   years: number[];
-  places: Table;
+  places: Table & { population_years: number[] };
+  miles: Table; // [year, county, miles driven a day] (PennDOT)
   getState: () => State;
   setState: (change: Partial<State>) => void;
   measureWords: Record<Measure, string>;
+  hotspots: Hotspots;
+  /** Flies the map to a hot spot (keeping it clear of the panels) and opens its card. */
+  goToSpot: (spot: Spot, padding: number | PaddingOptions) => void;
 };
 
 // Which summary file (and columns) answers each kind of question, and the same question for DuckDB.
@@ -66,21 +72,46 @@ function clockGrid(m: Map<string, Totals>, measure: Measure): number[][] {
 export function initInsights(ctx: Ctx) {
   const { map, codes } = ctx;
   const panel = $<HTMLDetailsElement>("insights");
-  const tabs = ["charts", "place", "compare", "tours"] as const;
+  const tabs = ["charts", "place", "hotspots", "compare", "tours"] as const;
   type Tab = (typeof tabs)[number];
   let tab: Tab = "charts";
   let place: { kind: "county" | "town"; code: number } | null = null;
   let condition: Condition = "collision_type";
-  let perPerson = false;
+  let rateMode: "people" | "miles" | "count" = "people"; // the top-10 counties chart: rates by default (Stage 11)
   let renderId = 0;
 
-  // ----- places: names and 2020 population (U.S. Census Bureau) -----
-  const placeInfo = new Map<string, { name: string; population: number; box: LngLatBoundsLike }>();
-  for (const [kind, code, name, population, w, s, e, n] of ctx.places.rows) {
+  // ----- places: names and population by year (U.S. Census Bureau) -----
+  const popFirst = ctx.places.population_years[0];
+  const placeInfo = new Map<string, { name: string; population: number; people: People | null; box: LngLatBoundsLike }>();
+  for (const [kind, code, name, population, w, s, e, n, byYear] of ctx.places.rows) {
     const county = kind === "county" ? code : Math.floor((code as number) / 1000); // town 2301 is in county 2
     const full = kind === "county" ? `${name} County` : `${name}, ${codes.county?.[String(county)]} County`;
-    placeInfo.set(`${kind}:${code}`, { name: full, population: population as number, box: [w, s, e, n] as LngLatBoundsLike });
+    const people = byYear ? { first: popFirst, byYear: byYear as unknown as number[] } : null;
+    placeInfo.set(`${kind}:${code}`, { name: full, population: population as number, people, box: [w, s, e, n] as LngLatBoundsLike });
   }
+
+  // ----- rates (Stage 11): per 10,000 people a year, and per 100 million miles driven (counties only) -----
+  const countyRows = ctx.places.rows.filter((r) => r[0] === "county");
+  const paPeople: People = { first: popFirst, byYear: ctx.places.population_years.map((_, i) =>
+    countyRows.reduce((a, r) => a + (r[8] as unknown as number[])[i], 0)) };
+  const milesOf = new Map<number, Map<number, number>>(); // county code -> year -> miles driven a day
+  const paMiles = new Map<number, number>();
+  for (const [year, county, daily] of ctx.miles.rows as number[][]) {
+    if (!milesOf.has(county)) milesOf.set(county, new Map());
+    milesOf.get(county)!.set(year, daily);
+    paMiles.set(year, (paMiles.get(year) ?? 0) + daily);
+  }
+  const milesYears = [...paMiles.keys()].sort();
+  const milesSpan = `${milesYears[0]}–${milesYears[milesYears.length - 1]}`;
+  /** Rate per 10,000 people a year (NaN if the place has no population number). */
+  const peopleRate = (n: number, p: People | null, s: State) => (p ? perPeople(n, personYears(p, s.from, s.to)) : NaN);
+  /** Rate per 100 million miles driven, or null when PennDOT has no miles for one of the years. */
+  const milesRate = (n: number, daily: Map<number, number> | undefined, s: State) => {
+    const m = daily ? milesDriven(daily, s.from, s.to) : null;
+    return m === null ? null : perMiles(n, m);
+  };
+  const RATE_SOURCES = "Population: U.S. Census Bureau (the April 2020 count, then its yearly estimates; years before 2020 use the " +
+    `2020 count). Miles driven: PennDOT Highway Statistics, all public roads in each county, ${milesSpan}.`;
   const countyItems = ctx.places.rows.filter((r) => r[0] === "county")
     .map((r) => ({ code: r[1] as number, name: `${r[2]} County` })).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -104,7 +135,8 @@ export function initInsights(ctx: Ctx) {
     const status = $("insights-status");
     const slow = setTimeout(() => { status.textContent = "Counting… (the first time loads an 8 MB engine)"; }, 400);
     try {
-      const content = await (tab === "charts" ? chartsTab() : tab === "place" ? placeTab() : tab === "compare" ? compareTab() : toursTab());
+      const content = await (tab === "charts" ? chartsTab() : tab === "place" ? placeTab() : tab === "hotspots" ? hotspotsTab()
+        : tab === "compare" ? compareTab() : toursTab());
       if (isCurrent()) { box.replaceChildren(...content); status.textContent = ""; }
     } catch (err) {
       console.error(err);
@@ -155,28 +187,36 @@ export function initInsights(ctx: Ctx) {
     const s = ctx.getState();
     const [time, clockData, cond, counties] = await Promise.all([
       timeCharts(s), grouped(SPECS.clock, s, s.from, s.to), conditionChart(s), grouped(SPECS.county, s, s.from, s.to)]);
-    const nYears = s.to - s.from + 1;
+    // Rates compare places of different sizes; counts show where the most crashes are (Stage 11)
+    const milesOk = milesDriven(paMiles, s.from, s.to) !== null;
+    const mode = rateMode === "miles" && !milesOk ? "people" : rateMode;
+    const unit = { people: " a year per 10,000 people", miles: " per 100 million miles driven", count: "" }[mode];
     const leaders = [...counties].map(([code, t]) => {
-      const pop = placeInfo.get(`county:${code}`)?.population ?? 0;
-      // per 100,000 people a year: the usual way to compare places of different sizes
-      const value = perPerson ? Math.round((t[s.show] / nYears / pop) * 1e6) / 10 : t[s.show];
-      return { label: codes.county?.[code] ?? code, value, key: code };
-    }).sort((a, b) => b.value - a.value).slice(0, 10);
-    const perInput: HTMLInputElement = document.createElement("input");
-    perInput.type = "checkbox";
-    perInput.checked = perPerson;
-    perInput.addEventListener("change", () => { perPerson = perInput.checked; void update(); });
-    const perBox = el("label", { className: "check" }, perInput, " Per 100,000 people a year");
-    const board = bars(`Top 10 counties by ${words(s).toLowerCase()}${perPerson ? " per 100,000 people a year" : ""}`, leaders,
-      perPerson ? `${words(s).toLowerCase()} per 100,000 people a year` : words(s).toLowerCase(),
+      const n = t[s.show];
+      const value = mode === "count" ? n : mode === "people" ? peopleRate(n, placeInfo.get(`county:${code}`)?.people ?? null, s)
+        : milesRate(n, milesOf.get(Number(code)), s)!;
+      return { label: codes.county?.[code] ?? code, value: mode === "count" ? value : roundRate(value), key: code };
+    }).filter((i) => Number.isFinite(i.value)).sort((a, b) => b.value - a.value).slice(0, 10);
+    const modeButtons = el("div", { className: "segmented" }, ...(["people", "miles", "count"] as const).map((m) => {
+      const b = el("button", { type: "button", textContent: { people: "Per 10,000 people", miles: "Per miles driven", count: "Number" }[m],
+        onclick: () => { rateMode = m; void update(); } });
+      b.setAttribute("aria-pressed", String(mode === m));
+      if (m === "miles" && !milesOk) {
+        b.disabled = true;
+        b.title = `PennDOT miles driven are here for ${milesSpan} only`;
+      }
+      return b;
+    }));
+    const board = bars(`Top 10 counties by ${words(s).toLowerCase()}${unit}`, leaders, `${words(s).toLowerCase()}${unit}`,
       (item) => openPlace("county", Number(item.key)));
-    board.querySelector("h3")!.after(perBox);
+    board.querySelector("h3")!.after(modeButtons);
+    if (!milesOk) modeButtons.after(el("p", { className: "muted", textContent: `Rates per mile driven need years in ${milesSpan}.` }));
     return [
       el("p", { className: "muted", textContent: `${yearsText(s)}, all of Pennsylvania${filteredNote(s)}. Click a county for its report card.` }),
       ...time,
       clockChart(s, clockData),
       cond, board,
-      el("p", { className: "muted", textContent: "Population: 2020 Census (U.S. Census Bureau)." }),
+      el("p", { className: "muted", textContent: RATE_SOURCES }),
     ];
   }
 
@@ -237,14 +277,23 @@ export function initInsights(ctx: Ctx) {
                     and street is not null group by 1 order by 2 desc, 1 limit 5`),
     ]);
     const t = total(here), pa = total(state);
-    const paPeople = ctx.places.rows.filter((r) => r[0] === "county").reduce((a, r) => a + (r[3] as number), 0);
-    const perYear = (n: number, people: number, per: number) => ((n / years.length / people) * per).toFixed(1);
+    const isCounty = place.kind === "county";
+    const placeMiles = isCounty ? milesOf.get(place.code) : undefined;
+    const [hereMiles, paMilesRate] = [milesRate(t.crashes, placeMiles, s), milesRate(pa.crashes, paMiles, s)];
+    const rateFacts = [
+      info.people && el("li", { textContent: `${rateText(peopleRate(t.crashes, info.people, s))} crashes and ` +
+        `${rateText(peopleRate(t.deaths, info.people, s))} deaths a year per 10,000 people (Pennsylvania: ` +
+        `${rateText(peopleRate(pa.crashes, paPeople, s))} and ${rateText(peopleRate(pa.deaths, paPeople, s))}).` }),
+      !isCounty ? el("li", { textContent: "No rate per mile driven: PennDOT counts miles driven for whole counties, not towns." })
+        : hereMiles === null ? el("li", { textContent: `Rates per mile driven need years in ${milesSpan}.` })
+        : el("li", { textContent: `${rateText(hereMiles)} crashes and ${rateText(milesRate(t.deaths, placeMiles, s)!)} deaths per ` +
+            `100 million miles driven (Pennsylvania: ${rateText(paMilesRate!)} and ${rateText(milesRate(pa.deaths, paMiles, s)!)}).` }),
+    ].filter((x) => !!x) as HTMLElement[];
     const facts = el("ul", { className: "facts" },
       el("li", {}, el("strong", { textContent: fmt(t.crashes) }), t.crashes === 1 ? " crash, " : " crashes, ",
         el("strong", { textContent: fmt(t.deaths) }), t.deaths === 1 ? " death and " : " deaths and ",
         el("strong", { textContent: fmt(t.serious_injuries) }), `${t.serious_injuries === 1 ? " serious injury" : " serious injuries"} in ${yearsText(s)}${filteredNote(s)}.`),
-      el("li", { textContent: `${perYear(t.crashes, info.population, 1000)} crashes a year per 1,000 people (Pennsylvania: ${perYear(pa.crashes, paPeople, 1000)}).` }),
-      el("li", { textContent: `${perYear(t.deaths, info.population, 100000)} deaths a year per 100,000 people (Pennsylvania: ${perYear(pa.deaths, paPeople, 100000)}).` }),
+      ...rateFacts,
     );
     const streetList = streets.length
       ? bars("Streets with the most crashes", streets.map((r) => ({ label: String(r.street), value: r.n as number })), "crashes")
@@ -253,10 +302,14 @@ export function initInsights(ctx: Ctx) {
     download.onclick = () => void downloadCsv(ctx, s, where, `crashes-${info.name.replace(/[^A-Za-z0-9]+/g, "-")}-${s.from}-${s.to}.csv`, download);
     return [
       el("h3", { className: "place-name", textContent: info.name }),
-      el("p", { className: "muted", textContent: `${fmt(info.population)} people (2020 Census). People who crash here may live elsewhere, so the per-person numbers are only a rough guide.` }),
+      el("p", { className: "muted", textContent: (info.people ? `${fmt(info.people.byYear[info.people.byYear.length - 1])} people ` +
+        `(Census estimate, ${popFirst + info.people.byYear.length - 1}). ` : "") +
+        "People who crash here may live elsewhere, so the per-person numbers are only a rough guide. " +
+        "Places with few people, like small towns, can swing a lot by chance: a few crashes more or less changes their rate a lot." }),
       facts, ...time,
       clockChart(s, clockData),
       cond, streetList, download,
+      el("p", { className: "muted", textContent: RATE_SOURCES }),
     ];
   }
 
@@ -270,11 +323,11 @@ export function initInsights(ctx: Ctx) {
         const code = which === "a" ? compare.a : compare.b;
         const where = `county = ${Math.trunc(code)}`;
         const [y, c] = await Promise.all([grouped(SPECS.year, s, s.from, s.to, where), grouped(SPECS.clock, s, s.from, s.to, where)]);
-        return { name: `${codes.county?.[String(code)]} County`, t: total(y), grid: clockGrid(c, s.show), people: placeInfo.get(`county:${code}`)!.population, years: s.to - s.from + 1 };
+        return { name: `${codes.county?.[String(code)]} County`, t: total(y), grid: clockGrid(c, s.show), code };
       }
       const year = which === "a" ? compare.yearA : compare.yearB;
       const [y, c] = await Promise.all([grouped(SPECS.year, s, year, year), grouped(SPECS.clock, s, year, year)]);
-      return { name: String(year), t: total(y), grid: clockGrid(c, s.show), people: 0, years: 1 };
+      return { name: String(year), t: total(y), grid: clockGrid(c, s.show), code: 0 };
     };
     const [A, B] = await Promise.all([side("a"), side("b")]);
 
@@ -304,7 +357,11 @@ export function initInsights(ctx: Ctx) {
       el("tbody", {},
         row("Crashes", (x) => fmt(x.t.crashes)), row("Deaths", (x) => fmt(x.t.deaths)), row("Serious injuries", (x) => fmt(x.t.serious_injuries)),
         row("Deaths per 1,000 crashes", (x) => (x.t.crashes ? ((x.t.deaths / x.t.crashes) * 1000).toFixed(1) : "–")),
-        ...(compare.mode === "county" ? [row("Crashes a year per 1,000 people", (x) => ((x.t.crashes / x.years / x.people) * 1000).toFixed(1))] : [])));
+        ...(compare.mode === "county" ? [
+          row("Crashes a year per 10,000 people", (x) => rateText(peopleRate(x.t.crashes, placeInfo.get(`county:${x.code}`)!.people, s))),
+          row("Crashes per 100 million miles driven", (x) => rateText(milesRate(x.t.crashes, milesOf.get(x.code), s) ?? NaN)),
+          row("Deaths per 100 million miles driven", (x) => rateText(milesRate(x.t.deaths, milesOf.get(x.code), s) ?? NaN)),
+        ] : [])));
     const shared = colorBreaks([...A.grid.flat(), ...B.grid.flat()]); // one color scale for both clocks
     return [
       modeButtons,
@@ -317,13 +374,45 @@ export function initInsights(ctx: Ctx) {
     ];
   }
 
+  // ----- hot spots (Stage 9): the list is made by pipeline/hotspots.py and doesn't follow the filters -----
+  async function hotspotsTab(): Promise<HTMLElement[]> {
+    const h = ctx.hotspots;
+    const pick = (spot: Spot) => {
+      const padding = clearOfPanels();
+      if (innerWidth <= 640) panel.open = false; // phones: fold the list away so the map shows
+      ctx.goToSpot(spot, padding);
+    };
+    const list = el("ol", { className: "spots" }, ...h.spots.map((s) => {
+      const { name, where } = spotPlace(codes, s);
+      const button = el("button", { type: "button", className: "spot", onclick: () => pick(s) },
+        el("span", { className: "spot-rank", textContent: `#${s.rank}` }),
+        el("span", { className: "spot-name" }, el("strong", { textContent: name }), el("span", { textContent: where })),
+        el("span", { className: "spot-count", textContent: fmt(s.crashes) }));
+      button.setAttribute("aria-label", `Number ${s.rank}: ${name}, ${where}, ${fmt(s.crashes)} crashes. Show on the map.`);
+      return el("li", {}, button);
+    }));
+    return [
+      el("p", { className: "muted", textContent: `The ${h.spots.length} intersections in Pennsylvania with the most crashes of ` +
+        `any kind in ${h.from}–${h.to}. Click one to fly there. This list stays the same whatever years and filters you pick.` }),
+      el("div", { className: "spots-head muted" }, el("span", { textContent: "Intersection" }), el("span", { textContent: "Crashes" })),
+      list,
+      el("details", { className: "as-table" }, el("summary", { textContent: "How is one intersection counted?" }),
+        el("p", { className: "muted", textContent: "PennDOT marks whether each crash happened at an intersection and lists the " +
+          "streets involved. Crashes count for the same intersection when PennDOT marked them as at an intersection, " +
+          `with the same two street names, mapped within about ${h.radius_m} m of each other. Crashes with only one street ` +
+          "name, or no map location, can't be matched to an intersection and are left out. If there's a tie for the " +
+          "last place, the tied intersections are all left out, so the list has fewer than 50." })),
+    ];
+  }
+
   // ----- guided tours (numbers come from the data: see pipeline/tours.py) -----
-  type Tour = { title: string; summary: string; steps: { text: string; search: string; center: [number, number]; zoom: number }[] };
+  type Tour = { id: string; title: string; summary: string; steps: { text: string; search: string; center: [number, number]; zoom: number }[] };
   let tour: { t: Tour; step: number } | null = null;
   async function toursTab(): Promise<HTMLElement[]> {
     const all = await loadOnce<Tour[]>("data/tours.json");
     if (!tour) {
-      return [el("p", { className: "muted", textContent: "Short stories from the data. Each one moves the map and sets the filters." }),
+      return [el("p", { className: "muted", textContent: "Safety stories: patterns across many crashes, with the numbers " +
+        "behind each one. Each story moves the map and sets the filters." }),
         ...all.map((t) => el("button", { type: "button", className: "tour", onclick: () => go({ t, step: 0 }) },
           el("strong", { textContent: t.title }), el("span", { textContent: t.summary })))];
     }
@@ -335,7 +424,7 @@ export function initInsights(ctx: Ctx) {
         ? el("button", { type: "button", className: "chip", textContent: "Next →", onclick: () => go({ t, step: step + 1 }) })
         : el("button", { type: "button", className: "chip", textContent: "Finish", onclick: () => go(null) }));
     return [el("h3", { className: "place-name", textContent: t.title }), el("p", { textContent: t.steps[step].text }), nav,
-      el("button", { type: "button", className: "link", textContent: "End tour", onclick: () => go(null) })];
+      el("button", { type: "button", className: "link", textContent: "End story", onclick: () => go(null) })];
   }
   function go(next: { t: Tour; step: number } | null) {
     tour = next;
@@ -350,6 +439,14 @@ export function initInsights(ctx: Ctx) {
   return {
     update,
     openPlace,
+    /** Opens a safety story at its first step (a link on a crash or hot spot card). */
+    openStory: async (id: string) => {
+      const t = (await loadOnce<Tour[]>("data/tours.json")).find((x) => x.id === id);
+      if (!t) return;
+      tab = "tours";
+      panel.open = true;
+      go({ t, step: 0 });
+    },
     /** Search picked a place: "county:2" or "town:2301". */
     openByKey: (key: string) => {
       const [kind, code] = key.split(":");

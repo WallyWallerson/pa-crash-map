@@ -27,6 +27,14 @@ export const FLAG_GROUPS: Record<string, Record<string, string>> = {
   "Where and conditions": {
     intersection: "Intersection", work_zone: "Work zone", school_zone: "School zone", interstate: "Interstate",
     turnpike: "Turnpike", curved_road: "Curve", wet_road: "Wet road", icy_road: "Icy road",
+    snow_slush_road: "Snowy road", dark: "Dark",
+  },
+};
+/** Filters that aren't one of PennDOT's yes/no flags: the SQL to use, and the tooltip words (Stage 10). */
+export const CODE_FILTERS: Record<string, { sql: string; title: string }> = {
+  dark: {
+    sql: "illumination in (2, 3, 6)",
+    title: "Lighting was dark: with streetlights, without streetlights, or unknown roadway lighting (PennDOT's lighting codes)",
   },
 };
 const ALL_FLAGS = Object.values(FLAG_GROUPS).flatMap((g) => Object.keys(g));
@@ -83,7 +91,7 @@ export const isFiltered = (s: State) => s.severity.length > 0 || s.flags.length 
 export function whereSql(s: State): string {
   const parts: string[] = [];
   if (s.severity.length) parts.push(`severity in (${s.severity.flatMap((g) => SEVERITY_GROUPS[g].codes).join(", ")})`);
-  for (const f of s.flags) if (ALL_FLAGS.includes(f)) parts.push(`${f} = 1`);
+  for (const f of s.flags) if (ALL_FLAGS.includes(f)) parts.push(CODE_FILTERS[f]?.sql ?? `${f} = 1`);
   if (s.hour !== null) parts.push(`hour = ${Math.trunc(s.hour)}`);
   return parts.length ? parts.join(" and ") : "true";
 }

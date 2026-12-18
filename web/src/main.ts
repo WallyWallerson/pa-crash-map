@@ -2,7 +2,7 @@
 import {
   GeolocateControl, MapLibreMap, NavigationControl, Popup, addProtocol, setWorkerUrl,
   type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type IControl, type LngLat,
-  type MapGeoJSONFeature,
+  type MapGeoJSONFeature, type PaddingOptions,
 } from "maplibre-gl";
 // MapLibre unpacks tiles in a background "worker". Vite repackages libraries while developing, which hides
 // that file from MapLibre, so we tell it where the file is ("?url" = give me its web address).
@@ -10,11 +10,13 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
 import { hexBoundary } from "./hexgrid";
-import { crashCard, type Codes, type CrashProps } from "./card";
+import { NEAR_MILES, circle, inPennsylvania, nearestSpot, withinSql } from "./near";
+import { crashCard, matchingStories, type Codes, type CrashProps, type Story } from "./card";
 import { hourName } from "./charts";
+import { HOTSPOT_LAYERS, addHotspotLayers, setHotspotTheme, spotCard, spotPlace, type Hotspots, type Spot } from "./hotspots";
 import { downloadCsv, initInsights } from "./insights";
 import {
-  FLAG_GROUPS, MEASURES, SEVERITY_GROUPS, isFiltered, parseState, stateToSearch, whereSql, yearRange,
+  CODE_FILTERS, FLAG_GROUPS, MEASURES, SEVERITY_GROUPS, isFiltered, parseState, stateToSearch, whereSql, yearRange,
   type Measure, type SeverityGroup, type State,
 } from "./state";
 import { colorBreaks, legendLabels, type Table } from "./stats";
@@ -62,9 +64,11 @@ const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "De
 type Meta = { years: number[]; preliminary_year: number; built: string };
 type HexTotals = Map<string, Record<Measure, number>>;
 
-const [meta, codes, byYear, places] = await Promise.all([
+const [meta, codes, byYear, places, hotspots, stories, miles] = await Promise.all([
   loadJson<Meta>("data/meta.json"), loadJson<Codes>("data/codes.json"),
-  loadJson<Table>("data/by_year.json"), loadJson<Table>("data/places.json"),
+  loadJson<Table>("data/by_year.json"), loadJson<Table & { population_years: number[] }>("data/places.json"), loadJson<Hotspots>("data/hotspots.json"),
+  loadOnce<Story[]>("data/tours.json"), // small; the Stories tab reads the same copy
+  loadJson<Table>("data/miles.json"), // miles driven by county, for crash rates (Stage 11)
 ]);
 let state = parseState(location.search, meta.years);
 
@@ -93,7 +97,7 @@ class ThemeToggle implements IControl {
 }
 map.addControl(new ThemeToggle(), "top-right");
 
-const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots") || id === "place";
+const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots") || id === "place" || id === "hotspots" || id === "near";
 function setLight(light: boolean) {
   document.documentElement.classList.toggle("light", light);
   // Swap the background map but keep our hexagons and dots on top.
@@ -188,7 +192,7 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
       map.addLayer({
         id, type: "fill", source: id, minzoom: HEX_ZOOMS[res][0], maxzoom: HEX_ZOOMS[res][1],
         paint: { "fill-opacity": HEX_OPACITY, "fill-outline-color": "rgba(0,0,0,0.35)" },
-      }, lowestOf(["place-casing", ...dotLayerIds()])); // under the dots and a report card's town border
+      }, lowestOf(["place-casing", ...HOTSPOT_LAYERS, ...dotLayerIds()])); // under the dots, hot spots and a town border
     }
   }
   hexBreaks[res] = colorBreaks([...hexData[res].totals.values()].map((t) => t[s.show]));
@@ -250,6 +254,14 @@ async function updateDotFilter(s: State, isCurrent: () => boolean) {
 // ---------- crash card (decisions 19-22) ----------
 const popup = new Popup({ maxWidth: "300px" });
 
+/** "Read the story" buttons for the safety stories a crash or hot spot matches (Stage 10), or nothing. */
+function storyLinks(ids: string | string[] | undefined): HTMLElement[] {
+  const found = matchingStories(ids, stories);
+  if (!found.length) return [];
+  return [el("div", { className: "story-links" }, ...found.map((s) => el("button", { type: "button", className: "chip",
+    textContent: `Story: ${s.title} →`, onclick: () => { popup.remove(); void insights.openStory(s.id); } })))];
+}
+
 function showCards(features: MapGeoJSONFeature[], at: LngLat) {
   // The same crash can be found twice where tiles meet; fatal crashes go first.
   const byCrn = new Map(features.map((f) => [String(f.properties.crn), f]));
@@ -269,6 +281,7 @@ function showCards(features: MapGeoJSONFeature[], at: LngLat) {
       box.append(el("nav", {}, prev, `${crashes.length} crashes here · ${index + 1} of ${crashes.length}`, next));
     }
     box.append(el("h3", { textContent: card.title }), ...card.lines.map((t) => el("p", { textContent: t })),
+      ...storyLinks(String(f.properties.stories ?? "")),
       el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t }))));
     popup.setDOMContent(box);
   };
@@ -276,22 +289,125 @@ function showCards(features: MapGeoJSONFeature[], at: LngLat) {
   popup.setLngLat(at).addTo(map);
 }
 
+// ---------- hot spots (Stage 9) ----------
+const spotByRank = new Map(hotspots.spots.map((s) => [s.rank, s]));
+const hotspotLayersHere = () => HOTSPOT_LAYERS.filter((id) => map.getLayer(id));
+
+function showSpotCard(spot: Spot) {
+  const card = spotCard(codes, hotspots, spot, meta.preliminary_year);
+  popup.setDOMContent(el("div", { className: "card" }, el("h3", { textContent: card.title }),
+    ...card.lines.map((t) => el("p", { textContent: t })), ...storyLinks(spot.stories),
+    el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t })))));
+  popup.setLngLat([spot.lon, spot.lat]).addTo(map);
+}
+
+/** Flies to a hot spot, close enough to see each crash, then opens its card. */
+function goToSpot(spot: Spot, padding: number | PaddingOptions = 40) {
+  popup.remove();
+  // offset: put the corner below the middle, so its card (which opens above it) clears the panels at the top
+  map.flyTo({ center: [spot.lon, spot.lat], zoom: Math.max(map.getZoom(), 17), padding, offset: [0, 110], duration: 2500 });
+  map.once("moveend", () => showSpotCard(spot));
+}
+
+// ---------- near me (Stage 12) ----------
+// The browser gives the location to this page only. It's used on this device to draw the circle, measure to the
+// hot spots and count crashes with DuckDB. The crash files are one block each (pipeline/summaries.py), so the
+// browser downloads the same parts of them wherever you are: nothing about the location is sent or saved.
+const nearStatus = $("near-status");
+
+/** The dashed 1-mile circle around the person, or none. */
+function drawNearCircle(here: [number, number] | null) {
+  const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: here
+    ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: circle(here, NEAR_MILES) } }] : [] };
+  const source = map.getSource("near") as GeoJSONSource | undefined;
+  if (source) return source.setData(data);
+  map.addSource("near", { type: "geojson", data });
+  map.addLayer({ id: "near", type: "line", source: "near", paint: { "line-color": "#22d3ee", "line-width": 2, "line-dasharray": [2, 2] } });
+}
+
+async function showNearMe(here: [number, number]) {
+  if (!inPennsylvania(here)) {
+    nearStatus.textContent = "You seem to be outside Pennsylvania. This map only has crashes in Pennsylvania.";
+    return;
+  }
+  const s = state;
+  nearStatus.textContent = "Counting crashes near you… (the first time loads an 8 MB engine)";
+  const [t] = await query(yearRange(s), `select count(*)::int as crashes, coalesce(sum(fatal_count), 0)::int as deaths,
+    coalesce(sum(serious_injury_count), 0)::int as serious from crashes
+    where location_status = 'ok' and ${whereSql(s)} and ${withinSql(here, NEAR_MILES)}`);
+  const n = (v: unknown, one: string, many: string) => `${fmt(v as number)} ${v === 1 ? one : many}`;
+  const spot = nearestSpot(hotspots.spots, here);
+  const box = el("div", { className: "card" }, el("h3", { textContent: "Near you" }),
+    el("p", { textContent: `Within ${NEAR_MILES} mile, ${yearsText(s)}: ${n(t.crashes, "crash", "crashes")} · ` +
+      `${n(t.deaths, "death", "deaths")} · ${n(t.serious, "serious injury", "serious injuries")}.` +
+      (isFiltered(s) ? " Only crashes that match your filters." : "") }));
+  if (spot) {
+    const place = spotPlace(codes, spot.spot);
+    box.append(el("p", { textContent: `Nearest hot spot: #${spot.spot.rank} ${place.name} (${place.where}), ` +
+      `${spot.miles.toFixed(1)} miles away.` }),
+      el("button", { type: "button", className: "chip", textContent: "Go to that hot spot →", onclick: () => goToSpot(spot.spot) }));
+  }
+  box.append(el("div", { className: "footer" },
+    el("div", { textContent: "Your location stays on this device: it isn't sent or saved. Crashes are counted where PennDOT mapped them." }),
+    ...(s.to >= meta.preliminary_year ? [el("div", { textContent: `${meta.preliminary_year} data is preliminary: PennDOT is still receiving reports.` })] : [])));
+  nearStatus.textContent = "";
+  popup.remove();
+  drawNearCircle(here);
+  // zoom 13.2: the whole 1-mile circle fits on a phone screen. offset: put the person below the middle, so the
+  // card (which opens above them) clears the panels at the top, like a hot spot's card.
+  map.flyTo({ center: here, zoom: 13.2, offset: [0, 110], duration: 2000 });
+  map.once("moveend", () => {
+    popup.setDOMContent(box).setLngLat(here).addTo(map);
+    popup.once("close", () => drawNearCircle(null)); // the circle goes away with its card
+  });
+}
+
+$("near-me").onclick = () => {
+  if (!("geolocation" in navigator)) {
+    nearStatus.textContent = "This browser can't share its location.";
+    return;
+  }
+  nearStatus.textContent = "Asking your browser where you are…";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => showNearMe([pos.coords.longitude, pos.coords.latitude]).catch((err) => {
+      console.error(err);
+      nearStatus.textContent = `Something went wrong counting the crashes: ${(err as Error).message}`;
+    }),
+    (err) => {
+      nearStatus.textContent = err.code === err.PERMISSION_DENIED
+        ? "Your browser didn't share your location. To use Near me, allow location for this site in your browser's settings."
+        : "Your browser couldn't find your location. Please try again.";
+    },
+    { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+};
+
+/** The hot spot under a point on the screen, if any. */
+function spotAt(x: number, y: number, slop: number) {
+  const hit = map.queryRenderedFeatures([[x - slop, y - slop], [x + slop, y + slop]], { layers: hotspotLayersHere() })[0];
+  return hit ? spotByRank.get(Number(hit.properties.rank)) : undefined;
+}
+
 map.on("click", (e) => {
-  if (map.getZoom() < DOT_ZOOM) return;
   const { x, y } = e.point;
-  const hits = map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: dotLayerIds() });
-  if (hits.length) showCards(hits, e.lngLat);
+  // A crash dot wins over the hot spot ring around it, so every crash can still be clicked.
+  const hits = map.getZoom() >= DOT_ZOOM ? map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: dotLayerIds() }) : [];
+  if (hits.length) return showCards(hits, e.lngLat);
+  const spot = spotAt(x, y, 4);
+  if (spot) map.getZoom() < DOT_ZOOM ? goToSpot(spot) : showSpotCard(spot);
 });
 // Keyboard: with the map focused (Tab to it), arrow keys move it, + and - zoom, and Enter reads the crashes
 // in the middle of the screen, so crash cards don't need a mouse.
 map.getCanvas().addEventListener("keydown", (e) => {
-  if (e.key !== "Enter" || map.getZoom() < DOT_ZOOM) return;
+  if (e.key !== "Enter") return;
   const { x, y } = map.project(map.getCenter());
-  const hits = map.queryRenderedFeatures([[x - 20, y - 20], [x + 20, y + 20]], { layers: dotLayerIds() });
-  if (hits.length) showCards(hits, map.getCenter());
+  const hits = map.getZoom() >= DOT_ZOOM ? map.queryRenderedFeatures([[x - 20, y - 20], [x + 20, y + 20]], { layers: dotLayerIds() }) : [];
+  if (hits.length) return showCards(hits, map.getCenter());
+  const spot = spotAt(x, y, 20);
+  if (spot) showSpotCard(spot);
 });
 map.on("mousemove", (e) => {
-  const hit = map.getZoom() >= DOT_ZOOM && map.queryRenderedFeatures(e.point, { layers: dotLayerIds() }).length > 0;
+  const hit = (map.getZoom() >= DOT_ZOOM && map.queryRenderedFeatures(e.point, { layers: dotLayerIds() }).length > 0) ||
+    spotAt(e.point.x, e.point.y, 4) !== undefined;
   map.getCanvas().style.cursor = hit ? "pointer" : "";
 });
 
@@ -333,7 +449,7 @@ groups.append(el("h3", { textContent: "How bad" }), el("div", { className: "chip
 for (const [group, flags] of Object.entries(FLAG_GROUPS)) {
   groups.append(el("h3", { textContent: group }), el("div", { className: "chips" },
     // the tooltip is PennDOT's own definition from the data dictionary
-    ...Object.entries(flags).map(([flag, text]) => chip(text, codes.flags?.[flag] ?? "",
+    ...Object.entries(flags).map(([flag, text]) => chip(text, codes.flags?.[flag] ?? CODE_FILTERS[flag]?.title ?? "",
       () => state.flags.includes(flag), () => setState({ flags: toggled(state.flags, flag) })))));
 }
 const hourSelect = $<HTMLSelectElement>("hour");
@@ -384,12 +500,22 @@ function swatch(className: string, style: string) {
   return s;
 }
 
+/** The hot spot line under the legend: what the glow (or ring) means and what to do with it. */
+function hotspotLegend(zoomedIn: boolean) {
+  const what = `one of the ${hotspots.spots.length} intersections with the most crashes in ${hotspots.from}–${hotspots.to}`;
+  const list = el("button", { type: "button", className: "link", textContent: "See the list",
+    onclick: () => $("tab-hotspots-button").click() }); // the tab button also opens the side panel
+  return el("div", { className: "legend-row" }, swatch(`swatch ${zoomedIn ? "ring" : "glow"}`, ""),
+    el("span", {}, zoomedIn ? `Hot spot: ${what}. Click inside the ring for its numbers. ` : `Hot spot: ${what}. Click one to zoom in. `, list));
+}
+
 function updateLegend() {
   const zoom = map.getZoom();
   if (zoom >= DOT_ZOOM) {
     $("legend").replaceChildren(el("div", { className: "legend-title", textContent: "Each dot is one crash. Click one (or press Enter on the map) to read about it." }),
       ...DOT_LEGEND.map((d) => el("div", { className: "legend-row" },
-        swatch("swatch dot", `background:${d.color};width:${d.size}px;height:${d.size}px`), d.label)));
+        swatch("swatch dot", `background:${d.color};width:${d.size}px;height:${d.size}px`), d.label)),
+      hotspotLegend(true));
     return;
   }
   const res = hexRes() || 5;
@@ -399,12 +525,14 @@ function updateLegend() {
     el("div", { className: "legend-title", textContent: `${MEASURE_WORDS[state.show]} per hexagon (${HEX_SIZES[res]}), ${yearsText(state)}` }),
     ...hexColorsFor(breaks).map((color, i) => el("div", { className: "legend-row" }, swatch("swatch", `background:${color};opacity:${HEX_OPACITY_MAX}`), labels[i])),
     el("div", { className: "legend-title", textContent: "Zoom in to see each crash." }),
+    hotspotLegend(false),
   );
 }
 
 // ---------- the right-hand panel: charts, report cards, compare, tours (Stage 6) ----------
 const insights = initInsights({
-  map, codes, years: meta.years, places, getState: () => state, setState: (c) => void setState(c), measureWords: MEASURE_WORDS,
+  map, codes, years: meta.years, places, miles, getState: () => state, setState: (c) => void setState(c), measureWords: MEASURE_WORDS,
+  hotspots, goToSpot,
 });
 
 // ---------- search (decision 23): picking a place opens its report card ----------
@@ -489,6 +617,7 @@ async function render() {
   const s = state;
   updatePanel(s);
   updateDotLayers(s);
+  setHotspotTheme(map, isLight()); // after a light/dark swap
   const status = $("status");
   const slow = isFiltered(s) ? setTimeout(() => { status.textContent = "Loading the filter engine (8 MB, first time only)…"; }, 400) : 0;
   try {
@@ -509,7 +638,7 @@ for (const p of panels) p.addEventListener("toggle", () => {
   if (p.open && innerWidth <= 640) for (const other of panels) if (other !== p) other.open = false;
 });
 updatePanel(state); // fill in the panel right away, before the map has finished loading
-map.on("load", () => void render());
+map.on("load", () => { addHotspotLayers(map, hotspots); void render(); });
 map.on("style.load", () => { if (renderId) void render(); }); // after a light/dark swap
 map.on("zoomend", updateLegend);
 // Crossing into another hexagon size while zooming: build that size now, not when the zoom ends.

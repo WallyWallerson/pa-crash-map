@@ -12,6 +12,7 @@ def test_points_only_on_map_and_fatal_last(tmp_path):
     rows = list(csv.DictReader(path.open()))
     assert [r["crn"] for r in rows] == ["A", "D"]  # B has no location, C is outside PA
     assert rows[-1]["severity"] == "1"  # fatal crash D is last, so it's drawn on top
+    assert [r["stories"] for r in rows] == ["", ""]  # neither matches a story (daylight, no flags)
 
 
 def test_linux_path():

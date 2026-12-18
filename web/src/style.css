@@ -108,8 +108,12 @@ select option { color: #000; }
 .legend { margin-top: 12px; font-size: 12px; }
 .legend-title { color: var(--muted); margin-bottom: 6px; }
 .legend-row { display: flex; align-items: center; gap: 8px; margin: 3px 0; }
+.legend-row .link { padding: 0; font-size: 12px; }
 .swatch { width: 14px; height: 14px; border-radius: 4px; flex: none; }
 .dot { border-radius: 50%; border: 1px solid #000; }
+/* Hot spots (Stage 9): the zoomed-out glow and the zoomed-in ring, as on the map (web/src/hotspots.ts) */
+.swatch.glow { border-radius: 50%; background: radial-gradient(circle, #e9fdff 0 22%, #000 23% 30%, rgba(34, 211, 238, 0.8) 31%, rgba(34, 211, 238, 0) 72%); }
+.swatch.ring { border-radius: 50%; border: 2.5px solid #22d3ee; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); box-sizing: border-box; }
 .status { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
 .status:empty { display: none; }
 
@@ -136,6 +140,10 @@ select option { color: #000; }
 .card p { margin: 3px 0; font-size: 13px; }
 .card .footer { color: var(--muted); font-size: 12px; margin-top: 8px; }
 .card nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+.near { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+.near .muted { font-size: 0.85em; }
+.near-status:empty { display: none; }
+.story-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .card nav button { background: var(--hover); border: 0; border-radius: 999px; width: 26px; height: 26px; cursor: pointer; }
 .maplibregl-ctrl.maplibregl-ctrl-attrib, .maplibregl-ctrl-attrib-inner { background: var(--glass) !important; color: var(--muted); }
 .maplibregl-ctrl-attrib a { color: var(--muted); }
@@ -143,6 +151,7 @@ select option { color: #000; }
 /* Right panel: charts, report cards, compare, tours (Stage 6) */
 .panel.side { left: auto; right: 58px; width: 380px; }
 .tabs { margin: 6px 0 10px; }
+.tabs button { white-space: nowrap; padding: 6px 4px; }
 .muted { color: var(--muted); font-size: 12px; margin: 6px 0; }
 .chart { margin: 16px 0; }
 .chart h3, .place-name { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
@@ -195,6 +204,15 @@ button.bar-row:hover { background: var(--hover); }
 .tour span { color: var(--muted); }
 .tour-nav { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 4px; }
 .tour-nav button:disabled { opacity: 0.4; cursor: default; }
+.spots { list-style: none; padding: 0; margin: 0; }
+.spots-head { display: flex; justify-content: space-between; padding: 0 8px; }
+.spot { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 8px; width: 100%; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--glass-line); padding: 7px 8px; cursor: pointer; font-size: 12.5px; }
+.spot:hover { background: var(--hover); }
+.spot-rank { color: var(--muted); font-variant-numeric: tabular-nums; }
+.spot-name { display: grid; min-width: 0; }
+.spot-name span { color: var(--muted); font-size: 12px; }
+.spot-count { font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* Time-lapse: the year or hour being shown, big, at the top middle of the map */
 .playing { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); padding: 6px 18px;
