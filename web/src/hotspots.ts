@@ -1,4 +1,4 @@
-// Stage 9: intersection hot spots. The list is made by pipeline/hotspots.py (decision 68); this file draws them
+// Stage 9: intersection hot spots. The list is made by pipeline/hotspots.py (decision 70); this file draws them
 // on the map and writes the words on a hot spot's card.
 import type { ExpressionSpecification, MapLibreMap } from "maplibre-gl";
 import { label, titleCase, type Card, type Codes } from "./card";

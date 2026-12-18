@@ -2,7 +2,7 @@
 by summaries.py.
 
 What counts as ONE intersection. PennDOT's data has no intersection ID, so we build one from what the data
-dictionary does give us (decision 68):
+dictionary does give us (decision 70):
 1. The crash "took place at an intersection": PennDOT's INTERSECTION flag is 1. (Checked in our 2006-2025 data:
    it is 1 for every crash whose INTERSECT_TYPE isn't "00 mid-block", and 0 for every mid-block one.)
 2. PennDOT wrote down two different street names for it (ROADWAY table, "Name of the Roadway"); the build keeps
@@ -21,7 +21,7 @@ when it opens. The all-years total is kept too, for the hot spot card.
 
 from math import cos, hypot, radians
 
-TOP_N = 50  # at most this many hot spots on the site (decision 68); fewer if there's a tie at the cut-off
+TOP_N = 50  # at most this many hot spots on the site (decision 70); fewer if there's a tie at the cut-off
 RADIUS_M = 150  # about 500 feet: crashes with the same two street names closer than this are one intersection
 CELL_LAT, CELL_LON = 0.00045, 0.0006  # a grid of ~50 m squares in Pennsylvania, to group crashes mapped together
 TOP_TYPES = 3  # the most common kinds of crash shown on each hot spot's card
@@ -55,7 +55,7 @@ def _group(cells: list[tuple[str, int, int, int]]) -> dict[tuple[str, int, int],
 def hotspots(con, first: int, last: int, stories: dict[str, str] | None = None) -> dict:
     """`con` has a `crashes` table. Ranks by crashes in years first..last.
     stories: story id -> which crashes it's about (pipeline/tours.py MATCH). A hot spot links to a story when
-    more than half of its crashes in those years match it (decision 70)."""
+    more than half of its crashes in those years match it (decision 72)."""
     stories = stories or {}
     story_cols = "".join(f"({where})::int as story_{i}, " for i, where in enumerate(stories.values()))
     crashes = con.sql(f"""

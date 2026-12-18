@@ -99,6 +99,9 @@ def test_2020_and_walking():
     assert covid[1].startswith("In 2020 there were 1 fewer crashes (12% fewer), but deaths went UP to 5.")
     walk = texts(tours.walking_story(con, YEARS, SPAN, LINK, PEOPLE))
     assert walk[1].startswith("2 of them (67%) were in Philadelphia, which has 56% of Pennsylvania's people.")
+    # the last step zooms to the busiest hexagon: the one holding both Philadelphia crashes (39.95, -75.16)
+    lon, lat = tours.walking_story(con, YEARS, SPAN, LINK, PEOPLE)["steps"][2]["center"]
+    assert abs(lat - 39.95) < 0.03 and abs(lon - -75.16) < 0.03
     with pytest.raises(AssertionError, match="Tour 2"):
         tours.covid_story(fake_crashes([crash(year=2019), crash(fatal_count=1)] * 1 + [crash()]))
 

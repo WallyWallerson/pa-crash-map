@@ -72,7 +72,7 @@ def linux_path(path: Path, via_wsl: bool) -> str:
 TIPPECANOE_OPTIONS = [
     "--force", "--quiet", "-l", "crashes", "-Z", str(MIN_ZOOM), "-z", str(MAX_ZOOM),
     "-r1",  # keep EVERY crash at every zoom (tippecanoe normally drops points to save space)
-    "--no-feature-limit", "--no-tile-size-limit",  # never drop; we check tile sizes ourselves
+    "--no-feature-limit", "--no-tile-size-limit",  # never drop; measured Dec 2026: biggest tile 75 KB (2025, zoom 13)
     "-T", "crn:string", "-T", "street:string", "-T", "stories:string",  # crn stays text so it matches the crash files
 ]
 

@@ -12,7 +12,9 @@ MATCH says which crashes a story is about, so a clicked crash (or hot spot) can 
 all checked against the data dictionary (docs/DATA_NOTES.md, pipeline/codes.py).
 """
 
-import h3
+from collections import Counter
+
+from pipeline import hexgrid
 
 PA_VIEW = {"center": [-77.6, 40.95], "zoom": 6.6}
 PHILADELPHIA, ALLEGHENY = 67, 2
@@ -46,13 +48,11 @@ def _one(con, sql: str):
 
 
 def _busiest_spot(con, where: str) -> list[float]:
-    """The middle of the ~5 km² hexagon with the most matching crashes, as [longitude, latitude]."""
+    """The middle of the ~5 km² hexagon (the map's own grid, size 7) with the most matching crashes,
+    as [longitude, latitude]."""
     rows = con.sql(f"select lat, lon from crashes where location_status = 'ok' and {where}").fetchall()
-    counts: dict[str, int] = {}
-    for lat, lon in rows:
-        cell = h3.latlng_to_cell(lat, lon, 7)
-        counts[cell] = counts.get(cell, 0) + 1
-    lat, lon = h3.cell_to_latlng(max(counts, key=counts.get))
+    busiest, _ = Counter(hexgrid.cell(lat, lon, 7) for lat, lon in rows).most_common(1)[0]
+    lat, lon = hexgrid.center(busiest, 7)
     return [round(lon, 4), round(lat, 4)]
 
 

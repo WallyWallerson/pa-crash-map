@@ -105,6 +105,8 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
         rows, towns = places.town_places(census)
         used = {c for (c,) in con.sql("select distinct municipality from crashes").fetchall()}
         rows = [r for r in rows if r[0] == "county" or r[1] in used]  # search only towns that have crashes
+        if no_people := [r[2] for r in rows if not r[3]]:  # the report card divides by it, so it can't be missing
+            raise SystemExit(f"No 2020 population for {no_people}: fix the match in pipeline/places.py, then rebuild.")
         towns["features"] = [f for f in towns["features"] if f["properties"]["code"] in used]
         _write(out / "places.json", {"columns": ["kind", "code", "name", "population", "west", "south", "east", "north",
                                                  "population_by_year"],

@@ -29,3 +29,6 @@ Thumbs.db
 
 # PennDOT data dictionary (download it again from the link in README)
 docs/*.pdf
+
+# the README shortcut for copying the live data (Run the website)
+gh-pages.tar

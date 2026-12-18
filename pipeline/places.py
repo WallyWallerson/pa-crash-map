@@ -33,6 +33,12 @@ FILES = {
     "sub-est2025.csv": f"{BASE}/programs-surveys/popest/datasets/2020-2025/cities/totals/sub-est2025.csv",
 }
 POP_YEARS = range(2020, 2026)  # population by year: the 2020 count, then the 2021-2025 estimates
+# Towns whose Census code changed after the 2020 borders were drawn: (county, 2020 code) -> code in sub-est2025.csv.
+# The 2025 file calls them "municipality" instead of "township" (checked against sub-est2024.csv, Dec 2026).
+NEW_CODES = {
+    ("003", "51696"): "51794",  # Mount Lebanon, Allegheny County
+    ("003", "59032"): "59040",  # Penn Hills, Allegheny County
+}
 TYPES = ["township", "borough", "city", "town", "municipality"]
 
 
@@ -113,6 +119,7 @@ def town_places(folder: Path = CENSUS) -> tuple[list[list], dict]:
         if re.search(r"[a-z]Borough Borough$", name):  # PennDOT's dictionary says "EdinBorough Borough": use the Census spelling
             name = census_name[: -len(" borough")] + " Borough"
         # Philadelphia is a city AND a county, so the Census only counts its people as the county
+        sub = NEW_CODES.get((fp, sub), sub)
         people = pop.get((fp, sub), pop[(fp, "00000")] if census_name == "Philadelphia city" else None)
         rows.append(["town", code, name, people[0] if people else None, *_box(b), people])
         features.append({"type": "Feature", "properties": {"code": code}, "geometry": json.loads(shape)})
