@@ -20,7 +20,7 @@ import {
   type Measure, type SeverityGroup, type State,
 } from "./state";
 import { colorBreaks, legendLabels, sumTable, type Table } from "./stats";
-import { $, el, fmt, loadJson, loadOnce, query, yearsText } from "./ui";
+import { $, el, fmt, fresh, loadJson, loadOnce, query, yearsText } from "./ui";
 import "./style.css";
 
 // A page opened before a new deploy asks for code files the deploy replaced ("Failed to fetch dynamically imported
@@ -269,7 +269,7 @@ function updateDotLayers(s: State) {
   }
   for (const year of yearRange(s)) {
     if (dotLayers.has(year)) continue;
-    map.addSource(`dots${year}`, { type: "vector", url: `pmtiles://${new URL(`tiles/${year}.pmtiles`, document.baseURI).href}` });
+    map.addSource(`dots${year}`, { type: "vector", url: `pmtiles://${new URL(fresh(`tiles/${year}.pmtiles`), document.baseURI).href}` });
     map.addLayer({
       id: `dots${year}`, type: "circle", source: `dots${year}`, "source-layer": "crashes", minzoom: DOT_ZOOM,
       layout: { "circle-sort-key": ["match", ["get", "severity"], 1, 2, 2, 1, 0] }, // fatal on top, then serious

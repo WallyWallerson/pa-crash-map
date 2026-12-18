@@ -1,7 +1,12 @@
 // Small page helpers shared by the map, the charts and the side panels.
 
+declare const __BUILD__: string; // set in vite.config.ts
+/** A data file's address with this build's tag (?v=...). The files keep their names on every publish, and
+ *  browsers keep copies for a while: without the tag, new code could read an old copy and break. */
+export const fresh = (path: string) => `${path}?v=${__BUILD__}`;
+
 export async function loadJson<T>(path: string): Promise<T> {
-  const res = await fetch(path);
+  const res = await fetch(fresh(path));
   if (!res.ok) throw new Error(`Couldn't load ${path} (${res.status})`);
   return res.json();
 }
