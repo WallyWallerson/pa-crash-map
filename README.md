@@ -3,7 +3,7 @@
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data.
 
-> Status: Stage 0 (setup). Later stages will fill in this README.
+> Status: live at https://wallywallerson.github.io/pa-crash-map/ (Stages 0-8 done).
 
 ## Where the data comes from (free, no account)
 
@@ -117,8 +117,21 @@ cd web
 npm install
 npm run dev
 ```
-and open http://localhost:5173. `npm run build` makes the finished site in `web/dist/` (about 345 MB, mostly
-map tiles), and `npm test` runs the website tests.
+and open http://localhost:5173.
+
+`npm run build` makes the finished site in `web/dist/` (about 345 MB, mostly map tiles), and `npm test` runs
+the website tests.
+
+Shortcut, to run the website without rebuilding the data: copy the finished data files from the live site
+(the `gh-pages` branch, about 335 MB) into `web/public`. These work the same on Mac and Windows (Windows 10 and
+later come with `tar`); the file in between keeps PowerShell from garbling the data on the way:
+```
+git fetch --depth 1 origin gh-pages
+git archive -o gh-pages.tar FETCH_HEAD tiles data
+mkdir web/public
+tar -xf gh-pages.tar -C web/public
+```
+(If `mkdir` says the folder already exists, that's fine.) Then delete `gh-pages.tar`.
 
 How it fits together:
 - `web/src/main.ts`: the map (MapLibre), hexagons, dots, the left panel, search, light/dark, time-lapse, CSV of the screen

@@ -34,6 +34,9 @@ def test_tour_numbers_come_from_the_data():
     assert "November alone had 2" in deer["steps"][1]["text"]
     assert covid["steps"][1]["text"].startswith("In 2020 there were 1 fewer crashes (12% fewer), but deaths went UP to 5.")
     assert walk["steps"][1]["text"].startswith("2 of them (67%) were in Philadelphia, which has 56% of Pennsylvania's people.")
+    # the last step zooms to the busiest hexagon: the one holding both Philadelphia crashes (39.95, -75.16)
+    lon, lat = walk["steps"][2]["center"]
+    assert abs(lat - 39.95) < 0.03 and abs(lon - -75.16) < 0.03
 
 
 def test_refuses_a_story_the_data_does_not_support():

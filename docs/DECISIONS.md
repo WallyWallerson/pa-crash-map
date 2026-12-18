@@ -111,3 +111,13 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     are straight, pointy side up, in neat rows. Same 3 sizes (about 250, 36 and 5 km² on the ground in PA).
 67. No empty zoom between hexagons and dots: hexagons fade from 80% (zoom 6) to 35% at zoom 13, where the dots
     start, then fade to 0 by zoom 13.5 underneath the dots. Before, they were nearly invisible from about zoom 12.
+68. Hexagons never disappear while zooming. Each size used to hide itself at a fixed zoom (8 and 10.5) while the
+    next size was still downloading and being built, so the map went blank for a moment, and again after every
+    change to years or filters. Now a size only takes over once its data is ready (`showOnly` in `web/src/main.ts`);
+    until then the old size stays on screen, and the size on screen is never emptied. Decision 55's download
+    savings stay. The legend describes the size on screen.
+    If the new data can't be downloaded (say, a phone lost signal), the old size is hidden instead of showing old
+    numbers under the new legend, and the map says something went wrong.
+69. Hexagon sizes cross-fade: when a new size is ready, it fades in while the old one fades out over 0.35 seconds
+    (`showOnly` in `web/src/main.ts`), instead of a hard swap. Visitors whose device asks for less motion
+    (prefers-reduced-motion) get the instant swap.

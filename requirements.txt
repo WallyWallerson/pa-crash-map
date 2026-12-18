@@ -3,5 +3,4 @@
 duckdb==2.0.1     # fast SQL on big CSV files, right on your laptop
 pandas==3.1.2     # tables in Python
 pyarrow==26.0.1   # reads/writes .parquet files
-h3==4.5.1         # hexagon grid for the zoomed-out map
 pytest==9.2.0     # runs our tests

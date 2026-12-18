@@ -10,6 +10,11 @@ import { existsSync, rmSync, writeFileSync } from "node:fs";
 const run = (cmd, args, cwd = ".") => execFileSync(cmd, args, { cwd, stdio: ["ignore", "pipe", "inherit"] }).toString().trim();
 
 if (!existsSync("dist/index.html")) throw new Error("No web/dist yet: run `npm run build` first.");
+// The deploy REPLACES the live site, and the data isn't in git: a computer without it would publish a site with
+// no map data. Stop instead (README, "Run the website", shows how to get the data).
+for (const need of ["dist/data/meta.json", "dist/data/hex", "dist/data/crashes", "dist/tiles"]) {
+  if (!existsSync(need)) throw new Error(`${need} is missing, so this would publish a site with no data. Stopped; nothing was uploaded.`);
+}
 const origin = run("git", ["remote", "get-url", "origin"]); // the GitHub repo this folder is linked to
 
 rmSync("dist/.git", { recursive: true, force: true }); // start clean if an earlier run stopped halfway

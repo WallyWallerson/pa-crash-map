@@ -52,7 +52,7 @@ def _round_hex(q: float, r: float) -> tuple[int, int]:
 
 
 def center(hex_id: str, res: int) -> tuple[float, float]:
-    """The middle of a hexagon as (latitude, longitude). Used by the tests."""
+    """The middle of a hexagon as (latitude, longitude). Used by the guided tours and the tests."""
     q, r = map(int, hex_id.split(","))
     size = HEX_SIZES[res]
     x = size * math.sqrt(3) * (q + r / 2)

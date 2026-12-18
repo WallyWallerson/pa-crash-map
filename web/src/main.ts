@@ -17,7 +17,7 @@ import {
   FLAG_GROUPS, MEASURES, SEVERITY_GROUPS, isFiltered, parseState, stateToSearch, whereSql, yearRange,
   type Measure, type SeverityGroup, type State,
 } from "./state";
-import { colorBreaks, legendLabels, type Table } from "./stats";
+import { colorBreaks, legendLabels, sumTable, type Table } from "./stats";
 import { $, el, fmt, loadJson, loadOnce, query, yearsText } from "./ui";
 import "./style.css";
 
@@ -48,8 +48,10 @@ const HEX_COLORS = ["#3b0f70", "#8c2981", "#de4968", "#fe9f6d", "#fcfdbf"];
 // crash dots appear at DOT_ZOOM; then they fade out over the dots (decision 67). The legend shows the
 // zoomed-out strength, so its colors stay easy to read.
 const HEX_OPACITY_MAX = 0.8;
-const HEX_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"],
-  6, HEX_OPACITY_MAX, 12, 0.45, DOT_ZOOM, 0.35, HEX_FADE_OUT, 0];
+/** The hexagon strength by zoom, times k (0 to 1), which fades a size in or out when the sizes swap. */
+const hexOpacity = (k: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"],
+  6, HEX_OPACITY_MAX * k, 12, 0.45 * k, DOT_ZOOM, 0.35 * k, HEX_FADE_OUT, 0];
+const HEX_SWAP_MS = 350; // how long one size takes to fade into the next (decision 69)
 // Dot colors: Okabe-Ito, made to be told apart by color-blind people; size also shows severity (decision 17).
 const DOT_LEGEND = [
   { label: "Someone killed", color: "#D55E00", size: 14 },
@@ -121,7 +123,8 @@ async function hexTotals(res: number, s: State): Promise<HexTotals> {
     for (const r of rows) add(r.hex as string, r.c as number, r.d as number, r.s as number);
   } else {
     // No filters: the small ready-made files from Stage 3 are much faster than asking DuckDB.
-    for (const t of await Promise.all(yearRange(s).map((y) => loadJson<Table>(`data/hex/r${res}/${y}.json`)))) {
+    // Each file is downloaded once (all 60 together are about 6.6 MB), so going back to some years is instant.
+    for (const t of await Promise.all(yearRange(s).map((y) => loadOnce<Table>(`data/hex/r${res}/${y}.json`)))) {
       for (const [hex, c, d, sv] of t.rows) add(hex as string, c as number, d as number, sv as number);
     }
   }
@@ -155,6 +158,42 @@ function hexColor(measure: Measure, breaks: number[]): ExpressionSpecification {
 const hexRes = () => Number(Object.entries(HEX_ZOOMS).find(([, [lo, hi]]) => map.getZoom() >= lo && map.getZoom() < hi)?.[0] ?? 0);
 const hexData: Record<number, { key: string; totals: HexTotals }> = {}; // what each size was last built for
 const hexBuild: Record<number, number> = {}; // counts builds per size, so a slow old build can't overwrite a newer one
+let shownRes = 0; // the hexagon size on screen (0 = none yet)
+
+let fadeFrame = 0;
+/** Shows one hexagon size and hides the others. A size is only shown once its data is ready, so while the next
+ *  size downloads and builds, the old one stays on screen instead of leaving the map empty (decision 68).
+ *  A new size fades in while the old one fades out (decision 69), unless the visitor asked for less motion. */
+function showOnly(res: number) {
+  const from = shownRes;
+  shownRes = res;
+  cancelAnimationFrame(fadeFrame);
+  const has = (r: number) => r > 0 && !!map.getLayer(`hex${r}`);
+  const fade = (r: number, k: number) => map.setPaintProperty(`hex${r}`, "fill-opacity", hexOpacity(k));
+  const show = (r: number, on: boolean) => map.setLayoutProperty(`hex${r}`, "visibility", on ? "visible" : "none");
+  for (const r of Object.keys(HEX_ZOOMS).map(Number)) {
+    if (has(r) && r !== res && r !== from) show(r, false);
+  }
+  if (!has(res)) {
+    if (has(from)) show(from, false);
+    return;
+  }
+  show(res, true);
+  if (from === res || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    fade(res, 1);
+    if (from !== res && has(from)) show(from, false);
+    return;
+  }
+  const start = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, (now - start) / HEX_SWAP_MS);
+    fade(res, t);
+    if (has(from)) fade(from, 1 - t);
+    if (t < 1) fadeFrame = requestAnimationFrame(step);
+    else if (has(from)) show(from, false);
+  };
+  step(start);
+}
 
 /** The lowest of these layers on the map (to put a new layer under all of them), or undefined for the top. */
 function lowestOf(ids: string[]) {
@@ -168,8 +207,9 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
   const res = hexRes();
   const key = `${s.from}-${s.to}-${whereSql(s)}`;
   for (const other of Object.keys(HEX_ZOOMS).map(Number)) {
-    // sizes built for older settings are emptied, so zooming to them never shows old numbers for a moment
-    if (other !== res && hexData[other] && hexData[other].key !== key) {
+    // hidden sizes built for older settings are emptied, so they're rebuilt before they're shown again;
+    // the size on screen keeps its old numbers until the new ones are ready, so the map never goes blank
+    if (other !== res && other !== shownRes && hexData[other] && hexData[other].key !== key) {
       delete hexData[other];
       map.getSource<GeoJSONSource>(`hex${other}`)?.setData({ type: "FeatureCollection", features: [] });
     }
@@ -178,21 +218,32 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
   const id = `hex${res}`;
   if (hexData[res]?.key !== key || !map.getSource(id)) {
     const build = (hexBuild[res] = (hexBuild[res] ?? 0) + 1);
-    const totals = await hexTotals(res, s);
+    let totals: HexTotals;
+    try {
+      totals = await hexTotals(res, s);
+    } catch (err) {
+      // the download failed (say, a phone lost signal): rather no hexagons than old numbers under the new legend
+      if (isCurrent() && build === hexBuild[res] && hexData[shownRes]?.key !== key) showOnly(0);
+      throw err;
+    }
     if (!isCurrent() || build !== hexBuild[res]) return;
     hexData[res] = { key, totals };
     const source = map.getSource<GeoJSONSource>(id);
     if (source) source.setData(hexShapes(res, totals));
     else {
       map.addSource(id, { type: "geojson", data: hexShapes(res, totals) });
+      // No minzoom/maxzoom per size: showOnly() switches sizes once the next one is ready. All sizes stop at
+      // HEX_FADE_OUT, where the dots have taken over.
       map.addLayer({
-        id, type: "fill", source: id, minzoom: HEX_ZOOMS[res][0], maxzoom: HEX_ZOOMS[res][1],
-        paint: { "fill-opacity": HEX_OPACITY, "fill-outline-color": "rgba(0,0,0,0.35)" },
+        id, type: "fill", source: id, maxzoom: HEX_FADE_OUT, layout: { visibility: "none" },
+        paint: { "fill-opacity": hexOpacity(0), "fill-outline-color": "rgba(0,0,0,0.35)" }, // showOnly() fades it in
       }, lowestOf(["place-casing", ...dotLayerIds()])); // under the dots and a report card's town border
     }
   }
   hexBreaks[res] = colorBreaks([...hexData[res].totals.values()].map((t) => t[s.show]));
   map.setPaintProperty(id, "fill-color", hexColor(s.show, hexBreaks[res]));
+  // swap only if the zoom still wants this size (it may have moved on while the data loaded)
+  if (hexRes() === res) showOnly(res);
   updateLegend();
 }
 
@@ -361,13 +412,8 @@ async function updateTotals(s: State, isCurrent: () => boolean) {
       coalesce(sum(serious_injury_count), 0)::int as s from crashes where ${whereSql(s)}`);
     [crashes, deaths, serious] = [r.c as number, r.d as number, r.s as number];
   } else {
-    const col = (name: string) => byYear.columns.indexOf(name);
-    for (const row of byYear.rows) {
-      if ((row[0] as number) < s.from || (row[0] as number) > s.to) continue;
-      crashes += row[col("crashes")] as number;
-      deaths += row[col("deaths")] as number;
-      serious += row[col("serious_injuries")] as number;
-    }
+    const t = sumTable(byYear, s.from, s.to, []).get(""); // no grouping: one total, under the empty key
+    [crashes, deaths, serious] = [t?.crashes ?? 0, t?.deaths ?? 0, t?.serious_injuries ?? 0];
   }
   if (!isCurrent()) return;
   const prelim = s.to >= meta.preliminary_year ? ` *${meta.preliminary_year} is preliminary.` : "";
@@ -392,7 +438,7 @@ function updateLegend() {
         swatch("swatch dot", `background:${d.color};width:${d.size}px;height:${d.size}px`), d.label)));
     return;
   }
-  const res = hexRes() || 5;
+  const res = shownRes || hexRes() || 5; // describe the hexagons on screen, even if the next size is still loading
   const breaks = hexBreaks[res] ?? [];
   const labels = legendLabels(breaks);
   $("legend").replaceChildren(
@@ -517,6 +563,13 @@ let lastRes = -1;
 map.on("zoom", () => {
   if (!renderId || hexRes() === lastRes) return;
   lastRes = hexRes();
-  void updateHexes(state, () => true);
+  const status = $("status");
+  updateHexes(state, () => true).then(
+    () => { if (status.textContent?.startsWith("Something went wrong")) status.textContent = ""; },
+    (err) => {
+      console.error(err);
+      lastRes = -1; // try again on the next zoom
+      status.textContent = `Something went wrong: ${(err as Error).message}`;
+    });
 });
 map.on("moveend", () => { if (isFiltered(state)) void updateDotFilter(state, () => true); });
