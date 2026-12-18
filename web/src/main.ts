@@ -83,21 +83,26 @@ map.addControl(new NavigationControl(), "top-right");
 map.addControl(new GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
 
 /** A light/dark button in the same column as MapLibre's buttons (decision 34). */
+const SUN_SVG = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/></svg>`;
+const MOON_SVG = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.2 12.6A6.5 6.5 0 0 1 7.4 3.8a6.5 6.5 0 1 0 8.8 8.8Z"/></svg>`;
+let themeButton: HTMLButtonElement | null = null;
 class ThemeToggle implements IControl {
   onAdd() {
-    const button = el("button", { type: "button", className: "theme-toggle", title: "Light or dark map" },
-      el("span", { className: "maplibregl-ctrl-icon", textContent: "◐" }));
+    const button = el("button", { type: "button", className: "theme-toggle", title: "Switch between light and dark map" });
     button.setAttribute("aria-label", "Switch between light and dark map");
+    button.innerHTML = SUN_SVG;
     button.onclick = () => setLight(!isLight());
+    themeButton = button;
     return el("div", { className: "maplibregl-ctrl maplibregl-ctrl-group" }, button);
   }
-  onRemove() {}
+  onRemove() { themeButton = null; }
 }
 map.addControl(new ThemeToggle(), "top-right");
 
 const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots") || id === "place";
 function setLight(light: boolean) {
   document.documentElement.classList.toggle("light", light);
+  if (themeButton) themeButton.innerHTML = light ? MOON_SVG : SUN_SVG;
   // Swap the background map but keep our hexagons and dots on top.
   map.setStyle(light ? BASEMAPS.light : BASEMAPS.dark, {
     transformStyle: (prev, next) => prev ? {
@@ -270,12 +275,13 @@ function updateDotLayers(s: State) {
           DOT_ZOOM, ["match", ["get", "severity"], 1, 6, 2, 4.5, 3],
           17, ["match", ["get", "severity"], 1, 10, 2, 8, 6]],
         "circle-opacity": ["match", ["get", "severity"], [1, 2], 1, 0.75],
-        "circle-stroke-color": "#000",
-        "circle-stroke-width": 0.75,
+        "circle-stroke-color": isLight() ? "#fff" : "#000",
+        "circle-stroke-width": 0.85,
       },
     });
     dotLayers.add(year);
   }
+  for (const id of dotLayerIds()) map.setPaintProperty(id, "circle-stroke-color", isLight() ? "#fff" : "#000");
 }
 
 /** With filters on, ask DuckDB which crashes on screen match, and hide the other dots. */
@@ -301,6 +307,13 @@ async function updateDotFilter(s: State, isCurrent: () => boolean) {
 // ---------- crash card (decisions 19-22) ----------
 const popup = new Popup({ maxWidth: "300px" });
 
+function dotColorFor(severity: unknown): string {
+  if (severity === 1) return "#D55E00";
+  if (severity === 2) return "#E69F00";
+  if (severity === 3 || severity === 4 || severity === 8) return "#F0E442";
+  return "#56B4E9";
+}
+
 function showCards(features: MapGeoJSONFeature[], at: LngLat) {
   // The same crash can be found twice where tiles meet; fatal crashes go first.
   const byCrn = new Map(features.map((f) => [String(f.properties.crn), f]));
@@ -317,10 +330,17 @@ function showCards(features: MapGeoJSONFeature[], at: LngLat) {
       const next = el("button", { type: "button", textContent: "→", onclick: move(1) });
       prev.setAttribute("aria-label", "Previous crash");
       next.setAttribute("aria-label", "Next crash");
-      box.append(el("nav", {}, prev, `${crashes.length} crashes here · ${index + 1} of ${crashes.length}`, next));
+      box.append(el("nav", {}, prev, `${index + 1} of ${crashes.length} crashes here`, next));
     }
-    box.append(el("h3", { textContent: card.title }), ...card.lines.map((t) => el("p", { textContent: t })),
-      el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t }))));
+    const badge = el("div", { className: "card-badge" },
+      swatch("card-badge-dot", `background:${dotColorFor(f.properties.severity)}`),
+      `${year}`);
+    box.append(
+      badge,
+      el("h3", { textContent: card.title }),
+      ...card.lines.map((t, i) => el("p", { className: i === 0 ? "card-when" : "", textContent: t })),
+      el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t }))),
+    );
     popup.setDOMContent(box);
   };
   render();
@@ -341,10 +361,36 @@ map.getCanvas().addEventListener("keydown", (e) => {
   const hits = map.queryRenderedFeatures([[x - 20, y - 20], [x + 20, y + 20]], { layers: dotLayerIds() });
   if (hits.length) showCards(hits, map.getCenter());
 });
+const hexTip = $("hex-tip");
+const hideHexTip = () => { hexTip.hidden = true; };
 map.on("mousemove", (e) => {
-  const hit = map.getZoom() >= DOT_ZOOM && map.queryRenderedFeatures(e.point, { layers: dotLayerIds() }).length > 0;
-  map.getCanvas().style.cursor = hit ? "pointer" : "";
+  if (map.getZoom() >= DOT_ZOOM) {
+    hideHexTip();
+    const hit = map.queryRenderedFeatures(e.point, { layers: dotLayerIds() }).length > 0;
+    map.getCanvas().style.cursor = hit ? "pointer" : "";
+    return;
+  }
+  map.getCanvas().style.cursor = "";
+  const res = shownRes || hexRes();
+  const layerId = res ? `hex${res}` : "";
+  const hit = layerId && map.getLayer(layerId) ? map.queryRenderedFeatures(e.point, { layers: [layerId] })[0] : null;
+  const props = hit?.properties as Record<string, number> | undefined;
+  if (!props || !props[state.show]) return hideHexTip();
+  const mainVal = props[state.show] ?? 0;
+  const sub = state.show === "crashes"
+    ? `${fmt(props.deaths ?? 0)} deaths · ${fmt(props.serious_injuries ?? 0)} serious`
+    : `${fmt(props.crashes ?? 0)} total crashes`;
+  hexTip.replaceChildren(
+    el("div", { className: "hex-tip-main", textContent: `${fmt(mainVal)} ${MEASURE_WORDS[state.show].toLowerCase()}` }),
+    el("div", { className: "hex-tip-sub", textContent: sub }),
+  );
+  hexTip.style.left = `${Math.min(e.originalEvent.clientX + 14, innerWidth - 180)}px`;
+  hexTip.style.top = `${Math.max(e.originalEvent.clientY - 54, 12)}px`;
+  hexTip.hidden = false;
 });
+map.getCanvas().addEventListener("mouseleave", hideHexTip);
+map.on("zoomstart", hideHexTip);
+map.on("dragstart", hideHexTip);
 
 // ---------- the panel ----------
 function setState(change: Partial<State>) {
@@ -417,10 +463,16 @@ async function updateTotals(s: State, isCurrent: () => boolean) {
   }
   if (!isCurrent()) return;
   const prelim = s.to >= meta.preliminary_year ? ` *${meta.preliminary_year} is preliminary.` : "";
+  const kpi = (value: number, label: string, dotColor?: string) => el("div", { className: "kpi-card" },
+    el("div", { className: "kpi-value", textContent: fmt(value) }),
+    el("div", { className: "kpi-label" }, ...(dotColor ? [swatch("kpi-dot", `background:${dotColor}`)] : []), label));
   $("totals").replaceChildren(
-    el("strong", { textContent: fmt(crashes) }), ` ${isFiltered(s) ? "matching crashes" : "crashes"} · `,
-    el("strong", { textContent: fmt(deaths) }), " deaths · ",
-    el("strong", { textContent: fmt(serious) }), ` serious injuries in ${yearsText(s)}.${prelim}`,
+    el("div", { className: "kpi-grid" },
+      kpi(crashes, isFiltered(s) ? "Matching" : "Crashes", "#56B4E9"),
+      kpi(deaths, "Deaths", "#D55E00"),
+      kpi(serious, "Serious inj.", "#E69F00"),
+    ),
+    el("div", { className: "kpi-note", textContent: `Pennsylvania, ${yearsText(s)}.${prelim}` }),
   );
 }
 
@@ -432,19 +484,31 @@ function swatch(className: string, style: string) {
 
 function updateLegend() {
   const zoom = map.getZoom();
+  $("show-label").textContent = zoom >= DOT_ZOOM ? "Map metric (zoom out for hexes)" : "Hexagons count";
   if (zoom >= DOT_ZOOM) {
-    $("legend").replaceChildren(el("div", { className: "legend-title", textContent: "Each dot is one crash. Click one (or press Enter on the map) to read about it." }),
+    $("legend").replaceChildren(el("div", { className: "legend-title", textContent: "Each dot is one crash. Click one (or press Enter) to read about it." }),
       ...DOT_LEGEND.map((d) => el("div", { className: "legend-row" },
         swatch("swatch dot", `background:${d.color};width:${d.size}px;height:${d.size}px`), d.label)));
     return;
   }
   const res = shownRes || hexRes() || 5; // describe the hexagons on screen, even if the next size is still loading
   const breaks = hexBreaks[res] ?? [];
+  const colors = hexColorsFor(breaks);
   const labels = legendLabels(breaks);
+  const bar = el("div", { className: "legend-bar" },
+    ...colors.map((color, i) => Object.assign(el("span", { className: "legend-seg", title: labels[i] }),
+      { style: `background:${color};opacity:${HEX_OPACITY_MAX}` })));
+  bar.style.gridTemplateColumns = `repeat(${colors.length}, 1fr)`;
+  const ticks = el("div", { className: "legend-ticks" },
+    el("span", { textContent: labels[0] ?? "1" }),
+    ...(labels.length > 2 ? [el("span", { textContent: labels[Math.floor(labels.length / 2)] })] : []),
+    ...(labels.length > 1 ? [el("span", { textContent: labels[labels.length - 1] })] : []),
+  );
   $("legend").replaceChildren(
     el("div", { className: "legend-title", textContent: `${MEASURE_WORDS[state.show]} per hexagon (${HEX_SIZES[res]}), ${yearsText(state)}` }),
-    ...hexColorsFor(breaks).map((color, i) => el("div", { className: "legend-row" }, swatch("swatch", `background:${color};opacity:${HEX_OPACITY_MAX}`), labels[i])),
-    el("div", { className: "legend-title", textContent: "Zoom in to see each crash." }),
+    bar,
+    ticks,
+    el("div", { className: "legend-hint", textContent: "Hover a hexagon for counts, or zoom in to see each crash." }),
   );
 }
 
@@ -561,6 +625,7 @@ map.on("zoomend", updateLegend);
 // Crossing into another hexagon size while zooming: build that size now, not when the zoom ends.
 let lastRes = -1;
 map.on("zoom", () => {
+  if (map.getZoom() < DOT_ZOOM && popup.isOpen()) popup.remove();
   if (!renderId || hexRes() === lastRes) return;
   lastRes = hexRes();
   const status = $("status");
