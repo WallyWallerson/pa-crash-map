@@ -4,4 +4,9 @@ import { defineConfig } from "vite";
 // (localhost:5173/) and in a sub-folder (wallywallerson.github.io/pa-crash-map/), which is where GitHub Pages puts it.
 // __BUILD__: a new tag for every build. Data addresses carry it (fresh() in src/ui.ts), so after a publish no
 // browser mixes the new code with an old cached data file.
-export default defineConfig({ base: "./", define: { __BUILD__: JSON.stringify(Date.now().toString(36)) } });
+// Two pages: index.html (one state) and both.html (both states on one map).
+export default defineConfig({
+  base: "./",
+  define: { __BUILD__: JSON.stringify(Date.now().toString(36)) },
+  build: { rolldownOptions: { input: { main: "index.html", both: "both.html" } } },
+});

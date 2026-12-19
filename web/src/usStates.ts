@@ -2,8 +2,9 @@
 // Massachusetts lives here, so the rest of the code asks "what does this state have?" instead of
 // knowing about either state.
 //
-// Only ONE state is ever loaded: the address says which (?state=ma; no state = Pennsylvania), and switching
-// states loads the page again. So the two states' data can never mix on screen.
+// The main page loads only ONE state: the address says which (?state=ma; no state = Pennsylvania), and switching
+// states loads the page again. So the two states' data can never mix there. both.html (both.ts) is the one place
+// that shows both at once: map only, each state's numbers kept apart.
 import type { Measure } from "./state";
 
 /** One severity filter button: its words and the values in that state's crash files. The values are in the
@@ -92,6 +93,9 @@ export const sqlValue = (v: number | string) => (typeof v === "number" ? String(
 /** count(*) as crashes, deaths and this state's injury number, named after the measures. */
 export const measureSql = (us: UsState = US) => `count(*)::int as crashes, coalesce(sum(fatal_count), 0)::int as deaths,
   coalesce(sum(${us.injurySql}), 0)::int as ${us.measures[2]}`;
+
+/** The years every one of these year lists has, oldest first (both.html shows only years both states have). */
+export const sharedYears = (...lists: number[][]) => lists[0].filter((y) => lists.every((l) => l.includes(y)));
 
 /** Is a [lon, lat] point inside a state's outer box? (Near me looks nothing up outside it.) */
 export const inState = (us: UsState, [lon, lat]: [number, number]) =>

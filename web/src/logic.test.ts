@@ -2,7 +2,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { crashCard, hourText, matchingStories, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
-import { STATES, inState, sqlValue, stateFromSearch } from "./usStates";
+import { STATES, inState, sharedYears, sqlValue, stateFromSearch } from "./usStates";
 import { colorBreaks, legendLabels, sumTable, toCsv } from "./stats";
 import { loadOnce } from "./ui";
 import { hexBoundary } from "./hexgrid";
@@ -335,5 +335,18 @@ describe("near me", () => {
       expect(milesBetween(cityHall, p)).toBeGreaterThan(0.99);
       expect(milesBetween(cityHall, p)).toBeLessThan(1.01);
     }
+  });
+});
+
+describe("both states on one map (both.html)", () => {
+  test("only the years both states have", () => {
+    const pa = [2006, 2007, 2024, 2025], ma = [2002, 2003, 2006, 2007, 2024, 2025, 2026];
+    expect(sharedYears(pa, ma)).toEqual([2006, 2007, 2024, 2025]);
+    expect(sharedYears([2020], [2021])).toEqual([]);
+  });
+  test("the two states' hexagons never share an id, so their totals can't mix", async () => {
+    // Pennsylvania's east edge and Massachusetts' west edge are about 200 km apart (New York is between),
+    // wider than the biggest hexagon (about 26 km across), so no hexagon covers both.
+    expect(STATES.ma.bounds[0][0] - STATES.pa.bounds[1][0]).toBeGreaterThan(1);
   });
 });

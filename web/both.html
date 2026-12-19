@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keystone Crash Map: Pennsylvania and Massachusetts</title>
+  </head>
+  <body>
+    <!-- Both states on one map (src/both.ts). Map only: filters, charts and stories are on each state's own page. -->
+    <div id="map" role="region" aria-label="Map of Pennsylvania and Massachusetts crashes"></div>
+
+    <header class="topbar">
+      <div class="brand-row">
+        <div class="brand-pill glass pill">
+          <svg class="brand-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4.2 3.5h11.6l-1.2 4.3 2.1 1.4-2.1 7.3H5.4L3.3 9.2l2.1-1.4-1.2-4.3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="10" cy="10.2" r="2" fill="#d55e00"/>
+          </svg>
+          <h1 class="brand" id="brand">Keystone Crash Map</h1>
+        </div>
+      </div>
+      <!-- Which state's crashes are shown (both.ts fills in the buttons) -->
+      <div class="segmented state-switch glass pill" id="state-switch" role="group" aria-label="Which state"></div>
+    </header>
+
+    <details class="panel glass" id="panel" open>
+      <summary><h2>Pennsylvania and Massachusetts</h2></summary>
+
+      <div class="field">
+        <span class="field-label" id="years-label">Years (both states have these)</span>
+        <div class="years" role="group" aria-labelledby="years-label">
+          <select id="from" aria-label="From year"></select>
+          <span aria-hidden="true">to</span>
+          <select id="to" aria-label="To year"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-label" id="show-label">Hexagons count</span>
+        <div class="segmented" id="show" role="group" aria-labelledby="show-label"></div>
+      </div>
+
+      <div class="totals" id="totals" aria-live="polite"></div>
+      <p class="muted">
+        Each state counts crashes its own way (PennDOT: reportable crashes; MassDOT: every crash in its data), so the
+        two states' numbers aren't added together. For filters, charts, report cards and stories, open one state.
+      </p>
+
+      <div class="legend" id="legend" aria-live="polite"></div>
+      <p class="status" id="status" aria-live="polite"></p>
+    </details>
+
+    <script type="module" src="/src/both.ts"></script>
+  </body>
+</html>

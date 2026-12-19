@@ -106,6 +106,14 @@ for (const us of Object.values(STATES)) {
   b.onclick = () => { if (us.key !== US.key) location.assign(`${location.pathname}${us.key === "pa" ? "" : `?state=${us.key}`}`); };
   $("state-switch").append(b);
 }
+{ // both states on one map, map only (both.html)
+  const b = el("button", { type: "button", title: "Show both states on one map",
+    onclick: () => location.assign(`${location.pathname.replace(/[^/]*$/, "")}both.html`) },
+  el("span", { className: "long", textContent: "Both" }), el("span", { className: "short", textContent: "Both" }));
+  b.setAttribute("aria-label", "Both states");
+  b.setAttribute("aria-pressed", "false");
+  $("state-switch").append(b);
+}
 
 // ---------- the map ----------
 const map = new MapLibreMap({
