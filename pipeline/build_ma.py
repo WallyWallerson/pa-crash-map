@@ -25,6 +25,9 @@ VALUES = Path(__file__).with_name("ma_values.csv")
 # just over a border still counts as "in MA". Only 2 of 3 million located crashes fall outside it.
 # Upgrade to the real state outline if that number grows.
 MA_BOX = {"lat_min": 41.18, "lat_max": 42.90, "lon_min": -73.52, "lon_max": -69.85}
+# MassDOT's real coverage starts in 2002: 2000 and 2001 hold only 58 stray records (docs/ma/DATA_NOTES.md, point 3).
+# They stay in the quality report but not in ma_crashes.parquet, so the site doesn't show them as years (decision 81).
+FIRST_YEAR = 2002
 
 # Category columns: our name -> MassDOT column. Values stay as MassDOT's words (spaces trimmed).
 TEXT_COLUMNS = {
@@ -112,15 +115,23 @@ def build(raw: Path = RAW, processed: Path = PROCESSED, report: Path | None = RE
             from (select *, cast(epoch_ms(cast(CRASH_DATE as bigint)) as date) as d from ma)
         )""")
 
+    # One row per crash, like Pennsylvania. A crash in two files (say, one year re-downloaded later, after MassDOT
+    # moved its date into the next year) would be counted twice, so stop instead.
+    dupes = con.execute("select crn, count(*) from crashes group by 1 having count(*) > 1 limit 5").fetchall()
+    if dupes:
+        raise SystemExit(f"The same MassDOT crash number is in the data more than once, e.g. {dupes}. "
+                         "Download all years again (python -m pipeline.download_ma <years>) so they match.")
+
     processed.mkdir(parents=True, exist_ok=True)
     out = processed / "ma_crashes.parquet"
-    con.execute(f"copy (select * from crashes order by year, crn) to '{out.as_posix()}' (format parquet, compression zstd)")
+    con.execute(f"""copy (select * from crashes where year is null or year >= {FIRST_YEAR} order by year, crn)
+                    to '{out.as_posix()}' (format parquet, compression zstd)""")
 
     stats = quality_stats(con)
     stats["parquet_mb"] = out.stat().st_size / 1e6
     if report:
         report.write_text(report_markdown(stats), encoding="utf-8")
-    print(f"Wrote {out} ({stats['crashes']:,} crashes, {stats['parquet_mb']:.1f} MB)")
+    print(f"Wrote {out} ({stats['crashes'] - stats['before_first_year']:,} crashes, {stats['parquet_mb']:.1f} MB)")
     if report:
         print(f"Report: {report}")
     return stats
@@ -142,6 +153,7 @@ def quality_stats(con) -> dict:
         "crashes": one("select count(*) from crashes"),
         "unique_crns": one("select count(distinct crn) from crashes"),
         "no_year": one("select count(*) from crashes where year is null"),
+        "before_first_year": one(f"select count(*) from crashes where year < {FIRST_YEAR}"),
         "no_date": one("select count(*) from crashes where month is null"),
         "unknown_hour": one("select count(*) from crashes where hour is null"),
         "no_street": one("select count(*) from crashes where street is null"),
@@ -200,8 +212,10 @@ def report_markdown(s: dict) -> str:
         "",
         "## Checks",
         "",
-        f"- Raw rows: {s['crash_rows_raw']:,}. Rows in ma_crashes.parquet: {s['crashes']:,}; "
+        f"- Raw rows: {s['crash_rows_raw']:,}. Crashes: {s['crashes']:,}; "
         f"unique crash numbers: {s['unique_crns']:,} (all three must be equal).",
+        f"- Left out of ma_crashes.parquet: {s['before_first_year']:,} stray crashes from before {FIRST_YEAR} "
+        "(decision 81).",
         f"- Crashes with no year: {s['no_year']:,}. No date: {s['no_date']:,}. No town: {s['no_town']:,}.",
         f"- Different towns: {s['towns']:,}.",
         f"- Unknown hour (blank or not a real time): {s['unknown_hour']:,}.",

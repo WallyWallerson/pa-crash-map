@@ -197,7 +197,8 @@ python -m pipeline.summaries_ma
 python -m pipeline.tiles_ma
 ```
 `build_ma` writes `docs/ma/DATA_QUALITY.md`; read it after a rebuild. MassDOT keeps changing its "open" years
-(2024-2026 now, and 2000-2001, which hold only 58 crashes) every night, so their numbers move a little between rebuilds.
+(2024-2026 now) every night, so their numbers move a little between rebuilds. Its 58 stray crashes from 2000-2001 are
+left out (decision 81).
 - **Serious injury** (filter): crashes whose worst injury was serious, by MassDOT's own definition (decision 79).
   MassDOT doesn't count seriously injured people, so Massachusetts maps "People injured" instead.
 - **Hot spots**: one intersection = one point where MassDOT placed crashes "At Intersection" (decision 78,

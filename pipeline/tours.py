@@ -101,6 +101,8 @@ def snow_ice_story(con, years: str, span: str, link: str) -> dict:
     assert winter / snow >= 0.9, "The snow story says nearly all snowy-road crashes are November to March: no longer true"
     assert snow_off_road / snow > 2 * other_off_road / other, \
         "The snow story says running off the road is much more common on snowy roads: no longer true"
+    assert snow_off_road / snow > 0.5, \
+        "The snow story's summary says most snowy-road crashes are one vehicle leaving the road: no longer true"
     ice, ice_off_road = _one(con, f"""select count(*), count(*) filter (where sv_run_off_rd = 1)
         from crashes where {years} and icy_road = 1""")
     snow_link = f"{link}&flags=snow_slush_road"
@@ -161,6 +163,8 @@ def dark_story(con, years: str, span: str, link: str) -> dict:
     day, day_deaths = _one(con, f"select count(*), sum(fatal_count) from crashes where {years} and illumination = 1")
     no_lights, no_lights_deaths = _one(con, f"select count(*), sum(fatal_count) from crashes where {years} and illumination = 2")
     assert dark_deaths / dark > day_deaths / day, "The dark story says crashes in the dark are deadlier: no longer true"
+    assert 0.28 <= dark / all_crashes < 0.39 and dark_deaths / all_deaths > dark / all_crashes, \
+        "The dark story's summary says about a third of crashes, and a bigger share of the deaths: no longer true"
     walk_deaths, walk_dark_deaths = _one(con, f"""select sum(fatal_count), coalesce(sum(fatal_count) filter (where {DARK}), 0)
         from crashes where {years} and pedestrian = 1""")
     assert walk_dark_deaths / walk_deaths > 0.5, \
@@ -200,6 +204,7 @@ def intersection_story(con, years: str, span: str, link: str) -> dict:
     away = all_crashes - at
     assert at_angle / at > 2 * other_angle / away, \
         "The intersection story says angle crashes are far more common at intersections: no longer true"
+    assert at_angle / at > 0.5, "The intersection story's summary says most of its crashes are angle crashes: no longer true"
     at_link = f"{link}&flags=intersection"
     return {
         "id": "intersections",

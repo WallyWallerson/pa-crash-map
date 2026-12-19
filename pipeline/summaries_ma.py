@@ -24,15 +24,14 @@ from pathlib import Path
 
 import duckdb
 
-from pipeline import build_ma, hexgrid, hotspots_ma, places_ma, tours_ma
-from pipeline.summaries import CONDITIONS, _table, _write, size_report
+from pipeline import build_ma, hotspots_ma, places_ma, tours_ma
+from pipeline.summaries import CONDITIONS, _table, _write, _write_hexes, size_report, write_crash_files
 
 PROCESSED = Path("data/processed/ma_crashes.parquet")
 WEB_DATA = Path("web/public/data/ma")
-HEX_RESOLUTIONS = list(hexgrid.HEX_SIZES)
-# shortcut: the hexagon sizes are tuned for Pennsylvania's latitude. Massachusetts is ~1.3° further north,
-# so its hexagons cover about 5% less ground. Same grid = same website code; fine unless we compare hexagon
-# counts across states.
+# shortcut: the hexagon sizes (pipeline/hexgrid.py) are tuned for Pennsylvania's latitude. Massachusetts is
+# ~1.3° further north, so its hexagons cover about 5% less ground. Same grid = same website code; fine unless we
+# compare hexagon counts across states.
 
 # What every MA summary counts: crashes, people killed, people injured (not killed).
 MEASURES = "count(*) as crashes, sum(fatal_count) as deaths, sum(nonfatal_injury_count) as injuries"
@@ -75,15 +74,7 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
     })
 
     # Hexagons: each size computed straight from the point (see summaries.py for why).
-    located = con.sql("select crn, year, lat, lon, fatal_count, nonfatal_injury_count from crashes "
-                      "where location_status = 'ok'").df()
-    for res in HEX_RESOLUTIONS:
-        located[f"r{res}"] = [hexgrid.cell(la, lo, res) for la, lo in zip(located.lat, located.lon)]
-    con.register("located", located)
-    for res in HEX_RESOLUTIONS:
-        for year in years:
-            _write(out / "hex" / f"r{res}" / f"{year}.json", _table(con, f"""
-                select r{res} as hex, {MEASURES} from located where year = {year} group by r{res} order by r{res}"""))
+    _write_hexes(con, out, years, MEASURES, "nonfatal_injury_count")
 
     if census:
         used = {t for (t,) in con.sql("select distinct municipality from crashes").fetchall()}
@@ -99,12 +90,8 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
     # the intersections with the most crashes in the years the map opens with (pipeline/hotspots_ma.py)
     _write(out / "hotspots.json", hotspots_ma.hotspots(con, years[-5] if len(years) >= 5 else years[0], years[-1]))
 
-    # One parquet file per year with every crash, for filters, charts and CSV download in the browser.
-    (out / "crashes").mkdir(parents=True, exist_ok=True)
-    for year in years:
-        con.sql(f"""copy (select c.* exclude (year), l.r5, l.r6, l.r7
-                          from crashes c left join located l using (crn) where c.year = {year} order by crn)
-                    to '{(out / "crashes" / f"{year}.parquet").as_posix()}' (format parquet, compression zstd)""")
+    # One parquet file per year with every crash (one row group each, for Near me: see summaries.py).
+    write_crash_files(con, out, years)
 
 
 def main() -> None:

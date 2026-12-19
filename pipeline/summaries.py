@@ -116,7 +116,12 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
         last_complete = years[-2]  # the newest year is preliminary
         _write(out / "tours.json", tours.tours(con, last_complete - 4, last_complete, codes.COUNTY, population))
 
-    # One parquet file per year with every crash, for filters, charts and CSV download in the browser.
+    write_crash_files(con, out, years)
+
+
+def write_crash_files(con, out: Path, years: list[int]) -> None:
+    """One parquet file per year with every crash, for filters, charts and CSV download in the browser.
+    Needs the `crashes` view and the `located` table from _write_hexes. Massachusetts uses it too."""
     (out / "crashes").mkdir(parents=True, exist_ok=True)
     for year in years:
         con.sql(f"""copy (select c.* exclude (year), l.r5, l.r6, l.r7
@@ -125,14 +130,16 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
                                                                          row_group_size 1000000)""")
     # Privacy (Stage 12, "Near me"): with ONE row group per file, DuckDB in the browser downloads the same parts
     # of the file wherever the person is, so the file requests can't give away their location.
-    groups = con.sql(f"""select max(row_group_id) + 1 from parquet_metadata('{(out / "crashes").as_posix()}/*.parquet')
-                         group by file_name""").fetchall()
-    assert all(g == 1 for (g,) in groups), "every crash file must be one row group (see the comment above)"
+    groups = con.sql(f"""select file_name, max(row_group_id) + 1 from parquet_metadata('{(out / "crashes").as_posix()}/*.parquet')
+                         group by file_name having max(row_group_id) > 0""").fetchall()
+    if groups:
+        raise SystemExit(f"Every crash file must be one row group (Near me privacy), but these aren't: {groups}")
 
 
-def _write_hexes(con, out: Path, years: list[int]) -> None:
-    located = con.sql("""select crn, year, lat, lon, fatal_count, serious_injury_count
-                         from crashes where location_status = 'ok'""").df()
+def _write_hexes(con, out: Path, years: list[int], measures: str = MEASURES, injury: str = "serious_injury_count") -> None:
+    """Hexagon totals per size and year. `measures` and `injury`: what the state counts (summaries_ma.py passes its own)."""
+    located = con.sql(f"""select crn, year, lat, lon, fatal_count, {injury}
+                          from crashes where location_status = 'ok'""").df()
     # Each size is computed straight from the point: a small hexagon isn't fully inside one big hexagon,
     # so adding up small ones into big ones would put edge crashes in the wrong cell.
     for res in HEX_RESOLUTIONS:
@@ -141,7 +148,7 @@ def _write_hexes(con, out: Path, years: list[int]) -> None:
     for res in HEX_RESOLUTIONS:
         for year in years:
             _write(out / "hex" / f"r{res}" / f"{year}.json", _table(con, f"""
-                select r{res} as hex, {MEASURES} from located where year = {year}
+                select r{res} as hex, {measures} from located where year = {year}
                 group by r{res} order by r{res}"""))
 
 

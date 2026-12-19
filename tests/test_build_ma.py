@@ -111,6 +111,20 @@ def test_new_words_are_reported(tmp_path):
     assert "Moonlight" in (tmp_path / "report.md").read_text(encoding="utf-8")
 
 
+
+def test_stray_early_years_left_out(tmp_path):
+    stats, df = build_from(tmp_path, {2025: [crash("1")], 2001: [crash("2", YEAR="2001")]})
+    assert set(df) == {"1"} and stats["before_first_year"] == 1  # still counted in the report
+
+
+def test_duplicate_crash_numbers_stop_the_build(tmp_path):
+    try:
+        build_from(tmp_path, {2025: [crash("1")], 2024: [crash("1", YEAR="2024")]})
+    except SystemExit as err:
+        assert "more than once" in str(err)
+    else:
+        raise AssertionError("a crash in two files must stop the build")
+
 # --- the lookup file ---
 
 def test_lookup_file_has_no_duplicates_or_blanks():

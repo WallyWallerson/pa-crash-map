@@ -723,8 +723,7 @@ $("open-about").onclick = async () => {
   const pct = (part: number, whole: number) => `${((100 * part) / whole).toFixed(1)}%`;
   const all = byYear.rows.reduce((a, r) => a + (r[col("crashes")] as number), 0);
   const off = byYear.rows.reduce((a, r) => a + (r[col("not_on_map")] as number), 0);
-  const worst = byYear.rows.filter((r) => (r[col("crashes")] as number) >= 1000) // skip MA's 58 stray crashes of 2000-2001
-    .reduce((a, r) => ((r[col("not_on_map")] as number) / (r[col("crashes")] as number) >
+  const worst = byYear.rows.reduce((a, r) => ((r[col("not_on_map")] as number) / (r[col("crashes")] as number) >
     (a[col("not_on_map")] as number) / (a[col("crashes")] as number) ? r : a));
   const first = meta.years[0], last = meta.years[meta.years.length - 1];
   for (const span of document.querySelectorAll(".about-years")) span.textContent = `${first} to ${last} (${fmt(all)} crashes)`;

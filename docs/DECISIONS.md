@@ -181,3 +181,10 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 80. Near me works in either state: it looks things up only inside the shown state's box (usStates.ts `inState`)
     and names that state's agency. Massachusetts has no rates per mile driven: no official free table of miles
     driven by Massachusetts county was found yet (see README).
+81. Massachusetts starts in 2002. MassDOT's 2000 and 2001 hold only 58 stray records (3 and 55 crashes; its real
+    coverage starts in 2002, docs/ma/DATA_NOTES.md). As years they made the charts start near zero and the "still
+    being updated" note read "2000–2026". build_ma.py keeps them in the quality report but leaves them out of
+    ma_crashes.parquet (`FIRST_YEAR`). It also stops if a crash number appears twice, instead of counting that crash
+    twice. Both states now write their per-year crash files with one shared function (summaries.write_crash_files),
+    which stops the build if a file has more than one row group (Near me privacy, decision 76). Massachusetts' files
+    had two row groups in most years before this.

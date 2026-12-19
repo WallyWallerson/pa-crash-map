@@ -84,6 +84,8 @@ after a publish. Keep using `fresh()` for any new file the site loads.
   (MA "Serious injury" = the `max_injury` column, decision 79).
 - PA values are numeric codes. MA values are MassDOT's own words, turned into codes on the site by `wordsAsCodes()`
   (`card.ts`). Build SQL with `sqlValue`/`measureSql` instead of quoting by hand.
+- MA data starts in 2002 (`build_ma.FIRST_YEAR`, decision 81), and `build_ma` stops on duplicate crash numbers. Both
+  states write their per-year crash files with `summaries.write_crash_files`, which enforces the one-row-group rule.
 - The `*_ma.py` pipeline mirrors the PA one: `build_ma.py` writes `data/processed/ma_crashes.parquet` (including
   `geocode_method`), then `summaries_ma.py`, `hotspots_ma.py` (decision 78: one hot spot = one "At Intersection"
   map point), `tours_ma.py`, `places_ma.py` and `tiles_ma.py` (dots carry `max_injury`). They reuse PA helpers
@@ -106,8 +108,8 @@ after a publish. Keep using `fresh()` for any new file the site loads.
   2021–2025 Census estimates. "Per 100 million miles driven" uses daily miles × days in the year (366 in leap years).
   Miles data exists for 2021–2025 only, so the site disables it for other years. Town population comes from the Census
   `sub-est2025.csv`. Towns whose Census code changed are mapped in `places.NEW_CODES`.
-- **The newest year is preliminary** everywhere. Stories and hot spots use the 5 newest complete years, so adding a
-  year needs no code change (README: "Add a new year of data").
+- **The newest year is preliminary** everywhere. Stories use the 5 newest complete years; hot spots use the newest 5
+  years, preliminary included, to match what the map shows first (decision 72). Adding a year needs no code change (README: "Add a new year of data").
 - **Massachusetts data.** MassDOT's own documentation for each field is in `docs/ma/` (DATA_NOTES, RAW_FACTS,
   `field_aliases.csv`): check it before using a field. MA's 2024–2026 crashes are "open" (`meta.open_years`) and
   change nightly, so MA stories use the 5 newest closed years. MA injury wording changed in 2019, and MA has no

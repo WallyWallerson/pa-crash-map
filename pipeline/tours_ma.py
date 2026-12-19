@@ -8,17 +8,11 @@ The 4 tours cover the whole state: the Cape and Islands (Martha's Vineyard), Bos
 all of Massachusetts in 2020. MassDOT's words (county names, "Fatal injury") are used as they are in the data.
 """
 
-from pipeline.tours import _busiest_spot, _one, _pct
+from pipeline.tours import MONTHS, _busiest_spot, _by_month, _one, _pct
 
 MA_VIEW = {"center": [-71.8, 42.2], "zoom": 7.3}
 SUMMER = (6, 7, 8)
 WEST = ("BERKSHIRE", "FRANKLIN", "HAMPSHIRE", "HAMPDEN")  # the 4 westernmost counties
-MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
-          "November", "December"]
-
-
-def _by_month(con, where: str) -> dict[int, int]:
-    return dict(con.sql(f"select month, count(*) from crashes where {where} group by 1").fetchall())
 
 
 def tours(con, first: int, last: int) -> list[dict]:

@@ -54,6 +54,9 @@ def test_snow_and_ice():
     assert t[2].startswith("Icy roads: 2 crashes in those years") and t[2].endswith("100% of them were a single vehicle running off the road.")
     with pytest.raises(AssertionError, match="November to March"):
         tours.snow_ice_story(fake_crashes([crash(snow_slush_road=1, month=7, sv_run_off_rd=1), crash()]), YEARS, SPAN, LINK)
+    few_off_road = [crash(snow_slush_road=1, month=1, sv_run_off_rd=1)] * 2 + [crash(snow_slush_road=1, month=1)] * 3 + [crash()] * 10
+    with pytest.raises(AssertionError, match="most snowy-road"):  # 40%: more than elsewhere, but not "most"
+        tours.snow_ice_story(fake_crashes(few_off_road), YEARS, SPAN, LINK)
 
 
 def test_motorcycles():
@@ -67,16 +70,18 @@ def test_motorcycles():
 
 
 def test_after_dark():
-    rows = ([crash()] * 7 + [crash(fatal_count=1)] + [crash(illumination=2, fatal_count=1)]
+    rows = ([crash()] * 6 + [crash(illumination=6)] + [crash(fatal_count=1)] + [crash(illumination=2, fatal_count=1)]
             + [crash(illumination=3, pedestrian=1, severity=1, fatal_count=1)])
     t = texts(tours.dark_story(fake_crashes(rows), YEARS, SPAN, LINK))
-    assert t[0].startswith("From 2019 to 2020, 2 crashes (20%) happened in the dark")
+    assert t[0].startswith("From 2019 to 2020, 3 crashes (30%) happened in the dark")
     assert t[0].endswith("2 people died in them: 67% of everyone killed in a crash.")
-    assert t[1] == ("Crashes in the dark had 1000.0 deaths per 1,000 crashes; in daylight, 125.0. "
+    assert t[1] == ("Crashes in the dark had 666.7 deaths per 1,000 crashes; in daylight, 142.9. "
                     "On dark roads with no streetlights it was 1000.0.")
     assert t[2].endswith("1 of the 1 deaths in them (100%) happened in the dark, compared with 67% of all crash deaths.")
     with pytest.raises(AssertionError, match="deadlier"):
         tours.dark_story(fake_crashes([crash(fatal_count=1), crash(illumination=2, pedestrian=1)]), YEARS, SPAN, LINK)
+    with pytest.raises(AssertionError, match="a third"):  # 2 of 10 in the dark: not "a third of the crashes"
+        tours.dark_story(fake_crashes(rows[:6] + rows[7:]), YEARS, SPAN, LINK)
 
 
 def test_intersections():
@@ -88,6 +93,9 @@ def test_intersections():
     assert t[2].startswith("PennDOT's data records a driver running a red light in 3 intersection crashes, and running a stop sign in 0.")
     with pytest.raises(AssertionError, match="angle crashes"):
         tours.intersection_story(fake_crashes([crash(intersection=1), crash(collision_type=4)]), YEARS, SPAN, LINK)
+    few_angle = [crash(intersection=1, collision_type=4)] * 2 + [crash(intersection=1)] * 3 + [crash()] * 5
+    with pytest.raises(AssertionError, match="most of its crashes"):  # 40%: not "most"
+        tours.intersection_story(fake_crashes(few_angle), YEARS, SPAN, LINK)
 
 
 def test_2020_and_walking():
@@ -107,7 +115,8 @@ def test_2020_and_walking():
 
 
 def test_every_story_has_an_id_and_its_links_use_real_filters():
-    rows = ([crash(year=2019)] * 40 + [crash(year=2019, severity=1, fatal_count=1)] + [crash()] * 30
+    rows = ([crash(year=2019)] * 40 + [crash(year=2019, severity=1, fatal_count=1, illumination=3)]
+            + [crash()] * 8 + [crash(illumination=3)] * 22  # about a third in the dark, as the dark story says
             + [crash(deer_related=1, month=11)] * 2
             + [crash(snow_slush_road=1, icy_road=1, month=1, sv_run_off_rd=1)]
             + [crash(motorcycle=1, fatal_count=2, severity=1)]
