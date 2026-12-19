@@ -1,4 +1,5 @@
-// Keystone Crash Map: the map page. Reads the files the Python pipeline made (web/public/data and /tiles).
+// Keystone Crash Map: the map page. Reads the files the Python pipeline made (web/public/data and /tiles) for ONE
+// state, Pennsylvania or Massachusetts (usStates.ts says which, from the address).
 import {
   GeolocateControl, MapLibreMap, NavigationControl, Popup, addProtocol, setWorkerUrl,
   type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type IControl, type LngLat,
@@ -10,13 +11,13 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
 import { hexBoundary } from "./hexgrid";
-import { crashCard, type Codes, type CrashProps } from "./card";
+import { crashCard, wordsAsCodes, type Codes, type CrashProps } from "./card";
 import { hourName } from "./charts";
 import { downloadCsv, initInsights } from "./insights";
 import {
-  FLAG_GROUPS, MEASURES, SEVERITY_GROUPS, isFiltered, parseState, stateToSearch, whereSql, yearRange,
-  type Measure, type SeverityGroup, type State,
+  FLAG_GROUPS, isFiltered, parseState, stateToSearch, whereSql, yearRange, type Measure, type SeverityGroup, type State,
 } from "./state";
+import { STATES, US, measureSql } from "./usStates";
 import { colorBreaks, legendLabels, type Table } from "./stats";
 import { $, el, fmt, loadJson, loadOnce, query, yearsText } from "./ui";
 import "./style.css";
@@ -51,28 +52,57 @@ const HEX_OPACITY_MAX = 0.8;
 const HEX_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"],
   6, HEX_OPACITY_MAX, 12, 0.45, DOT_ZOOM, 0.35, HEX_FADE_OUT, 0];
 // Dot colors: Okabe-Ito, made to be told apart by color-blind people; size also shows severity (decision 17).
+// Massachusetts has no "serious injury" level (usStates.ts), so its dots and legend skip that color.
+const DOT_STYLE: Partial<Record<SeverityGroup, { color: string; size: number; radius: [number, number] }>> = {
+  killed: { color: "#D55E00", size: 14, radius: [6, 10] },
+  serious: { color: "#E69F00", size: 11, radius: [4.5, 8] },
+  injury: { color: "#F0E442", size: 8, radius: [3, 6] },
+};
+const OTHER_DOT = { color: "#56B4E9", size: 8, radius: [3, 6] as [number, number] };
 const DOT_LEGEND = [
-  { label: "Someone killed", color: "#D55E00", size: 14 },
-  { label: "Serious injury", color: "#E69F00", size: 11 },
-  { label: "Other injury", color: "#F0E442", size: 8 },
-  { label: "No one hurt / unknown", color: "#56B4E9", size: 8 },
+  ...(["killed", "serious", "injury"] as const).filter((g) => US.severityGroups[g])
+    .map((g) => ({ label: US.severityGroups[g]!.label, ...DOT_STYLE[g]! })),
+  { label: "No one hurt / unknown", ...OTHER_DOT },
 ];
-const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "Deaths", serious_injuries: "Serious injuries" };
+const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "Deaths", serious_injuries: "Serious injuries", injuries: "People injured" };
+const INJURY = US.measures[2]; // this state's injury measure
+const killedValues = US.severityGroups.killed?.values ?? [];
 
-type Meta = { years: number[]; preliminary_year: number; built: string };
+// open_years: Massachusetts has several years MassDOT is still updating; Pennsylvania only the newest one.
+type Meta = { years: number[]; preliminary_year: number; open_years?: number[]; built: string };
 type HexTotals = Map<string, Record<Measure, number>>;
+const data = (file: string) => `${US.dataDir}/${file}`;
 
 const [meta, codes, byYear, places] = await Promise.all([
-  loadJson<Meta>("data/meta.json"), loadJson<Codes>("data/codes.json"),
-  loadJson<Table>("data/by_year.json"), loadJson<Table>("data/places.json"),
-]);
+  loadJson<Meta>(data("meta.json")),
+  // PennDOT's files hold number codes (codes.json turns them into words); MassDOT's hold the words themselves
+  US.key === "pa" ? loadJson<Codes>(data("codes.json")) : loadJson<Record<string, string[]>>(data("labels.json")),
+  loadJson<Table>(data("by_year.json")), loadJson<Table>(data("places.json")),
+]).then(([m, c, y, p]) => [m, US.key === "pa" ? c as Codes : wordsAsCodes(c as Record<string, string[]>, p), y, p] as const);
+const unfinished = meta.open_years ?? [meta.preliminary_year]; // years still getting reports
 let state = parseState(location.search, meta.years);
+
+// ---------- which state: always visible, never mixed (Stage MA-4) ----------
+for (const node of document.querySelectorAll<HTMLElement>("[data-us]")) node.hidden = node.dataset.us !== US.key;
+const brand = $("brand").textContent ?? "";
+document.title = `${brand}: every reported crash in ${US.name}`;
+$("map").setAttribute("aria-label", `Map of ${US.name} crashes`);
+$("panel").querySelector("h2")!.textContent = `Explore ${US.name}`;
+for (const us of Object.values(STATES)) {
+  const b = el("button", { type: "button", title: `Show ${us.name} crashes` },
+    el("span", { className: "long", textContent: us.name }), el("span", { className: "short", textContent: us.key.toUpperCase() }));
+  b.setAttribute("aria-label", us.name);
+  b.setAttribute("aria-pressed", String(us.key === US.key));
+  // a fresh page for the other state: no filters, years or map position carried over (they mean different things)
+  b.onclick = () => { if (us.key !== US.key) location.assign(`${location.pathname}${us.key === "pa" ? "" : `?state=${us.key}`}`); };
+  $("state-switch").append(b);
+}
 
 // ---------- the map ----------
 const map = new MapLibreMap({
   container: "map",
   style: BASEMAPS.dark,
-  bounds: [[-80.52, 39.72], [-74.69, 42.27]], // Pennsylvania
+  bounds: US.bounds,
   fitBoundsOptions: { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 }, // beside the panel
   hash: true, // the address bar remembers where you are, so links and reloads keep the view
 });
@@ -81,21 +111,26 @@ map.addControl(new NavigationControl(), "top-right");
 map.addControl(new GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
 
 /** A light/dark button in the same column as MapLibre's buttons (decision 34). */
+const SUN_SVG = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4"/></svg>`;
+const MOON_SVG = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.2 12.6A6.5 6.5 0 0 1 7.4 3.8a6.5 6.5 0 1 0 8.8 8.8Z"/></svg>`;
+let themeButton: HTMLButtonElement | null = null;
 class ThemeToggle implements IControl {
   onAdd() {
-    const button = el("button", { type: "button", className: "theme-toggle", title: "Light or dark map" },
-      el("span", { className: "maplibregl-ctrl-icon", textContent: "◐" }));
+    const button = el("button", { type: "button", className: "theme-toggle", title: "Switch between light and dark map" });
     button.setAttribute("aria-label", "Switch between light and dark map");
+    button.innerHTML = SUN_SVG;
     button.onclick = () => setLight(!isLight());
+    themeButton = button;
     return el("div", { className: "maplibregl-ctrl maplibregl-ctrl-group" }, button);
   }
-  onRemove() {}
+  onRemove() { themeButton = null; }
 }
 map.addControl(new ThemeToggle(), "top-right");
 
 const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots") || id === "place";
 function setLight(light: boolean) {
   document.documentElement.classList.toggle("light", light);
+  if (themeButton) themeButton.innerHTML = light ? MOON_SVG : SUN_SVG;
   // Swap the background map but keep our hexagons and dots on top.
   map.setStyle(light ? BASEMAPS.light : BASEMAPS.dark, {
     transformStyle: (prev, next) => prev ? {
@@ -107,21 +142,21 @@ function setLight(light: boolean) {
 }
 
 // ---------- hexagons ----------
-/** Adds up each hexagon's crashes, deaths and serious injuries over the chosen years (and filters). */
+/** Adds up each hexagon's crashes, deaths and injuries (serious ones in PA) over the chosen years (and filters). */
 async function hexTotals(res: number, s: State): Promise<HexTotals> {
   const totals: HexTotals = new Map();
-  const add = (hex: string, crashes: number, deaths: number, serious: number) => {
-    const t = totals.get(hex) ?? { crashes: 0, deaths: 0, serious_injuries: 0 };
-    t.crashes += crashes; t.deaths += deaths; t.serious_injuries += serious;
+  const add = (hex: string, crashes: number, deaths: number, injured: number) => {
+    const t = totals.get(hex) ?? { crashes: 0, deaths: 0, serious_injuries: 0, injuries: 0 };
+    t.crashes += crashes; t.deaths += deaths; t[INJURY] += injured;
     totals.set(hex, t);
   };
   if (isFiltered(s)) {
-    const rows = await query(yearRange(s), `select r${res} as hex, count(*)::int as c, sum(fatal_count)::int as d,
-      sum(serious_injury_count)::int as s from crashes where r${res} is not null and ${whereSql(s)} group by 1`);
-    for (const r of rows) add(r.hex as string, r.c as number, r.d as number, r.s as number);
+    const rows = await query(yearRange(s), `select r${res} as hex, ${measureSql()}
+      from crashes where r${res} is not null and ${whereSql(s)} group by 1`);
+    for (const r of rows) add(r.hex as string, r.crashes as number, r.deaths as number, r[INJURY] as number);
   } else {
     // No filters: the small ready-made files from Stage 3 are much faster than asking DuckDB.
-    for (const t of await Promise.all(yearRange(s).map((y) => loadJson<Table>(`data/hex/r${res}/${y}.json`)))) {
+    for (const t of await Promise.all(yearRange(s).map((y) => loadJson<Table>(data(`hex/r${res}/${y}.json`))))) {
       for (const [hex, c, d, sv] of t.rows) add(hex as string, c as number, d as number, sv as number);
     }
   }
@@ -197,6 +232,13 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
 }
 
 // ---------- dots ----------
+const DOT_GROUPS = (["killed", "serious", "injury"] as const).filter((g) => US.severityGroups[g]);
+/** A map style value that depends on the dot's severity group: one value per group in DOT_GROUPS order
+ *  (killed, serious, injury; a shorter list stops early), then `other` for everything else. */
+function bySeverity<T extends string | number>(values: T[], other: T): ExpressionSpecification {
+  const pairs = values.flatMap((v, i) => [US.severityGroups[DOT_GROUPS[i]]!.values, v]);
+  return ["match", ["get", "severity"], ...pairs, other] as unknown as ExpressionSpecification;
+}
 const dotLayers = new Set<number>(); // years that have a dot layer on the map
 const dotLayerIds = () => [...dotLayers].map((y) => `dots${y}`);
 
@@ -209,22 +251,23 @@ function updateDotLayers(s: State) {
   }
   for (const year of yearRange(s)) {
     if (dotLayers.has(year)) continue;
-    map.addSource(`dots${year}`, { type: "vector", url: `pmtiles://${new URL(`tiles/${year}.pmtiles`, document.baseURI).href}` });
+    map.addSource(`dots${year}`, { type: "vector", url: `pmtiles://${new URL(`${US.tilesDir}/${year}.pmtiles`, document.baseURI).href}` });
     map.addLayer({
       id: `dots${year}`, type: "circle", source: `dots${year}`, "source-layer": "crashes", minzoom: DOT_ZOOM,
-      layout: { "circle-sort-key": ["match", ["get", "severity"], 1, 2, 2, 1, 0] }, // fatal on top, then serious
+      layout: { "circle-sort-key": bySeverity([2, 1], 0) }, // fatal on top, then serious
       paint: {
-        "circle-color": ["match", ["get", "severity"], 1, "#D55E00", 2, "#E69F00", [3, 4, 8], "#F0E442", "#56B4E9"],
+        "circle-color": bySeverity(DOT_GROUPS.map((g) => DOT_STYLE[g]!.color), OTHER_DOT.color),
         "circle-radius": ["interpolate", ["linear"], ["zoom"],
-          DOT_ZOOM, ["match", ["get", "severity"], 1, 6, 2, 4.5, 3],
-          17, ["match", ["get", "severity"], 1, 10, 2, 8, 6]],
-        "circle-opacity": ["match", ["get", "severity"], [1, 2], 1, 0.75],
-        "circle-stroke-color": "#000",
-        "circle-stroke-width": 0.75,
+          DOT_ZOOM, bySeverity(DOT_GROUPS.map((g) => DOT_STYLE[g]!.radius[0]), OTHER_DOT.radius[0]),
+          17, bySeverity(DOT_GROUPS.map((g) => DOT_STYLE[g]!.radius[1]), OTHER_DOT.radius[1])],
+        "circle-opacity": bySeverity([1, 1], 0.75),
+        "circle-stroke-color": isLight() ? "#fff" : "#000",
+        "circle-stroke-width": 0.85,
       },
     });
     dotLayers.add(year);
   }
+  for (const id of dotLayerIds()) map.setPaintProperty(id, "circle-stroke-color", isLight() ? "#fff" : "#000");
 }
 
 /** With filters on, ask DuckDB which crashes on screen match, and hide the other dots. */
@@ -250,15 +293,23 @@ async function updateDotFilter(s: State, isCurrent: () => boolean) {
 // ---------- crash card (decisions 19-22) ----------
 const popup = new Popup({ maxWidth: "300px" });
 
+function dotColorFor(severity: unknown): string {
+  for (const g of DOT_GROUPS) {
+    if (US.severityGroups[g]?.values.includes(severity as never)) return DOT_STYLE[g]!.color;
+  }
+  return OTHER_DOT.color;
+}
+
 function showCards(features: MapGeoJSONFeature[], at: LngLat) {
   // The same crash can be found twice where tiles meet; fatal crashes go first.
   const byCrn = new Map(features.map((f) => [String(f.properties.crn), f]));
-  const crashes = [...byCrn.values()].sort((a, b) => Number(b.properties.severity === 1) - Number(a.properties.severity === 1));
+  const fatal = (f: MapGeoJSONFeature) => Number(killedValues.includes(f.properties.severity));
+  const crashes = [...byCrn.values()].sort((a, b) => fatal(b) - fatal(a));
   let index = 0;
   const render = () => {
     const f = crashes[index];
     const year = Number(f.layer.id.replace("dots", ""));
-    const card = crashCard(codes, f.properties as CrashProps, year, meta.preliminary_year);
+    const card = crashCard(codes, f.properties as CrashProps, year, unfinished, US.agency);
     const box = el("div", { className: "card" });
     if (crashes.length > 1) {
       const move = (step: number) => () => { index = (index + step + crashes.length) % crashes.length; render(); };
@@ -266,10 +317,17 @@ function showCards(features: MapGeoJSONFeature[], at: LngLat) {
       const next = el("button", { type: "button", textContent: "→", onclick: move(1) });
       prev.setAttribute("aria-label", "Previous crash");
       next.setAttribute("aria-label", "Next crash");
-      box.append(el("nav", {}, prev, `${crashes.length} crashes here · ${index + 1} of ${crashes.length}`, next));
+      box.append(el("nav", {}, prev, `${index + 1} of ${crashes.length} crashes here`, next));
     }
-    box.append(el("h3", { textContent: card.title }), ...card.lines.map((t) => el("p", { textContent: t })),
-      el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t }))));
+    const badge = el("div", { className: "card-badge" },
+      swatch("card-badge-dot", `background:${dotColorFor(f.properties.severity)}`),
+      `${year}`);
+    box.append(
+      badge,
+      el("h3", { textContent: card.title }),
+      ...card.lines.map((t, i) => el("p", { className: i === 0 ? "card-when" : "", textContent: t })),
+      el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t }))),
+    );
     popup.setDOMContent(box);
   };
   render();
@@ -290,10 +348,36 @@ map.getCanvas().addEventListener("keydown", (e) => {
   const hits = map.queryRenderedFeatures([[x - 20, y - 20], [x + 20, y + 20]], { layers: dotLayerIds() });
   if (hits.length) showCards(hits, map.getCenter());
 });
+const hexTip = $("hex-tip");
+const hideHexTip = () => { hexTip.hidden = true; };
 map.on("mousemove", (e) => {
-  const hit = map.getZoom() >= DOT_ZOOM && map.queryRenderedFeatures(e.point, { layers: dotLayerIds() }).length > 0;
-  map.getCanvas().style.cursor = hit ? "pointer" : "";
+  if (map.getZoom() >= DOT_ZOOM) {
+    hideHexTip();
+    const hit = map.queryRenderedFeatures(e.point, { layers: dotLayerIds() }).length > 0;
+    map.getCanvas().style.cursor = hit ? "pointer" : "";
+    return;
+  }
+  map.getCanvas().style.cursor = "";
+  const res = hexRes();
+  const layerId = res ? `hex${res}` : "";
+  const hit = layerId && map.getLayer(layerId) ? map.queryRenderedFeatures(e.point, { layers: [layerId] })[0] : null;
+  const props = hit?.properties as Record<string, number> | undefined;
+  if (!props || !props[state.show]) return hideHexTip();
+  const mainVal = props[state.show] ?? 0;
+  const sub = state.show === "crashes"
+    ? `${fmt(props.deaths ?? 0)} deaths · ${fmt(props[INJURY] ?? 0)} ${INJURY === "serious_injuries" ? "serious" : "injured"}`
+    : `${fmt(props.crashes ?? 0)} total crashes`;
+  hexTip.replaceChildren(
+    el("div", { className: "hex-tip-main", textContent: `${fmt(mainVal)} ${MEASURE_WORDS[state.show].toLowerCase()}` }),
+    el("div", { className: "hex-tip-sub", textContent: sub }),
+  );
+  hexTip.style.left = `${Math.min(e.originalEvent.clientX + 14, innerWidth - 180)}px`;
+  hexTip.style.top = `${Math.max(e.originalEvent.clientY - 54, 12)}px`;
+  hexTip.hidden = false;
 });
+map.getCanvas().addEventListener("mouseleave", hideHexTip);
+map.on("zoomstart", hideHexTip);
+map.on("dragstart", hideHexTip);
 
 // ---------- the panel ----------
 function setState(change: Partial<State>) {
@@ -305,7 +389,7 @@ function setState(change: Partial<State>) {
 for (const id of ["from", "to"]) {
   const select = $<HTMLSelectElement>(id);
   for (const y of meta.years) {
-    select.append(el("option", { value: String(y), textContent: y === meta.preliminary_year ? `${y}*` : String(y) }));
+    select.append(el("option", { value: String(y), textContent: unfinished.includes(y) ? `${y}*` : String(y) }));
   }
   select.onchange = () => {
     const from = Number($<HTMLSelectElement>("from").value), to = Number($<HTMLSelectElement>("to").value);
@@ -313,7 +397,7 @@ for (const id of ["from", "to"]) {
   };
 }
 
-for (const m of MEASURES) {
+for (const m of US.measures) {
   const b = el("button", { type: "button", textContent: MEASURE_WORDS[m], onclick: () => setState({ show: m }) });
   b.dataset.measure = m;
   $("show").append(b);
@@ -328,12 +412,14 @@ function chip(text: string, title: string, isOn: () => boolean, toggle: () => vo
 const toggled = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 const groups = $("filter-groups");
 groups.append(el("h3", { textContent: "How bad" }), el("div", { className: "chips" },
-  ...(Object.keys(SEVERITY_GROUPS) as SeverityGroup[]).map((g) => chip(SEVERITY_GROUPS[g].label, "",
-    () => state.severity.includes(g), () => setState({ severity: toggled(state.severity, g) })))));
-for (const [group, flags] of Object.entries(FLAG_GROUPS)) {
+  ...Object.entries(US.severityGroups).map(([g, rule]) => chip(rule.label, "",
+    () => state.severity.includes(g as SeverityGroup), () => setState({ severity: toggled(state.severity, g as SeverityGroup) })))));
+for (const [group, all] of Object.entries(FLAG_GROUPS)) {
+  const flags = Object.entries(all).filter(([flag]) => US.flags.includes(flag)); // filters this state's data has
+  if (!flags.length) continue;
   groups.append(el("h3", { textContent: group }), el("div", { className: "chips" },
-    // the tooltip is PennDOT's own definition from the data dictionary
-    ...Object.entries(flags).map(([flag, text]) => chip(text, codes.flags?.[flag] ?? "",
+    // the tooltip is PennDOT's own definition from the data dictionary (none yet for Massachusetts)
+    ...flags.map(([flag, text]) => chip(text, codes.flags?.[flag] ?? "",
       () => state.flags.includes(flag), () => setState({ flags: toggled(state.flags, flag) })))));
 }
 const hourSelect = $<HTMLSelectElement>("hour");
@@ -355,26 +441,34 @@ function updatePanel(s: State) {
 }
 
 async function updateTotals(s: State, isCurrent: () => boolean) {
-  let crashes = 0, deaths = 0, serious = 0;
+  let crashes = 0, deaths = 0, injured = 0;
   if (isFiltered(s)) {
-    const [r] = await query(yearRange(s), `select count(*)::int as c, coalesce(sum(fatal_count), 0)::int as d,
-      coalesce(sum(serious_injury_count), 0)::int as s from crashes where ${whereSql(s)}`);
-    [crashes, deaths, serious] = [r.c as number, r.d as number, r.s as number];
+    const [r] = await query(yearRange(s), `select ${measureSql()} from crashes where ${whereSql(s)}`);
+    [crashes, deaths, injured] = [r.crashes as number, r.deaths as number, r[INJURY] as number];
   } else {
     const col = (name: string) => byYear.columns.indexOf(name);
     for (const row of byYear.rows) {
       if ((row[0] as number) < s.from || (row[0] as number) > s.to) continue;
       crashes += row[col("crashes")] as number;
       deaths += row[col("deaths")] as number;
-      serious += row[col("serious_injuries")] as number;
+      injured += row[col(INJURY)] as number;
     }
   }
   if (!isCurrent()) return;
-  const prelim = s.to >= meta.preliminary_year ? ` *${meta.preliminary_year} is preliminary.` : "";
+  const open = unfinished.filter((y) => y >= s.from && y <= s.to);
+  const prelim = !open.length ? "" : US.key === "pa" ? ` *${open[0]} is preliminary.`
+    : ` *${yearsText({ from: open[0], to: open[open.length - 1] })} still being updated by ${US.agency}.`;
+  const kpi = (value: number, label: string, dotColor?: string) => el("div", { className: "kpi-card" },
+    el("div", { className: "kpi-value", textContent: fmt(value) }),
+    el("div", { className: "kpi-label" }, ...(dotColor ? [swatch("kpi-dot", `background:${dotColor}`)] : []), label));
+  const injuryShort = INJURY === "serious_injuries" ? "Serious inj." : "Injured";
   $("totals").replaceChildren(
-    el("strong", { textContent: fmt(crashes) }), ` ${isFiltered(s) ? "matching crashes" : "crashes"} · `,
-    el("strong", { textContent: fmt(deaths) }), " deaths · ",
-    el("strong", { textContent: fmt(serious) }), ` serious injuries in ${yearsText(s)}.${prelim}`,
+    el("div", { className: "kpi-grid" },
+      kpi(crashes, isFiltered(s) ? "Matching" : "Crashes", OTHER_DOT.color),
+      kpi(deaths, "Deaths", DOT_STYLE.killed!.color),
+      kpi(injured, injuryShort, (DOT_STYLE.serious ?? DOT_STYLE.injury)!.color),
+    ),
+    el("div", { className: "kpi-note", textContent: `${US.name}, ${yearsText(s)}.${prelim}` }),
   );
 }
 
@@ -386,25 +480,38 @@ function swatch(className: string, style: string) {
 
 function updateLegend() {
   const zoom = map.getZoom();
+  $("show-label").textContent = zoom >= DOT_ZOOM ? "Map metric (zoom out for hexes)" : "Hexagons count";
   if (zoom >= DOT_ZOOM) {
-    $("legend").replaceChildren(el("div", { className: "legend-title", textContent: "Each dot is one crash. Click one (or press Enter on the map) to read about it." }),
+    $("legend").replaceChildren(el("div", { className: "legend-title", textContent: "Each dot is one crash. Click one (or press Enter) to read about it." }),
       ...DOT_LEGEND.map((d) => el("div", { className: "legend-row" },
         swatch("swatch dot", `background:${d.color};width:${d.size}px;height:${d.size}px`), d.label)));
     return;
   }
   const res = hexRes() || 5;
   const breaks = hexBreaks[res] ?? [];
+  const colors = hexColorsFor(breaks);
   const labels = legendLabels(breaks);
+  const bar = el("div", { className: "legend-bar" },
+    ...colors.map((color, i) => Object.assign(el("span", { className: "legend-seg", title: labels[i] }),
+      { style: `background:${color};opacity:${HEX_OPACITY_MAX}` })));
+  bar.style.gridTemplateColumns = `repeat(${colors.length}, 1fr)`;
+  const ticks = el("div", { className: "legend-ticks" },
+    el("span", { textContent: labels[0] ?? "1" }),
+    ...(labels.length > 2 ? [el("span", { textContent: labels[Math.floor(labels.length / 2)] })] : []),
+    ...(labels.length > 1 ? [el("span", { textContent: labels[labels.length - 1] })] : []),
+  );
   $("legend").replaceChildren(
     el("div", { className: "legend-title", textContent: `${MEASURE_WORDS[state.show]} per hexagon (${HEX_SIZES[res]}), ${yearsText(state)}` }),
-    ...hexColorsFor(breaks).map((color, i) => el("div", { className: "legend-row" }, swatch("swatch", `background:${color};opacity:${HEX_OPACITY_MAX}`), labels[i])),
-    el("div", { className: "legend-title", textContent: "Zoom in to see each crash." }),
+    bar,
+    ticks,
+    el("div", { className: "legend-hint", textContent: "Hover a hexagon for counts, or zoom in to see each crash." }),
   );
 }
 
 // ---------- the right-hand panel: charts, report cards, compare, tours (Stage 6) ----------
 const insights = initInsights({
   map, codes, years: meta.years, places, getState: () => state, setState: (c) => void setState(c), measureWords: MEASURE_WORDS,
+  unfinished,
 });
 
 // ---------- search (decision 23): picking a place opens its report card ----------
@@ -414,7 +521,14 @@ for (const [key, info] of insights.placeInfo) {
   $("places").append(el("option", { value: info.name }));
 }
 $<HTMLInputElement>("search").addEventListener("change", (e) => {
-  const key = placeKeys.get((e.target as HTMLInputElement).value);
+  const text = (e.target as HTMLInputElement).value;
+  // Easter egg: Tom the Turkey of Chilmark (index.html), Massachusetts only
+  if (US.key === "ma" && /^\s*(tom|turkey|tom the turkey)\s*$/i.test(text)) {
+    map.flyTo({ center: [-70.75, 41.36], zoom: 12, duration: 2500 });
+    $<HTMLDialogElement>("tom").showModal();
+    return;
+  }
+  const key = placeKeys.get(text);
   if (key) insights.openByKey(key);
 });
 
@@ -424,20 +538,24 @@ $("open-about").onclick = async () => {
   const pct = (part: number, whole: number) => `${((100 * part) / whole).toFixed(1)}%`;
   const all = byYear.rows.reduce((a, r) => a + (r[col("crashes")] as number), 0);
   const off = byYear.rows.reduce((a, r) => a + (r[col("not_on_map")] as number), 0);
-  const worst = byYear.rows.reduce((a, r) => ((r[col("not_on_map")] as number) / (r[col("crashes")] as number) >
+  const worst = byYear.rows.filter((r) => (r[col("crashes")] as number) >= 1000) // skip MA's 58 stray crashes of 2000-2001
+    .reduce((a, r) => ((r[col("not_on_map")] as number) / (r[col("crashes")] as number) >
     (a[col("not_on_map")] as number) / (a[col("crashes")] as number) ? r : a));
   const first = meta.years[0], last = meta.years[meta.years.length - 1];
-  $("about-years").textContent = `${first} to ${last} (${fmt(all)} crashes)`;
+  for (const span of document.querySelectorAll(".about-years")) span.textContent = `${first} to ${last} (${fmt(all)} crashes)`;
   $("about-missing").textContent = `${fmt(off)} crashes (${pct(off, all)}) have no usable location, so they are in the ` +
     `totals and charts but not on the map. ${worst[0]} has the most: ${pct(worst[col("not_on_map")] as number, worst[col("crashes")] as number)}.`;
-  $("about-prelim").textContent = `${meta.preliminary_year} is preliminary: PennDOT is still adding crash reports to it, ` +
-    `so its numbers may still go up. It's marked with a * in the year lists.`;
+  $("about-prelim").textContent = US.key === "pa"
+    ? `${meta.preliminary_year} is preliminary: PennDOT is still adding crash reports to it, so its numbers may still go up. ` +
+      `It's marked with a * in the year lists.`
+    : `${yearsText({ from: unfinished[0], to: unfinished[unfinished.length - 1] })} are "open" years: MassDOT is still ` +
+      `updating them and says they are not final. They're marked with a * in the year lists.`;
   $("about-built").textContent = `Data built on ${new Date(`${meta.built}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" })}, ` +
     `with crashes through ${last}.`;
   $<HTMLDialogElement>("about").showModal();
   // the crash clock's left-out crashes come from a bigger file, so it's only loaded when the window opens
   // (once: the charts panel shares it)
-  const clock = await loadOnce<Table>("data/by_hour_day.json").catch(() => null);
+  const clock = await loadOnce<Table>(data("by_hour_day.json")).catch(() => null);
   if (!clock) {
     $("about-hour").textContent = "Couldn't load the numbers for crashes with no recorded hour. Close this window and open it again to retry.";
     return;
@@ -478,7 +596,7 @@ $<HTMLButtonElement>("download-view").onclick = (e) => {
   const b = map.getBounds();
   const where = `location_status = 'ok' and lat between ${b.getSouth().toFixed(5)} and ${b.getNorth().toFixed(5)}
     and lon between ${b.getWest().toFixed(5)} and ${b.getEast().toFixed(5)}`;
-  void downloadCsv({ codes }, state, where, `pa-crashes-${state.from}-${state.to}.csv`, e.currentTarget as HTMLButtonElement);
+  void downloadCsv({ codes }, state, where, `${US.key}-crashes-${state.from}-${state.to}.csv`, e.currentTarget as HTMLButtonElement);
 };
 
 // ---------- putting it together ----------
@@ -515,6 +633,7 @@ map.on("zoomend", updateLegend);
 // Crossing into another hexagon size while zooming: build that size now, not when the zoom ends.
 let lastRes = -1;
 map.on("zoom", () => {
+  if (map.getZoom() < DOT_ZOOM && popup.isOpen()) popup.remove();
   if (!renderId || hexRes() === lastRes) return;
   lastRes = hexRes();
   void updateHexes(state, () => true);

@@ -1,0 +1,108 @@
+field,massdot_column,massdot_value
+collision_type,MANR_COLL_DESCR,Angle
+collision_type,MANR_COLL_DESCR,Front to Front
+collision_type,MANR_COLL_DESCR,Front to Rear
+collision_type,MANR_COLL_DESCR,Head-on
+collision_type,MANR_COLL_DESCR,Not reported
+collision_type,MANR_COLL_DESCR,Other
+collision_type,MANR_COLL_DESCR,Rear to Side
+collision_type,MANR_COLL_DESCR,Rear-end
+collision_type,MANR_COLL_DESCR,Rear-to-rear
+collision_type,MANR_COLL_DESCR,Reported but invalid
+collision_type,MANR_COLL_DESCR,"Sideswipe, opposite direction"
+collision_type,MANR_COLL_DESCR,"Sideswipe, same direction"
+collision_type,MANR_COLL_DESCR,Single vehicle crash
+collision_type,MANR_COLL_DESCR,Unknown
+county,CNTY_NAME,BARNSTABLE
+county,CNTY_NAME,BERKSHIRE
+county,CNTY_NAME,BRISTOL
+county,CNTY_NAME,DUKES
+county,CNTY_NAME,ESSEX
+county,CNTY_NAME,FRANKLIN
+county,CNTY_NAME,HAMPDEN
+county,CNTY_NAME,HAMPSHIRE
+county,CNTY_NAME,MIDDLESEX
+county,CNTY_NAME,NANTUCKET
+county,CNTY_NAME,NORFOLK
+county,CNTY_NAME,PLYMOUTH
+county,CNTY_NAME,SUFFOLK
+county,CNTY_NAME,WORCESTER
+hit_run,HIT_RUN_DESCR,No hit and run
+hit_run,HIT_RUN_DESCR,Reported but invalid
+hit_run,HIT_RUN_DESCR,"Yes, hit and run"
+illumination,AMBNT_LIGHT_DESCR,Dark - lighted roadway
+illumination,AMBNT_LIGHT_DESCR,Dark - roadway not lighted
+illumination,AMBNT_LIGHT_DESCR,Dark - unknown roadway lighting
+illumination,AMBNT_LIGHT_DESCR,Dawn
+illumination,AMBNT_LIGHT_DESCR,Daylight
+illumination,AMBNT_LIGHT_DESCR,Dusk
+illumination,AMBNT_LIGHT_DESCR,Not reported
+illumination,AMBNT_LIGHT_DESCR,Other
+illumination,AMBNT_LIGHT_DESCR,Reported but invalid
+illumination,AMBNT_LIGHT_DESCR,Unknown
+intersect_type,RDWY_JNCT_TYPE_DESCR,Driveway
+intersect_type,RDWY_JNCT_TYPE_DESCR,Five-point or more
+intersect_type,RDWY_JNCT_TYPE_DESCR,Four-way intersection
+intersect_type,RDWY_JNCT_TYPE_DESCR,Not at junction
+intersect_type,RDWY_JNCT_TYPE_DESCR,Not reported
+intersect_type,RDWY_JNCT_TYPE_DESCR,Off-ramp
+intersect_type,RDWY_JNCT_TYPE_DESCR,On-ramp
+intersect_type,RDWY_JNCT_TYPE_DESCR,Railway grade crossing
+intersect_type,RDWY_JNCT_TYPE_DESCR,Reported but invalid
+intersect_type,RDWY_JNCT_TYPE_DESCR,T-intersection
+intersect_type,RDWY_JNCT_TYPE_DESCR,Traffic circle
+intersect_type,RDWY_JNCT_TYPE_DESCR,Unknown
+intersect_type,RDWY_JNCT_TYPE_DESCR,Y-intersection
+max_injury,MAX_INJR_SVRTY_CL,Deceased not caused by crash
+max_injury,MAX_INJR_SVRTY_CL,Fatal injury (K)
+max_injury,MAX_INJR_SVRTY_CL,No Apparent Injury (O)
+max_injury,MAX_INJR_SVRTY_CL,No injury
+max_injury,MAX_INJR_SVRTY_CL,Non-fatal injury - Incapacitating
+max_injury,MAX_INJR_SVRTY_CL,Non-fatal injury - Non-incapacitating
+max_injury,MAX_INJR_SVRTY_CL,Non-fatal injury - Possible
+max_injury,MAX_INJR_SVRTY_CL,Not Applicable
+max_injury,MAX_INJR_SVRTY_CL,Not reported
+max_injury,MAX_INJR_SVRTY_CL,Possible Injury (C)
+max_injury,MAX_INJR_SVRTY_CL,Reported but invalid
+max_injury,MAX_INJR_SVRTY_CL,Suspected Minor Injury (B)
+max_injury,MAX_INJR_SVRTY_CL,Suspected Serious Injury (A)
+max_injury,MAX_INJR_SVRTY_CL,Unknown
+road_condition,ROAD_SURF_COND_DESCR,Dry
+road_condition,ROAD_SURF_COND_DESCR,Ice
+road_condition,ROAD_SURF_COND_DESCR,Not reported
+road_condition,ROAD_SURF_COND_DESCR,Other
+road_condition,ROAD_SURF_COND_DESCR,Reported but invalid
+road_condition,ROAD_SURF_COND_DESCR,"Sand, mud, dirt, oil, gravel"
+road_condition,ROAD_SURF_COND_DESCR,Slush
+road_condition,ROAD_SURF_COND_DESCR,Snow
+road_condition,ROAD_SURF_COND_DESCR,Unknown
+road_condition,ROAD_SURF_COND_DESCR,"Water (standing, moving)"
+road_condition,ROAD_SURF_COND_DESCR,Wet
+school_bus,SCHL_BUS_RELD_DESCR,"No, school bus not involved"
+school_bus,SCHL_BUS_RELD_DESCR,Not reported
+school_bus,SCHL_BUS_RELD_DESCR,Reported but invalid
+school_bus,SCHL_BUS_RELD_DESCR,Unknown
+school_bus,SCHL_BUS_RELD_DESCR,"Yes, school bus involved"
+severity,CRASH_SEVERITY_DESCR,Fatal injury
+severity,CRASH_SEVERITY_DESCR,Non-fatal injury
+severity,CRASH_SEVERITY_DESCR,Not Reported
+severity,CRASH_SEVERITY_DESCR,Property damage only (none injured)
+severity,CRASH_SEVERITY_DESCR,Reported but invalid
+severity,CRASH_SEVERITY_DESCR,Unknown
+weather,WEATH_COND_DESCR,"Blowing sand, snow"
+weather,WEATH_COND_DESCR,Clear
+weather,WEATH_COND_DESCR,Cloudy
+weather,WEATH_COND_DESCR,"Fog, smog, smoke"
+weather,WEATH_COND_DESCR,Not Reported
+weather,WEATH_COND_DESCR,Other
+weather,WEATH_COND_DESCR,Rain
+weather,WEATH_COND_DESCR,Reported but invalid
+weather,WEATH_COND_DESCR,Severe crosswinds
+weather,WEATH_COND_DESCR,"Sleet, hail (freezing rain or drizzle)"
+weather,WEATH_COND_DESCR,Snow
+weather,WEATH_COND_DESCR,Unknown
+work_zone,WORK_ZONE_RELD_DESCR,No
+work_zone,WORK_ZONE_RELD_DESCR,Not reported
+work_zone,WORK_ZONE_RELD_DESCR,Reported but invalid
+work_zone,WORK_ZONE_RELD_DESCR,Unknown
+work_zone,WORK_ZONE_RELD_DESCR,Yes

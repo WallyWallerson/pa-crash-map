@@ -1,7 +1,8 @@
 // Vitest tests for the trickiest website logic: the address bar and the crash card words.
 import { describe, expect, test, vi } from "vitest";
-import { crashCard, hourText, whenText, type Codes } from "./card";
-import { defaultState, parseState, stateToSearch, whereSql } from "./state";
+import { crashCard, hourText, whenText, wordsAsCodes, type Codes } from "./card";
+import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
+import { STATES, sqlValue, stateFromSearch } from "./usStates";
 import { colorBreaks, legendLabels, sumTable, toCsv } from "./stats";
 import { loadOnce } from "./ui";
 import { hexBoundary } from "./hexgrid";
@@ -90,7 +91,13 @@ describe("chart math", () => {
 
   test("adds up only the chosen years, per key", () => {
     const sums = sumTable(table, 2020, 2021, ["county"]);
-    expect([...sums]).toEqual([["1", { crashes: 15, deaths: 1, serious_injuries: 3 }], ["2", { crashes: 7, deaths: 2, serious_injuries: 0 }]]);
+    expect([...sums]).toEqual([["1", { crashes: 15, deaths: 1, serious_injuries: 3, injuries: 0 }],
+      ["2", { crashes: 7, deaths: 2, serious_injuries: 0, injuries: 0 }]]);
+  });
+
+  test("a Massachusetts file adds up its own injury column", () => {
+    const ma = { columns: ["year", "county", "crashes", "deaths", "injuries"], rows: [[2024, "SUFFOLK", 4, 1, 3], [2025, "SUFFOLK", 2, 0, 5]] };
+    expect(sumTable(ma, 2024, 2025, ["county"]).get("SUFFOLK")).toEqual({ crashes: 6, deaths: 1, serious_injuries: 0, injuries: 8 });
   });
 
   test("legend ranges have no gaps or overlaps", () => {
@@ -141,5 +148,40 @@ describe("hexagons", () => {
     expect(ring[1][0]).toBeCloseTo((ring[0][0] + ring[2][0]) / 2, 9); // top corner is right in the middle
     expect(ring[2][0]).toBeCloseTo(ring[3][0], 9); // left side is vertical
     expect(ring[5][0]).toBeCloseTo(ring[0][0], 9); // right side is vertical
+  });
+});
+
+describe("Massachusetts (Stage MA-4)", () => {
+  const MA_YEARS = [2022, 2023, 2024, 2025, 2026];
+
+  test("the address picks the state; anything else is Pennsylvania", () => {
+    expect(stateFromSearch("?state=ma&from=2024").key).toBe("ma");
+    expect(stateFromSearch("?state=ny").key).toBe("pa");
+    expect(stateFromSearch("").key).toBe("pa");
+  });
+
+  test("filters Massachusetts doesn't have are dropped from a link", () => {
+    const s = parseState("?state=ma&show=serious_injuries&sev=killed,serious&flags=pedestrian,alcohol_related", MA_YEARS, STATES.ma);
+    expect(s).toMatchObject({ show: "crashes", severity: ["killed"], flags: ["pedestrian"] });
+    expect(parseState("?show=injuries", MA_YEARS, STATES.ma).show).toBe("injuries");
+    expect(parseState("?show=injuries", YEARS).show).toBe("crashes"); // Pennsylvania has no "injuries" measure
+  });
+
+  test("links keep the state, and MassDOT's words go into SQL safely quoted", () => {
+    const s = { ...defaultState(MA_YEARS), severity: ["killed", "unknown"] as SeverityGroup[], flags: ["hit_run"] };
+    expect(stateToSearch(s, MA_YEARS, STATES.ma)).toBe("?state=ma&sev=killed,unknown&flags=hit_run");
+    expect(whereSql(s, STATES.ma)).toBe("severity in ('Fatal injury', 'Not Reported', 'Unknown', 'Reported but invalid') and hit_run = 1");
+    expect(sqlValue("O'BRIEN")).toBe("'O''BRIEN'");
+    expect(sqlValue(2301)).toBe("2301");
+  });
+
+  test("a Massachusetts crash card uses MassDOT's words and injured count", () => {
+    const places = { rows: [["county", "DUKES", "Dukes"], ["town", "OAK BLUFFS", "Oak Bluffs"]] };
+    const codes = wordsAsCodes({ severity: ["Non-fatal injury"], road_condition: ["Wet", "Not reported"] }, places);
+    const card = crashCard(codes, { crn: "123", severity: "Non-fatal injury", day_of_week: 1, month: 7, hour: 17,
+      county: "DUKES", municipality: "OAK BLUFFS", nonfatal_injury_count: 2, road_condition: "Not reported" }, 2025, [2024, 2025, 2026], "MassDOT");
+    expect(card.title).toBe("Someone was hurt (Non-fatal injury)");
+    expect(card.lines).toEqual(["A Sunday in July 2025, around 5 PM", "Oak Bluffs, Dukes County", "2 people injured"]);
+    expect(card.footer).toEqual(["MassDOT crash number 123", "2025 data is preliminary: MassDOT is still receiving reports."]);
   });
 });

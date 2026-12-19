@@ -8,6 +8,7 @@ data/processed/
 *.csv
 # ...except our small lookup tables, which belong in git
 !pipeline/*.csv
+!docs/ma/*.csv
 
 # Map tiles and summary files made by the pipeline
 web/public/tiles/

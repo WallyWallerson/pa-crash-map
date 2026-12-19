@@ -1,0 +1,125 @@
+column,massdot_alias,type
+CRASH_NUMB,Crash Number,Integer
+CITY_TOWN_NAME,City Town Name,String
+CRASH_DATE_TEXT,Crash Date,String
+CRASH_TIME_2,Crash Time,String
+CRASH_DATETIME,Crash Date/Time,Date
+CRASH_HOUR,Crash Hour,String
+CRASH_STATUS,Crash Status,String
+CRASH_SEVERITY_DESCR,Crash Severity,String
+MAX_INJR_SVRTY_CL,Max Injury Severity Reported,String
+NUMB_VEHC,Number of Vehicles,Integer
+NUMB_NONFATAL_INJR,Total NonFatal Injuries,Integer
+NUMB_FATAL_INJR,Total Fatal Injuries,Integer
+POLC_AGNCY_TYPE_DESCR,Police Agency Type,String
+MANR_COLL_DESCR,Manner of Collision,String
+VEHC_MNVR_ACTN_CL,Vehicle Actions Prior to Crash (All Vehicles),String
+VEHC_TRVL_DIRC_CL,Vehicle Travel Direction (All Vehicles),String
+VEHC_SEQ_EVENTS_CL,Vehicle Sequence of Events (All Vehicles),String
+AMBNT_LIGHT_DESCR,Light Condition,String
+WEATH_COND_DESCR,Weather Condition,String
+ROAD_SURF_COND_DESCR,Road Surface Condition,String
+FIRST_HRMF_EVENT_DESCR,First Harmful Event,String
+MOST_HRMFL_EVT_CL,Most Harmful Event (All Vehicles),String
+DRVR_CNTRB_CIRC_CL,Driver Contributing Circumstances (All Drivers),String
+VEHC_CONFIG_CL,Vehicle Configuration (All Vehicles),String
+STREET_NUMB,Street Number,String
+RDWY,Roadway,String
+DIST_DIRC_FROM_INT,Distance and Direction from Intersection,String
+NEAR_INT_RDWY,Near Intersection Roadway,String
+MM_RTE,Milemarker Route,String
+DIST_DIRC_MILEMARKER,Distance and Direction from Milemarker,String
+MILEMARKER,Milemarker,Single
+EXIT_RTE,Exit Route,String
+DIST_DIRC_EXIT,Distance and Direction from Exit,String
+EXIT_NUMB,Exit Number,String
+DIST_DIRC_LANDMARK,Distance and Direction from Landmark,String
+LANDMARK,Landmark,String
+RDWY_JNCT_TYPE_DESCR,Roadway Junction Type,String
+TRAF_CNTRL_DEVC_TYPE_DESCR,Traffic Control Device Type,String
+TRAFY_DESCR_DESCR,Trafficway Description,String
+JURISDICTN,Jurisdiction-linked RD,String
+FIRST_HRMF_EVENT_LOC_DESCR,First Harmful Event Location,String
+NON_MTRST_TYPE_CL,Vulnerable User Type (All Persons),String
+NON_MTRST_ACTN_CL,Vulnerable User Action (All Persons),String
+NON_MTRST_LOC_CL,Vulnerable User Location (All Persons),String
+IS_GEOCODED,Is Geocoded,String
+GEOCODING_METHOD_NAME,Geocoding Method,String
+X,X (NAD 1983 StatePlane Massachusetts Mainland Meters),Double
+Y,Y (NAD 1983 StatePlane Massachusetts Mainland Meters),Double
+LAT,Latitude,Double
+LON,Longitude,Double
+RMV_DOC_IDS,Document IDs,String
+CRASH_RPT_IDS,Crash Report IDs,String
+YEAR,Year,String
+AGE_DRVR_YNGST,Age of Driver - Youngest Known,String
+AGE_DRVR_OLDEST,Age of Driver - Oldest Known,String
+AGE_NONMTRST_YNGST,Age of Vulnerable User - Youngest Known,String
+AGE_NONMTRST_OLDEST,Age of Vulnerable User - Oldest Known,String
+DRVR_DISTRACTED_CL,Driver Distracted By (All Drivers),String
+DISTRICT_NUM,District,String
+RPA_ABBR,RPA,String
+VEHC_EMER_USE_CL,Vehicle Emergency Use (All Vehicles),String
+VEHC_TOWED_FROM_SCENE_CL,Vehicle Towed From Scene (All Vehicles),String
+CNTY_NAME,County Name,String
+FMCSA_RPTBL_CL,FMCSA Reportable (All Vehicles),String
+FMCSA_RPTBL,FMCSA Reportable (Crash),String
+HIT_RUN_DESCR,Hit and Run,String
+LCLTY_NAME,Locality,String
+ROAD_CNTRB_DESCR,Road Contributing Circumstance,String
+SCHL_BUS_RELD_DESCR,School Bus Related,String
+SPEED_LIMIT,Speed Limit,Integer
+TRAF_CNTRL_DEVC_FUNC_DESCR,Traffic Control Device Functioning,String
+WORK_ZONE_RELD_DESCR,Work Zone Related,String
+AADT,AADT-linked RD,String
+AADT_YEAR,AADT Year-linked RD,String
+PK_PCT_SUT,Peak % Single Unit Trucks-linked RD,String
+AV_PCT_SUT,Average Daily % Single Unit Trucks-linked RD,String
+PK_PCT_CT,Peak % Combo Trucks-linked RD,String
+AV_PCT_CT,Average Daily % Combo Trucks-linked RD,String
+CURB,Curb-linked RD,String
+TRUCK_RTE,Truck Route-linked RD,String
+LT_SIDEWLK,Left Sidewalk Width-linked RD,String
+RT_SIDEWLK,Right Sidewalk Width-linked RD,String
+SHLDR_LT_W,Left Shoulder Width-linked RD,String
+SHLDR_LT_T,Left Shoulder Type-linked RD,String
+SURFACE_WD,Surface Width-linked RD,String
+SURFACE_TP,Surface Type-linked RD,String
+SHLDR_RT_W,Right Shoulder Width-linked RD,String
+SHLDR_RT_T,Right Shoulder Type-linked RD,String
+NUM_LANES,Number of Travel Lanes-linked RD,String
+OPP_LANES,Number of Opposing Travel Lanes-linked RD,String
+MED_WIDTH,Median Width-linked RD,String
+MED_TYPE,Median Type-linked RD,String
+URBAN_TYPE,Urban Type-linked RD,String
+F_CLASS,Functional Classification-linked RD,String
+URBAN_AREA,Urbanized Area-linked RD,String
+FD_AID_RTE,Federal Aid Route Number-linked RD,String
+FACILITY,Facility Type-linked RD,String
+OPERATION,Street Operation-linked RD,String
+CONTROL,Access Control-linked RD,String
+PEAK_LANE,Number of Peak Hour Lanes-linked RD,String
+SPEED_LIM,Speed Limit-linked RD,String
+STREETNAME,Street Name-linked RD,String
+FROMSTREETNAME,From Street Name-linked RD,String
+TOSTREETNAME,To Street Name-linked RD,String
+CITY,City-linked RD,String
+STRUCT_CND,Structural Condition-linked RD,String
+TERRAIN,Terrain-linked RD,String
+URBAN_LOC_TYPE,Urban Location Type-linked RD,String
+AADT_DERIV,AADT Derivation-linked RD,String
+STATN_NUM,AADT Station Number-linked RD,String
+OP_DIR_SL,Opposing Direction Speed Limit-linked RD,String
+SHLDR_UL_T,Undivided Left Shoulder Type-linked RD,String
+SHLDR_UL_W,Undivided Left Shoulder Width-linked RD,String
+T_EXC_TYPE,Truck Exclusion Type-linked RD,String
+T_EXC_TIME,Truck Exclusion Time-linked RD,String
+F_F_CLASS,Federal Functional Classification-linked RD,String
+OBJECTID,GISID,OID
+TRAFFIC_CONTROL_TYPE_DESCR,Vulnerable Users Traffic Control Device Type (All Persons),String
+NON_MTRST_ORIGIN_DEST_CL,Vulnerable Users Origin Destination (All Persons),String
+NON_MTRST_CNTRB_CIRC_CL,Vulnerable Users Contributing Circumstance (All Persons),String
+NON_MTRST_DISTRACTED_BY_CL,Vulnerable Users Distracted By (All Persons),String
+NON_MTRST_ALC_SUSPD_TYPE_CL,Vulnerable Users Alcohol Suspected Type (All Persons),String
+NON_MTRST_DRUG_SUSPD_TYPE_CL,Vulnerable Users Drug Suspected Type (All Persons),String
+NON_MTRST_EVENT_SEQ_CL,Vulnerable Users Sequence of Events (All Persons),String

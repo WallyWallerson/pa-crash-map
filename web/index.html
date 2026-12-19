@@ -10,10 +10,21 @@
 
     <header class="topbar">
       <div class="brand-row">
-        <h1 class="brand">Keystone Crash Map</h1>
+        <div class="brand-pill glass pill">
+          <svg class="brand-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M4.2 3.5h11.6l-1.2 4.3 2.1 1.4-2.1 7.3H5.4L3.3 9.2l2.1-1.4-1.2-4.3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <circle cx="10" cy="10.2" r="2" fill="#d55e00"/>
+          </svg>
+          <h1 class="brand" id="brand">Keystone Crash Map</h1>
+        </div>
         <button type="button" class="about-button glass pill" id="open-about">About the data</button>
       </div>
+      <!-- Which state's crashes are shown: one at a time (main.ts fills in the two buttons) -->
+      <div class="segmented state-switch glass pill" id="state-switch" role="group" aria-label="Which state"></div>
       <label class="search glass pill">
+        <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.8"/><path d="m10.7 10.7 3.3 3.3"/>
+        </svg>
         <span class="sr-only">Search a county or town</span>
         <input id="search" list="places" type="search" placeholder="Search a county or town" autocomplete="off" />
       </label>
@@ -37,7 +48,7 @@
         <div class="segmented" id="show" role="group" aria-labelledby="show-label"></div>
       </div>
 
-      <p class="totals" id="totals" aria-live="polite"></p>
+      <div class="totals" id="totals" aria-live="polite"></div>
 
       <details class="filters" id="filters">
         <summary>Filters <span id="filter-count"></span></summary>
@@ -61,6 +72,7 @@
     </details>
 
     <div class="playing glass pill" id="playing" aria-live="polite" hidden></div>
+    <div class="hex-tip glass" id="hex-tip" hidden aria-hidden="true"></div>
 
     <details class="panel side glass" id="insights">
       <summary><h2>Charts, report cards &amp; tours</h2></summary>
@@ -80,17 +92,25 @@
     <dialog class="about glass" id="about" aria-labelledby="about-title">
       <form method="dialog"><button class="about-close" aria-label="Close">✕</button></form>
       <h2 id="about-title">About the data</h2>
-      <p>
+      <p data-us="pa">
         This map shows every <strong>reportable</strong> traffic crash in Pennsylvania from
-        <span id="about-years"></span>, using the public crash data from the
+        <span class="about-years"></span>, using the public crash data from the
         <a href="https://crashinfo.penndot.pa.gov/PCIT/welcome.html" target="_blank" rel="noopener">Pennsylvania Department of Transportation (PennDOT)</a>.
         It is a student project, <strong>not an official PennDOT website</strong>.
+      </p>
+      <p data-us="ma">
+        This map shows every crash in the public crash data of the
+        <a href="https://apps.impact.dot.state.ma.us/cdp/home" target="_blank" rel="noopener">Massachusetts Department of Transportation (MassDOT)</a>
+        from <span class="about-years"></span>. It is a student project, <strong>not an official MassDOT website</strong>.
+        Pennsylvania and Massachusetts record crashes differently, so their numbers aren't always comparable.
+      </p>
+      <p>
         Code and feedback: <a href="https://github.com/WallyWallerson/pa-crash-map" target="_blank" rel="noopener">github.com/WallyWallerson/pa-crash-map</a>
         (to report a mistake, open an "issue" there).
       </p>
 
-      <h3>What "reportable" means</h3>
-      <p>
+      <h3 data-us="pa">What "reportable" means</h3>
+      <p data-us="pa">
         PennDOT counts a crash when it happened on a road open to the public, involved at least one moving motor vehicle
         (or one stopped in traffic), and someone was killed or hurt, or a vehicle was too damaged to drive away
         (usually towed). Smaller fender benders aren't in the data.
@@ -98,28 +118,31 @@
 
       <h3>How things are counted</h3>
       <ul>
-        <li>Each crash is counted once, by PennDOT's crash number, however many vehicles or people were in it.</li>
+        <li>Each crash is counted once, by its crash number, however many vehicles or people were in it.</li>
+        <li data-us="ma">MassDOT doesn't count seriously injured people separately, so Massachusetts shows all injured
+          people together, and some Pennsylvania filters (like speeding or alcohol) aren't offered.</li>
         <li>Crashes are placed where they happened. People in them may live somewhere else, so "per person" numbers
           (using the 2020 Census from the U.S. Census Bureau) are only a rough guide.</li>
         <li><span id="about-missing"></span></li>
         <li><span id="about-hour"></span></li>
-        <li>Totals here can differ slightly from PennDOT's yearly <em>Crash Facts</em> booklets, which are made on a
+        <li data-us="pa">Totals here can differ slightly from PennDOT's yearly <em>Crash Facts</em> booklets, which are made on a
           different date than the data download.</li>
       </ul>
 
-      <h3>The newest year isn't finished</h3>
+      <h3>Not every year is finished</h3>
       <p id="about-prelim"></p>
 
       <h3>No personal information</h3>
       <p>
-        PennDOT's public data has no names, addresses, license plates or birth dates, and this site never adds any.
-        A crash card only shows what PennDOT published: when, where, how bad, and what kind of crash.
+        The public crash data has no names, license plates or birth dates, and this site never adds any. For
+        Massachusetts, house numbers and report numbers are left out on purpose. A crash card only shows when, where,
+        how bad, and what kind of crash.
       </p>
 
       <h3>No guarantee</h3>
       <p>
-        The data is shown as PennDOT published it and may contain mistakes or late changes. Use it to learn and ask
-        questions, not for legal, insurance or safety decisions. Always check PennDOT for official numbers.
+        The data is shown as PennDOT and MassDOT published it and may contain mistakes or late changes. Use it to learn
+        and ask questions, not for legal, insurance or safety decisions. Always check the state for official numbers.
       </p>
 
       <h3>Updated</h3>
@@ -129,6 +152,27 @@
         © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors,
         drawn with <a href="https://maplibre.org" target="_blank" rel="noopener">MapLibre</a>.
         Borders and population: U.S. Census Bureau.
+      </p>
+    </dialog>
+
+    <!-- Easter egg (Stage MA-5): search "turkey" or "tom" on the Massachusetts map. Facts from the Vineyard Gazette;
+         no names of people on purpose. -->
+    <dialog class="about glass" id="tom" aria-labelledby="tom-title">
+      <form method="dialog"><button class="about-close" aria-label="Close">✕</button></form>
+      <h2 id="tom-title">Tom the Turkey</h2>
+      <p class="muted">Not a crash, and not in the crash data. Just a Martha's Vineyard story.</p>
+      <p>
+        In 2008 a wild turkey known as Tom spent about a year chasing and attacking people around Old Ridge Road in
+        Chilmark, on Martha's Vineyard. On June 15, 2008, after Tom attacked a couple, a Chilmark police officer
+        shot him.
+      </p>
+      <p>
+        According to the newspaper, the flock had been fed by people, and an expert said feeding can make turkeys
+        aggressive and territorial. So please don't feed the turkeys.
+      </p>
+      <p class="muted">
+        Source: <a href="https://vineyardgazette.com/news/2008/07/17/wild-turkey-terror-reigns-island-rural-neighborhood"
+        target="_blank" rel="noopener">Vineyard Gazette, July 2008</a>.
       </p>
     </dialog>
 

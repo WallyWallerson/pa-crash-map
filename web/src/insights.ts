@@ -1,11 +1,13 @@
 // The right-hand panel (Stage 6): charts, the place report card, compare, and guided tours.
 // Every number follows the years and filters in the left panel. With no filters on, numbers come from the
 // small ready-made summary files; with filters (or for one place), DuckDB counts them in the browser.
+// Everything here is about the one state the page shows (usStates.ts), except Compare's "PA vs MA".
 import type { GeoJSONSource, LngLatBoundsLike, MapLibreMap } from "maplibre-gl";
 import type { Codes } from "./card";
 import { bars, clock, columns } from "./charts";
-import { colorBreaks, sumTable, toCsv, type Table, type Totals } from "./stats";
-import { isFiltered, parseState, whereSql, yearRange, type Measure, type State } from "./state";
+import { colorBreaks, noTotals, sumTable, toCsv, type Table, type Totals } from "./stats";
+import { MEASURES, isFiltered, parseState, whereSql, yearRange, type Measure, type State } from "./state";
+import { STATES, US, measureSql, sqlValue, type UsState } from "./usStates";
 import { $, el, fmt, loadOnce, query, yearsText } from "./ui";
 
 export type Ctx = {
@@ -16,7 +18,11 @@ export type Ctx = {
   getState: () => State;
   setState: (change: Partial<State>) => void;
   measureWords: Record<Measure, string>;
+  unfinished: number[]; // years still getting reports
 };
+type Code = number | string; // PennDOT codes are numbers, MassDOT's are names
+const data = (file: string, us: UsState = US) => `${us.dataDir}/${file}`;
+const INJURY = US.measures[2];
 
 // Which summary file (and columns) answers each kind of question, and the same question for DuckDB.
 type Spec = { file: string; part?: string; json: string[]; sql: string[] };
@@ -39,19 +45,19 @@ const range = (from: number, to: number) => yearRange({ from, to });
 /** Totals grouped by a spec's columns, for years from..to with the filters, plus `where` (one place). */
 async function grouped(spec: Spec, s: State, from: number, to: number, where = ""): Promise<Map<string, Totals>> {
   if (!isFiltered(s) && !where) {
-    const file = await loadOnce<Table | Record<string, Table>>(`data/${spec.file}.json`);
+    const file = await loadOnce<Table | Record<string, Table>>(data(`${spec.file}.json`));
     return sumTable(spec.part ? (file as Record<string, Table>)[spec.part] : (file as Table), from, to, spec.json);
   }
   const cols = spec.sql.join(", ");
-  const rows = await query(range(from, to), `select ${cols}, count(*)::int as crashes,
-    coalesce(sum(fatal_count), 0)::int as deaths, coalesce(sum(serious_injury_count), 0)::int as serious_injuries
+  const rows = await query(range(from, to), `select ${cols}, ${measureSql()}
     from crashes where ${whereSql(s)} ${where ? `and ${where}` : ""} group by all`);
-  return new Map(rows.map((r) => [spec.sql.map((c) => r[c] ?? "").join(","), r as unknown as Totals]));
+  return new Map(rows.map((r) => [spec.sql.map((c) => r[c] ?? "").join(","), { ...noTotals(), ...r } as Totals]));
 }
 
-const total = (m: Map<string, Totals>) => [...m.values()].reduce(
-  (a, t) => ({ crashes: a.crashes + t.crashes, deaths: a.deaths + t.deaths, serious_injuries: a.serious_injuries + t.serious_injuries }),
-  { crashes: 0, deaths: 0, serious_injuries: 0 });
+const total = (m: Map<string, Totals>) => [...m.values()].reduce((a, t) => {
+  for (const k of MEASURES) a[k] += t[k];
+  return a;
+}, noTotals());
 
 /** 7 x 24 numbers for the crash clock (crashes with an unknown day or hour are left out). */
 function clockGrid(m: Map<string, Totals>, measure: Measure): number[][] {
@@ -69,20 +75,24 @@ export function initInsights(ctx: Ctx) {
   const tabs = ["charts", "place", "compare", "tours"] as const;
   type Tab = (typeof tabs)[number];
   let tab: Tab = "charts";
-  let place: { kind: "county" | "town"; code: number } | null = null;
+  let place: { kind: "county" | "town"; code: Code } | null = null;
   let condition: Condition = "collision_type";
   let perPerson = false;
   let renderId = 0;
 
   // ----- places: names and 2020 population (U.S. Census Bureau) -----
   const placeInfo = new Map<string, { name: string; population: number; box: LngLatBoundsLike }>();
-  for (const [kind, code, name, population, w, s, e, n] of ctx.places.rows) {
-    const county = kind === "county" ? code : Math.floor((code as number) / 1000); // town 2301 is in county 2
+  for (const [kind, code, name, population, w, s, e, n, inCounty] of ctx.places.rows) {
+    // PA: town 2301 is in county 2. MA: places.json names each town's county.
+    const county = kind === "county" ? code : inCounty ?? Math.floor((code as number) / 1000);
     const full = kind === "county" ? `${name} County` : `${name}, ${codes.county?.[String(county)]} County`;
     placeInfo.set(`${kind}:${code}`, { name: full, population: population as number, box: [w, s, e, n] as LngLatBoundsLike });
   }
-  const countyItems = ctx.places.rows.filter((r) => r[0] === "county")
-    .map((r) => ({ code: r[1] as number, name: `${r[2]} County` })).sort((a, b) => a.name.localeCompare(b.name));
+  const items = (kind: "county" | "town") => ctx.places.rows.filter((r) => r[0] === kind)
+    .map((r) => ({ code: r[1] as Code, name: placeInfo.get(`${kind}:${r[1]}`)!.name, people: r[3] as number }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const countyItems = items("county"), townItems = items("town");
+  const biggestTowns = [...townItems].sort((a, b) => b.people - a.people);
 
   // ----- tabs -----
   for (const t of tabs) {
@@ -161,7 +171,8 @@ export function initInsights(ctx: Ctx) {
       // per 100,000 people a year: the usual way to compare places of different sizes
       const value = perPerson ? Math.round((t[s.show] / nYears / pop) * 1e6) / 10 : t[s.show];
       return { label: codes.county?.[code] ?? code, value, key: code };
-    }).sort((a, b) => b.value - a.value).slice(0, 10);
+    }).filter((c) => c.label !== "") // MassDOT crashes with no county
+      .sort((a, b) => b.value - a.value).slice(0, 10);
     const perInput: HTMLInputElement = document.createElement("input");
     perInput.type = "checkbox";
     perInput.checked = perPerson;
@@ -169,10 +180,10 @@ export function initInsights(ctx: Ctx) {
     const perBox = el("label", { className: "check" }, perInput, " Per 100,000 people a year");
     const board = bars(`Top 10 counties by ${words(s).toLowerCase()}${perPerson ? " per 100,000 people a year" : ""}`, leaders,
       perPerson ? `${words(s).toLowerCase()} per 100,000 people a year` : words(s).toLowerCase(),
-      (item) => openPlace("county", Number(item.key)));
+      (item) => openPlace("county", US.key === "pa" ? Number(item.key) : String(item.key)));
     board.querySelector("h3")!.after(perBox);
     return [
-      el("p", { className: "muted", textContent: `${yearsText(s)}, all of Pennsylvania${filteredNote(s)}. Click a county for its report card.` }),
+      el("p", { className: "muted", textContent: `${yearsText(s)}, all of ${US.name}${filteredNote(s)}. Click a county for its report card.` }),
       ...time,
       clockChart(s, clockData),
       cond, board,
@@ -181,7 +192,7 @@ export function initInsights(ctx: Ctx) {
   }
 
   // ----- the place report card (a town or a county) -----
-  function openPlace(kind: "county" | "town", code: number) {
+  function openPlace(kind: "county" | "town", code: Code) {
     place = { kind, code };
     tab = "place";
     panel.open = true;
@@ -210,7 +221,7 @@ export function initInsights(ctx: Ctx) {
     const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
     let shape = empty;
     if (place?.kind === "town") {
-      const towns = await loadOnce<GeoJSON.FeatureCollection>("data/towns.geojson"); // 0.6 MB, only loaded now
+      const towns = await loadOnce<GeoJSON.FeatureCollection>(data("towns.geojson")); // 0.6 MB, only loaded now
       shape = { type: "FeatureCollection", features: towns.features.filter((f) => f.properties?.code === place!.code) };
     }
     const source = map.getSource<GeoJSONSource>("place");
@@ -227,7 +238,7 @@ export function initInsights(ctx: Ctx) {
     if (!place) return [];
     const s = ctx.getState();
     const info = placeInfo.get(`${place.kind}:${place.code}`)!;
-    const where = `${place.kind === "county" ? "county" : "municipality"} = ${Math.trunc(place.code)}`;
+    const where = `${place.kind === "county" ? "county" : "municipality"} = ${sqlValue(place.code)}`;
     const years = range(s.from, s.to);
     const hereByYear = grouped(SPECS.year, s, s.from, s.to, where); // asked once, used by the facts and the year charts
     const [time, clockData, cond, here, state, streets] = await Promise.all([
@@ -236,15 +247,16 @@ export function initInsights(ctx: Ctx) {
       query(years, `select street, count(*)::int as n from crashes where ${whereSql(s)} and ${where}
                     and street is not null group by 1 order by 2 desc, 1 limit 5`),
     ]);
-    const t = total(here), pa = total(state);
+    const t = total(here), pa = total(state); // pa = the whole state
     const paPeople = ctx.places.rows.filter((r) => r[0] === "county").reduce((a, r) => a + (r[3] as number), 0);
+    const injuryWords = ctx.measureWords[INJURY].toLowerCase();
     const perYear = (n: number, people: number, per: number) => ((n / years.length / people) * per).toFixed(1);
     const facts = el("ul", { className: "facts" },
       el("li", {}, el("strong", { textContent: fmt(t.crashes) }), t.crashes === 1 ? " crash, " : " crashes, ",
         el("strong", { textContent: fmt(t.deaths) }), t.deaths === 1 ? " death and " : " deaths and ",
-        el("strong", { textContent: fmt(t.serious_injuries) }), `${t.serious_injuries === 1 ? " serious injury" : " serious injuries"} in ${yearsText(s)}${filteredNote(s)}.`),
-      el("li", { textContent: `${perYear(t.crashes, info.population, 1000)} crashes a year per 1,000 people (Pennsylvania: ${perYear(pa.crashes, paPeople, 1000)}).` }),
-      el("li", { textContent: `${perYear(t.deaths, info.population, 100000)} deaths a year per 100,000 people (Pennsylvania: ${perYear(pa.deaths, paPeople, 100000)}).` }),
+        el("strong", { textContent: fmt(t[INJURY]) }), ` ${injuryWords} in ${yearsText(s)}${filteredNote(s)}.`),
+      el("li", { textContent: `${perYear(t.crashes, info.population, 1000)} crashes a year per 1,000 people (${US.name}: ${perYear(pa.crashes, paPeople, 1000)}).` }),
+      el("li", { textContent: `${perYear(t.deaths, info.population, 100000)} deaths a year per 100,000 people (${US.name}: ${perYear(pa.deaths, paPeople, 100000)}).` }),
     );
     const streetList = streets.length
       ? bars("Streets with the most crashes", streets.map((r) => ({ label: String(r.street), value: r.n as number })), "crashes")
@@ -260,68 +272,117 @@ export function initInsights(ctx: Ctx) {
     ];
   }
 
-  // ----- compare: two counties or two years -----
-  let compare = { mode: "county" as "county" | "year", a: 67, b: 2, yearA: 0, yearB: 0 };
+  // ----- compare: two counties, two towns, two years, or Pennsylvania vs Massachusetts -----
+  type Mode = "county" | "town" | "year" | "states";
+  const MODE_WORDS: Record<Mode, string> = { county: "Two counties", town: "Two towns", year: "Two years", states: "PA vs MA" };
+  const compare: { mode: Mode; county: Code[]; town: Code[]; year: number[] } = {
+    mode: "county", county: [...US.compareCounties], town: biggestTowns.slice(0, 2).map((t) => t.code), year: [],
+  };
+  type Side = { name: string; t: Totals; grid: number[][]; people: number; years: number; has: Measure[] };
+
+  /** One place (county or town) of this state, for the years and filters chosen. */
+  async function placeSide(kind: "county" | "town", code: Code, s: State): Promise<Side> {
+    const where = `${kind === "county" ? "county" : "municipality"} = ${sqlValue(code)}`;
+    const [y, c] = await Promise.all([grouped(SPECS.year, s, s.from, s.to, where), grouped(SPECS.clock, s, s.from, s.to, where)]);
+    const info = placeInfo.get(`${kind}:${code}`)!;
+    return { name: info.name, t: total(y), grid: clockGrid(c, s.show), people: info.population, years: s.to - s.from + 1, has: US.measures };
+  }
+
+  /** A whole state from its summary files. Filters aren't used: the states' filters don't mean the same things. */
+  async function stateSide(us: UsState, from: number, to: number, show: Measure): Promise<Side> {
+    const [y, c, p] = await Promise.all([loadOnce<Table>(data("by_year.json", us)), loadOnce<Table>(data("by_hour_day.json", us)),
+      loadOnce<Table>(data("places.json", us))]);
+    const people = p.rows.filter((r) => r[0] === "county").reduce((a, r) => a + (r[3] as number), 0);
+    return { name: us.name, t: total(sumTable(y, from, to, ["year"])), grid: clockGrid(sumTable(c, from, to, ["day_of_week", "hour"]), show),
+      people, years: to - from + 1, has: us.measures };
+  }
+
   async function compareTab(): Promise<HTMLElement[]> {
     const s = ctx.getState();
-    if (!compare.yearA) compare = { ...compare, yearA: s.from, yearB: s.to };
-    const side = async (which: "a" | "b") => {
-      if (compare.mode === "county") {
-        const code = which === "a" ? compare.a : compare.b;
-        const where = `county = ${Math.trunc(code)}`;
-        const [y, c] = await Promise.all([grouped(SPECS.year, s, s.from, s.to, where), grouped(SPECS.clock, s, s.from, s.to, where)]);
-        return { name: `${codes.county?.[String(code)]} County`, t: total(y), grid: clockGrid(c, s.show), people: placeInfo.get(`county:${code}`)!.population, years: s.to - s.from + 1 };
-      }
-      const year = which === "a" ? compare.yearA : compare.yearB;
-      const [y, c] = await Promise.all([grouped(SPECS.year, s, year, year), grouped(SPECS.clock, s, year, year)]);
-      return { name: String(year), t: total(y), grid: clockGrid(c, s.show), people: 0, years: 1 };
-    };
-    const [A, B] = await Promise.all([side("a"), side("b")]);
+    if (!compare.year.length) compare.year = [s.from, s.to];
+    const mode = compare.mode;
+    let A: Side, B: Side, note: string;
+    if (mode === "states") {
+      // only the years both states have
+      const metas = await Promise.all([STATES.pa, STATES.ma].map((us) => loadOnce<{ years: number[] }>(data("meta.json", us))));
+      const from = Math.max(s.from, ...metas.map((m) => m.years[0])), to = Math.min(s.to, ...metas.map((m) => m.years[m.years.length - 1]));
+      if (from > to) return [modeButtons(), el("p", { textContent: "The two states have no years in common within the years you picked." })];
+      // a measure only one state has can't color both clocks, so they show crashes then
+      const show = STATES.pa.measures.includes(s.show) && STATES.ma.measures.includes(s.show) ? s.show : "crashes";
+      [A, B] = await Promise.all([stateSide(STATES.pa, from, to, show), stateSide(STATES.ma, from, to, show)]);
+      note = `${yearsText({ from, to })}, every crash in each state${isFiltered(s) ? " (your filters aren't used here)" : ""}. ` +
+        "The two states collect and code crash data differently: which crashes end up in the data may not be the same, " +
+        "MassDOT has no separate count of serious injuries, and the states don't list the same details. So a difference " +
+        "can come from how crashes are recorded, not only from what happened on the roads.";
+    } else if (mode === "year") {
+      const side = async (year: number) => {
+        const [y, c] = await Promise.all([grouped(SPECS.year, s, year, year), grouped(SPECS.clock, s, year, year)]);
+        return { name: String(year), t: total(y), grid: clockGrid(c, s.show), people: 0, years: 1, has: US.measures };
+      };
+      [A, B] = await Promise.all(compare.year.map(side));
+      note = `All of ${US.name}${filteredNote(s)}.`;
+    } else {
+      [A, B] = await Promise.all(compare[mode].map((code) => placeSide(mode, code, s)));
+      note = `${yearsText(s)}${filteredNote(s)}.`;
+    }
 
-    const modeButtons = el("div", { className: "segmented" }, ...(["county", "year"] as const).map((m) => {
-      const b = el("button", { type: "button", textContent: m === "county" ? "Two counties" : "Two years",
-        onclick: () => { compare.mode = m; void update(); } });
-      b.setAttribute("aria-pressed", String(compare.mode === m));
-      return b;
-    }));
-    const picker = (which: "a" | "b") => {
+    const picker = (i: 0 | 1) => {
       const sel: HTMLSelectElement = document.createElement("select"); // el() makes TypeScript give up on select boxes
-      if (compare.mode === "county") {
-        for (const c of countyItems) sel.append(el("option", { value: String(c.code), textContent: c.name, selected: c.code === compare[which] }));
-        sel.onchange = () => { compare[which] = Number(sel.value); void update(); };
+      const label = i === 0 ? "First to compare" : "Second to compare";
+      if (mode === "states") return el("strong", { textContent: i === 0 ? "Pennsylvania" : "Massachusetts" });
+      if (mode === "year") {
+        for (const y of ctx.years) sel.append(el("option", { value: String(y), textContent: String(y), selected: y === compare.year[i] }));
+        sel.onchange = () => { compare.year[i] = Number(sel.value); void update(); };
       } else {
-        const key = which === "a" ? "yearA" : "yearB";
-        for (const y of ctx.years) sel.append(el("option", { value: String(y), textContent: String(y), selected: y === compare[key] }));
-        sel.onchange = () => { compare[key] = Number(sel.value); void update(); };
+        for (const c of mode === "county" ? countyItems : townItems) {
+          sel.append(el("option", { value: String(c.code), textContent: c.name, selected: c.code === compare[mode][i] }));
+        }
+        sel.onchange = () => { compare[mode][i] = US.key === "pa" ? Number(sel.value) : sel.value; void update(); };
       }
-      sel.setAttribute("aria-label", which === "a" ? "First to compare" : "Second to compare");
+      sel.setAttribute("aria-label", label);
       return sel;
     };
-    const row = (label: string, f: (x: typeof A) => string) => el("tr", {}, el("th", { scope: "row", textContent: label }),
+    const both = (m: Measure) => A.has.includes(m) || B.has.includes(m);
+    const value = (x: Side, m: Measure) => (x.has.includes(m) ? fmt(x.t[m]) : "not recorded");
+    const row = (label: string, f: (x: Side) => string) => el("tr", {}, el("th", { scope: "row", textContent: label }),
       el("td", { textContent: f(A) }), el("td", { textContent: f(B) }));
+    const perYear = (n: number, x: Side, per: number) => ((n / x.years / x.people) * per).toFixed(1);
     const table = el("table", { className: "compare" },
       el("thead", {}, el("tr", {}, el("th"), el("th", { scope: "col", textContent: A.name }), el("th", { scope: "col", textContent: B.name }))),
       el("tbody", {},
-        row("Crashes", (x) => fmt(x.t.crashes)), row("Deaths", (x) => fmt(x.t.deaths)), row("Serious injuries", (x) => fmt(x.t.serious_injuries)),
+        row("Crashes", (x) => fmt(x.t.crashes)), row("Deaths", (x) => fmt(x.t.deaths)),
+        ...(["serious_injuries", "injuries"] as const).filter(both).map((m) => row(ctx.measureWords[m], (x) => value(x, m))),
         row("Deaths per 1,000 crashes", (x) => (x.t.crashes ? ((x.t.deaths / x.t.crashes) * 1000).toFixed(1) : "–")),
-        ...(compare.mode === "county" ? [row("Crashes a year per 1,000 people", (x) => ((x.t.crashes / x.years / x.people) * 1000).toFixed(1))] : [])));
+        ...(mode !== "year" ? [
+          row("Crashes a year per 1,000 people", (x) => perYear(x.t.crashes, x, 1000)),
+          row("Deaths a year per 100,000 people", (x) => perYear(x.t.deaths, x, 100000)),
+        ] : [])));
+    const shown = mode === "states" && !(A.has.includes(s.show) && B.has.includes(s.show)) ? "crashes" : s.show;
+    const what = ctx.measureWords[shown].toLowerCase();
     const shared = colorBreaks([...A.grid.flat(), ...B.grid.flat()]); // one color scale for both clocks
     return [
-      modeButtons,
-      el("div", { className: "compare-pick" }, picker("a"), el("span", { textContent: "vs" }), picker("b")),
-      el("p", { className: "muted", textContent: compare.mode === "county" ? `${yearsText(s)}${filteredNote(s)}.` : `All of Pennsylvania${filteredNote(s)}.` }),
+      modeButtons(),
+      el("div", { className: "compare-pick" }, picker(0), el("span", { textContent: "vs" }), picker(1)),
+      el("p", { className: "muted", textContent: note }),
       table,
-      clock(`${A.name}: ${words(s).toLowerCase()} by day and hour`, A.grid, words(s).toLowerCase(), shared),
-      clock(`${B.name}: ${words(s).toLowerCase()} by day and hour`, B.grid, words(s).toLowerCase(), shared),
+      clock(`${A.name}: ${what} by day and hour`, A.grid, what, shared),
+      clock(`${B.name}: ${what} by day and hour`, B.grid, what, shared),
       el("p", { className: "muted", textContent: "Both clocks use the same colors, so a color means the same number in either one." }),
     ];
+  }
+  function modeButtons() {
+    return el("div", { className: "segmented" }, ...(Object.keys(MODE_WORDS) as Mode[]).map((m) => {
+      const b = el("button", { type: "button", textContent: MODE_WORDS[m], onclick: () => { compare.mode = m; void update(); } });
+      b.setAttribute("aria-pressed", String(compare.mode === m));
+      return b;
+    }));
   }
 
   // ----- guided tours (numbers come from the data: see pipeline/tours.py) -----
   type Tour = { title: string; summary: string; steps: { text: string; search: string; center: [number, number]; zoom: number }[] };
   let tour: { t: Tour; step: number } | null = null;
   async function toursTab(): Promise<HTMLElement[]> {
-    const all = await loadOnce<Tour[]>("data/tours.json");
+    const all = await loadOnce<Tour[]>(data("tours.json"));
     if (!tour) {
       return [el("p", { className: "muted", textContent: "Short stories from the data. Each one moves the map and sets the filters." }),
         ...all.map((t) => el("button", { type: "button", className: "tour", onclick: () => go({ t, step: 0 }) },
@@ -350,10 +411,11 @@ export function initInsights(ctx: Ctx) {
   return {
     update,
     openPlace,
-    /** Search picked a place: "county:2" or "town:2301". */
+    /** Search picked a place: "county:2" or "town:2301" (Massachusetts: "town:WEST SPRINGFIELD"). */
     openByKey: (key: string) => {
-      const [kind, code] = key.split(":");
-      openPlace(kind as "county" | "town", Number(code));
+      const [kind, ...rest] = key.split(":");
+      const code = rest.join(":");
+      openPlace(kind as "county" | "town", US.key === "pa" ? Number(code) : code);
     },
     placeInfo,
   };
@@ -362,9 +424,10 @@ export function initInsights(ctx: Ctx) {
 // ----- CSV download -----
 const CSV_LIMIT = 100_000;
 const CSV_COLUMNS: [string, string, string?][] = [ // [column in the file, CSV heading, code table for words]
-  ["crn", "penndot_crash_number"], ["year", "year"], ["month", "month"], ["day_of_week", "day_of_week", "day_of_week"],
+  ["crn", US.crnHeading], ["year", "year"], ["month", "month"], ["day_of_week", "day_of_week", "day_of_week"],
   ["hour", "hour"], ["county", "county", "county"], ["municipality", "municipality", "municipality"], ["street", "street"],
-  ["severity", "worst_injury", "severity"], ["fatal_count", "people_killed"], ["serious_injury_count", "people_seriously_injured"],
+  ["severity", "worst_injury", "severity"], ["fatal_count", "people_killed"],
+  US.key === "pa" ? ["serious_injury_count", "people_seriously_injured"] : ["nonfatal_injury_count", "people_injured"],
   ["vehicle_count", "vehicles"], ["collision_type", "collision_type", "collision_type"], ["weather1", "weather", "weather"],
   ["illumination", "lighting", "illumination"], ["road_condition", "road_surface", "road_condition"], ["lat", "latitude"], ["lon", "longitude"],
 ];

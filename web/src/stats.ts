@@ -1,8 +1,11 @@
 // Plain math for the map and charts, with no page code, so Vitest can test it.
+import { MEASURES, type Measure } from "./state";
 
 /** The compact table shape every summary file uses: {"columns": [...], "rows": [[...], ...]}. */
 export type Table = { columns: string[]; rows: (number | string | null)[][] };
-export type Totals = { crashes: number; deaths: number; serious_injuries: number };
+/** Every measure; the ones a state doesn't have stay 0 (Massachusetts has no serious_injuries, PA no injuries). */
+export type Totals = Record<Measure, number>;
+export const noTotals = (): Totals => ({ crashes: 0, deaths: 0, serious_injuries: 0, injuries: 0 });
 
 /**
  * Adds up a summary table over the years from..to, grouped by `keys` (column names).
@@ -10,16 +13,15 @@ export type Totals = { crashes: number; deaths: number; serious_injuries: number
  */
 export function sumTable(t: Table, from: number, to: number, keys: string[]): Map<string, Totals> {
   const col = (name: string) => t.columns.indexOf(name);
-  const [year, c, d, s] = ["year", "crashes", "deaths", "serious_injuries"].map(col);
+  const year = col("year");
+  const measures = MEASURES.filter((m) => col(m) >= 0); // the measures this file has
   const keyCols = keys.map(col);
   const out = new Map<string, Totals>();
   for (const row of t.rows) {
     if ((row[year] as number) < from || (row[year] as number) > to) continue;
     const key = keyCols.map((i) => row[i]).join(",");
-    const total = out.get(key) ?? { crashes: 0, deaths: 0, serious_injuries: 0 };
-    total.crashes += row[c] as number;
-    total.deaths += row[d] as number;
-    total.serious_injuries += row[s] as number;
+    const total = out.get(key) ?? noTotals();
+    for (const m of measures) total[m] += row[col(m)] as number;
     out.set(key, total);
   }
   return out;

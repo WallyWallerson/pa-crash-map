@@ -261,7 +261,12 @@ def _print_summary(s: dict, out: Path, report: Path | None) -> None:
 
 if __name__ == "__main__":
     build()
+    from pipeline import build_ma  # Massachusetts: data/processed/ma_crashes.parquet (needs pipeline.download_ma first)
+    build_ma.build()
     from pipeline import summaries  # Stage 3: small files for the website
     summaries.main()
     from pipeline import tiles  # Stage 4: map tiles (needs tippecanoe)
     tiles.main()
+    from pipeline import summaries_ma, tiles_ma  # Massachusetts: the same website files, in data/ma and tiles/ma
+    summaries_ma.main()
+    tiles_ma.main()
