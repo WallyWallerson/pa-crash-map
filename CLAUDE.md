@@ -1,8 +1,100 @@
-# Collaboration Note for Claude
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Collaboration note
 
 Visual design and CSS/UI polish are being handled separately by Antigravity (Gemini), while you handle all non-visual engineering (data pipelines, multi-state logic, DuckDB queries, git merges, testing, and deployment).
 
 **Always read [docs/HANDOFF.md](docs/HANDOFF.md) at the start of a session** to see:
 - Which visual files/classes were updated recently
-- Ownership boundaries so we don't overwrite each other's work
+- Ownership boundaries so we don't overwrite each other's work (`web/src/style.css` belongs to the visual lane)
 - Your queued non-visual backlog
+
+## What this is
+
+Keystone Crash Map: a static website (GitHub Pages, https://wallywallerson.github.io/pa-crash-map/) that maps every
+reportable Pennsylvania crash from PennDOT's public data. There is no server: a Python pipeline builds static data
+files, and the browser does the rest (MapLibre for the map, DuckDB-wasm for filtered queries).
+
+The owner is a beginner in Python and TypeScript, working on Windows 11. Explain in plain words, and give commands
+for Mac first, then Windows. Agreed rules and their history are in `docs/DECISIONS.md`, which is numbered: add new
+decisions at the end, with the next free number, and refer to them by number in code comments.
+
+## Commands
+
+Python runs from the repo root, with the `.venv` active (`pytest.ini` sets `pythonpath = .`). On Windows, add
+`-X utf8` to `python` when the output may contain non-ASCII text.
+
+```
+pytest                                          # all pipeline tests
+pytest tests/test_tours.py::test_2020_and_walking  # one test
+python -m pipeline.build       # everything: zips -> data/processed/crashes.parquet, then summaries, then tiles (slow)
+python -m pipeline.summaries   # only web/public/data/* (JSON, hexagons, crash parquet files, places, hot spots, stories)
+python -m pipeline.tiles       # only web/public/tiles/<year>.pmtiles (tippecanoe; through WSL on Windows)
+python -m pipeline.miles       # re-read PennDOT miles-driven PDFs into pipeline/county_miles.csv (needs pdftotext)
+```
+
+Website (from `web/`, or use `npm --prefix web ...` from the root):
+
+```
+npm run dev                    # http://localhost:5173
+npm test                       # vitest (all tests are in src/logic.test.ts)
+npx vitest run -t "near me"    # tests whose name matches
+npm run build                  # tsc --noEmit + vite build -> web/dist (~350 MB, mostly tiles)
+npm run preview -- --base /pa-crash-map/   # the built site as GitHub Pages serves it
+npm run deploy                 # build, then force-push web/dist to the gh-pages branch (= publish the live site)
+```
+
+The data (`data/`, `web/public/data`, `web/public/tiles`) is not in git. `npm run deploy` publishes whatever is in
+the local `web/public`, and `web/scripts/deploy.mjs` refuses to run if the data is missing. Publish only from a
+folder whose data was rebuilt from the same code. The README shows how to copy the live data from `gh-pages` instead.
+
+## Architecture
+
+**Pipeline (`pipeline/`)**, run in this order by `build.py`:
+1. `build.py` unzips the yearly PennDOT zips in `data/raw/` and writes one row per crash to
+   `data/processed/crashes.parquet`, plus `docs/DATA_QUALITY.md` (compared with `published_totals.csv`).
+   Code meanings live in `codes.py`. Codes stay numbers in the data, and `codes.json` turns them into words on the site.
+2. `summaries.py` writes the site's data files: chart JSONs, hexagon totals per year in 3 sizes (`hex/r5..r7`;
+   a flat-map hexagon grid from `hexgrid.py`, mirrored in `web/src/hexgrid.ts`), one crash parquet per year, and
+   `places.json`, `miles.json`, `hotspots.json` and `tours.json`, built with `places.py`, `miles.py`, `hotspots.py`
+   and `tours.py`. It stops the build (SystemExit) when a check fails, for example a town with no population.
+3. `tiles.py` writes one PMTiles file per year for the crash dots (zoom 13–14). Each dot carries the fields its
+   crash card needs, including a `stories` column.
+
+**Site (`web/src/`)**: `main.ts` (map, hexagons, dots, left panel, Near me) and `insights.ts` (right panel:
+charts, hot spots, place report card with rates, compare, stories). Pure logic lives in `stats.ts`, `state.ts`,
+`card.ts`, `rates.ts`, `near.ts` and `hotspots.ts`, so Vitest can test it. `state.ts` keeps years, filters and
+hour in the URL, and `whereSql()` turns them into SQL. Unfiltered views use the precomputed hexagon JSON. Any filter
+starts DuckDB-wasm (`db.ts`), which queries `data/crashes/<year>.parquet` over HTTP range requests.
+
+Data on the site is loaded through `loadJson`/`loadOnce` in `ui.ts`. Every data, tiles and DuckDB address goes
+through `fresh()`, which adds a `?v=<build tag>`. Without it, a browser can run new code on a cached old data file
+after a publish. Keep using `fresh()` for any new file the site loads.
+
+## Things that must stay true
+
+- **Facts only.** Never invent data, numbers or code meanings. Text on the site must be supported by the data, with
+  the numbers shown, in a neutral tone with no blame. No personal information, and nothing that links a crash to a
+  real person or news story.
+- **Stories are checked against the data.** `tours.py` counts every number in a story from the data. If a story's
+  claim stops being true after new data, the build stops and names the story. The rule for which crashes belong to
+  a story (`tours.MATCH`, `story_ids_sql()`) is also baked into the tiles' `stories` column, so changing it needs
+  `python -m pipeline.tiles`.
+- **Near me privacy.** The site reads the user's location only in the browser. Each `crashes/<year>.parquet` must
+  stay a single row group (`summaries.py` asserts this). Then DuckDB's HTTP range requests don't reveal which area
+  is being queried.
+- **Rates.** "Per 10,000 people a year" divides by person-years: the sum of each year's population, 2020 count plus
+  2021–2025 Census estimates. "Per 100 million miles driven" uses daily miles × days in the year (366 in leap years).
+  Miles data exists for 2021–2025 only, so the site disables it for other years. Town population comes from the Census
+  `sub-est2025.csv`. Towns whose Census code changed are mapped in `places.NEW_CODES`.
+- **The newest year is preliminary** everywhere. Stories and hot spots use the 5 newest complete years, so adding a
+  year needs no code change (README: "Add a new year of data").
+- Python DuckDB here has no `.fetchone()`. Use `.fetchall()[0]`.
+
+## Git worktrees
+
+Worktrees under `.claude/worktrees/` use Windows junctions for the big folders that aren't in git (for example
+`data/raw`, `web/node_modules`, `.venv`). Remove the junctions with `cmd /c rmdir <path>` **before** running
+`git worktree remove --force`. Otherwise the force remove deletes the real data they point to.
