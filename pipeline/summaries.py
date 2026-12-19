@@ -19,11 +19,14 @@ Files:
   hex/r5|r6|r7/<year>.json   hexagon totals (located crashes only), one file per year
   crashes/<year>.parquet     every crash of that year, for filtering in the browser, plus its hexagon
                              ids (r5, r6, r7) so filtered hexagons can be counted in the browser
-  places.json           every county and town: 2020 population and the box around its border, for search
+  places.json           every county and town: population by year and the box around its border, for search and rates
+  miles.json            miles driven a day in each county, by year (PennDOT), for rates per mile driven
   towns.geojson         each town's outline, for the town report card (from pipeline/places.py)
   tours.json            the 3 guided tours, with numbers counted from the data (pipeline/tours.py)
+  hotspots.json         the intersections with the most crashes in the newest 5 years (pipeline/hotspots.py)
 """
 
+import csv
 import gzip
 import json
 from datetime import date
@@ -31,7 +34,7 @@ from pathlib import Path
 
 import duckdb
 
-from pipeline import codes, hexgrid, places, tours
+from pipeline import codes, hexgrid, hotspots, miles, places, tours
 
 PROCESSED = Path("data/processed/crashes.parquet")
 WEB_DATA = Path("web/public/data")
@@ -92,13 +95,22 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
     })
 
     _write_hexes(con, out, years)
+    # miles driven in each county (Stage 11), read from PennDOT's PDFs once by pipeline/miles.py
+    with miles.CSV.open() as f:
+        _write(out / "miles.json", {"columns": ["year", "county", "daily_miles"],
+                                    "rows": [[int(v) for v in r.values()] for r in csv.DictReader(f)]})
+    # the same 5 years the map opens with (web/src/state.ts), so the hot spots match what you see first
+    _write(out / "hotspots.json", hotspots.hotspots(con, years[-5] if len(years) >= 5 else years[0], years[-1], tours.MATCH))
     if census:
         rows, towns = places.town_places(census)
         used = {c for (c,) in con.sql("select distinct municipality from crashes").fetchall()}
         rows = [r for r in rows if r[0] == "county" or r[1] in used]  # search only towns that have crashes
+        if no_people := [r[2] for r in rows if not r[3]]:  # the report card divides by it, so it can't be missing
+            raise SystemExit(f"No 2020 population for {no_people}: fix the match in pipeline/places.py, then rebuild.")
         towns["features"] = [f for f in towns["features"] if f["properties"]["code"] in used]
-        _write(out / "places.json", {"columns": ["kind", "code", "name", "population", "west", "south", "east", "north"],
-                                     "rows": rows})
+        _write(out / "places.json", {"columns": ["kind", "code", "name", "population", "west", "south", "east", "north",
+                                                 "population_by_year"],
+                                     "population_years": list(places.POP_YEARS), "rows": rows})
         _write(out / "towns.geojson", towns)
         population = {r[1]: r[3] for r in rows if r[0] == "county"}
         last_complete = years[-2]  # the newest year is preliminary
@@ -109,7 +121,13 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
     for year in years:
         con.sql(f"""copy (select c.* exclude (year), l.r5, l.r6, l.r7
                           from crashes c left join located l using (crn) where c.year = {year} order by crn)
-                    to '{(out / "crashes" / f"{year}.parquet").as_posix()}' (format parquet, compression zstd)""")
+                    to '{(out / "crashes" / f"{year}.parquet").as_posix()}' (format parquet, compression zstd,
+                                                                         row_group_size 1000000)""")
+    # Privacy (Stage 12, "Near me"): with ONE row group per file, DuckDB in the browser downloads the same parts
+    # of the file wherever the person is, so the file requests can't give away their location.
+    groups = con.sql(f"""select max(row_group_id) + 1 from parquet_metadata('{(out / "crashes").as_posix()}/*.parquet')
+                         group by file_name""").fetchall()
+    assert all(g == 1 for (g,) in groups), "every crash file must be one row group (see the comment above)"
 
 
 def _write_hexes(con, out: Path, years: list[int]) -> None:

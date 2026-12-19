@@ -20,6 +20,8 @@ from pathlib import Path
 
 import duckdb
 
+from pipeline.tours import story_ids_sql
+
 PROCESSED = Path("data/processed/crashes.parquet")
 POINTS = Path("data/processed/points")
 TILES = Path("web/public/tiles")
@@ -41,7 +43,9 @@ def export_points(parquet: Path = PROCESSED, out: Path = POINTS) -> list[Path]:
         # Dots are drawn in file order, so the last ones end up on top: serious injuries near the end,
         # fatal (severity 1) at the very end (decision 19). Sorting on the code number wouldn't work:
         # 0 means "property damage only". (false sorts before true.)
-        con.sql(f"""copy (select crn, severity, lat, lon, {", ".join(CARD_COLUMNS)} from '{parquet.as_posix()}'
+        # stories: the safety stories this crash matches, like "motorcycles,dark", for the link on its card (Stage 10)
+        con.sql(f"""copy (select crn, severity, lat, lon, {", ".join(CARD_COLUMNS)}, {story_ids_sql()} as stories
+                          from '{parquet.as_posix()}'
                           where year = {year} and location_status = 'ok'
                           order by severity = 1, severity = 2, crn)
                     to '{path.as_posix()}' (header)""")
@@ -68,8 +72,8 @@ def linux_path(path: Path, via_wsl: bool) -> str:
 TIPPECANOE_OPTIONS = [
     "--force", "--quiet", "-l", "crashes", "-Z", str(MIN_ZOOM), "-z", str(MAX_ZOOM),
     "-r1",  # keep EVERY crash at every zoom (tippecanoe normally drops points to save space)
-    "--no-feature-limit", "--no-tile-size-limit",  # never drop; we check tile sizes ourselves
-    "-T", "crn:string", "-T", "street:string",  # crn stays text so it matches the crash files
+    "--no-feature-limit", "--no-tile-size-limit",  # never drop; measured Dec 2026: biggest tile 75 KB (2025, zoom 13)
+    "-T", "crn:string", "-T", "street:string", "-T", "stories:string",  # crn stays text so it matches the crash files
 ]
 
 

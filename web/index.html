@@ -50,6 +50,12 @@
 
       <div class="totals" id="totals" aria-live="polite"></div>
 
+      <div class="near">
+        <button type="button" class="chip" id="near-me">Near me</button>
+        <span class="muted">Crashes within 1 mile. Your location stays on this device.</span>
+      </div>
+      <p class="muted near-status" id="near-status" aria-live="polite"></p>
+
       <details class="filters" id="filters">
         <summary>Filters <span id="filter-count"></span></summary>
         <div id="filter-groups"></div>
@@ -75,18 +81,20 @@
     <div class="hex-tip glass" id="hex-tip" hidden aria-hidden="true"></div>
 
     <details class="panel side glass" id="insights">
-      <summary><h2>Charts, report cards &amp; tours</h2></summary>
+      <summary><h2>Charts, hot spots &amp; stories</h2></summary>
       <div class="segmented tabs" role="group" aria-label="What to show">
         <button type="button" id="tab-charts-button" aria-controls="tab-charts">Charts</button>
         <button type="button" id="tab-place-button" aria-controls="tab-place" hidden>Place</button>
+        <button type="button" id="tab-hotspots-button" aria-controls="tab-hotspots">Hot spots</button>
         <button type="button" id="tab-compare-button" aria-controls="tab-compare">Compare</button>
-        <button type="button" id="tab-tours-button" aria-controls="tab-tours">Tours</button>
+        <button type="button" id="tab-tours-button" aria-controls="tab-tours">Stories</button>
       </div>
       <p class="status" id="insights-status" aria-live="polite"></p>
       <section id="tab-charts" aria-label="Charts"></section>
       <section id="tab-place" aria-label="Place report card" hidden></section>
+      <section id="tab-hotspots" aria-label="Intersection hot spots" hidden></section>
       <section id="tab-compare" aria-label="Compare" hidden></section>
-      <section id="tab-tours" aria-label="Guided tours" hidden></section>
+      <section id="tab-tours" aria-label="Safety stories" hidden></section>
     </details>
 
     <dialog class="about glass" id="about" aria-labelledby="about-title">
@@ -122,7 +130,10 @@
         <li data-us="ma">MassDOT doesn't count seriously injured people separately, so Massachusetts shows all injured
           people together, and some Pennsylvania filters (like speeding or alcohol) aren't offered.</li>
         <li>Crashes are placed where they happened. People in them may live somewhere else, so "per person" numbers
-          (using the 2020 Census from the U.S. Census Bureau) are only a rough guide.</li>
+          (using population from the U.S. Census Bureau) are only a rough guide.</li>
+        <li>Crash rates: per 10,000 people a year (U.S. Census Bureau population) and, for counties, per 100 million
+          miles driven (PennDOT Highway Statistics, 2021 onward). Places with few people, like small towns, can swing a
+          lot by chance.</li>
         <li><span id="about-missing"></span></li>
         <li><span id="about-hour"></span></li>
         <li data-us="pa">Totals here can differ slightly from PennDOT's yearly <em>Crash Facts</em> booklets, which are made on a

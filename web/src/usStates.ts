@@ -25,6 +25,8 @@ export type UsState = {
   flags: string[]; // which yes/no filters this state's data has (see FLAG_GROUPS in state.ts)
   compareCounties: [number | string, number | string]; // what "Compare" starts with
   crnHeading: string; // the crash number's heading in CSV downloads
+  hotspots: boolean; // has hotspots.json (pipeline/hotspots.py, Stage 9)
+  miles: boolean; // has miles.json, miles driven by county (pipeline/miles.py, Stage 11)
 };
 
 export const STATES: Record<UsState["key"], UsState> = {
@@ -44,9 +46,11 @@ export const STATES: Record<UsState["key"], UsState> = {
     },
     flags: ["pedestrian", "bicycle", "motorcycle", "hvy_truck_related", "school_bus", "young_driver", "mature_driver",
       "speeding_related", "alcohol_related", "drug_related", "distracted", "hit_run", "deer_related", "lane_departure",
-      "overturned", "intersection", "work_zone", "school_zone", "interstate", "turnpike", "curved_road", "wet_road", "icy_road"],
+      "overturned", "intersection", "work_zone", "school_zone", "interstate", "turnpike", "curved_road", "wet_road", "icy_road",
+      "snow_slush_road", "dark"],
     compareCounties: [67, 2], // Philadelphia, Allegheny
     crnHeading: "penndot_crash_number",
+    hotspots: true, miles: true,
   },
   ma: {
     key: "ma", name: "Massachusetts", agency: "MassDOT", agencyLong: "Massachusetts Department of Transportation (MassDOT)",
@@ -67,6 +71,7 @@ export const STATES: Record<UsState["key"], UsState> = {
     flags: ["pedestrian", "bicycle", "school_bus", "hit_run", "work_zone", "wet_road", "icy_road"],
     compareCounties: ["SUFFOLK", "WORCESTER"],
     crnHeading: "massdot_crash_number",
+    hotspots: false, miles: false, // not made for Massachusetts yet
   },
 };
 

@@ -313,6 +313,10 @@ select option { background: #181a20; color: #f5f7fa; }
 }
 .dot { border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.75); }
 :root.light .dot { border-color: rgba(255, 255, 255, 0.9); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.legend-row .link { padding: 0; font-size: 12px; }
+/* Hot spots (Stage 9): the zoomed-out glow and the zoomed-in ring, as on the map (web/src/hotspots.ts) */
+.swatch.glow { border-radius: 50%; background: radial-gradient(circle, #e9fdff 0 22%, #000 23% 30%, rgba(34, 211, 238, 0.8) 31%, rgba(34, 211, 238, 0) 72%); }
+.swatch.ring { border-radius: 50%; border: 2.5px solid #22d3ee; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); box-sizing: border-box; }
 .status { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
 .status:empty { display: none; }
 
@@ -404,6 +408,7 @@ select option { background: #181a20; color: #f5f7fa; }
   max-height: calc(100% - 108px); /* keeps bottom-right MapLibre attribution clear */
 }
 .tabs { margin: 2px 0 10px; }
+.tabs button { white-space: nowrap; padding: 6px 4px; } /* 5 tabs fit on a phone */
 .muted { color: var(--muted); font-size: 12px; margin: 6px 0; line-height: 1.4; }
 .chart {
   margin: 12px 0; padding: 12px 12px 10px;
@@ -420,6 +425,11 @@ select option { background: #181a20; color: #f5f7fa; }
   font-size: 11.5px; color: var(--series); font-weight: 600;
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
+/* Near me (Stage 12) and story links (Stage 10) */
+.near { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+.near .muted { font-size: 0.85em; }
+.near-status:empty { display: none; }
+.story-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .place-name { font-size: 16px; margin-top: 4px; }
 .chart select { margin: 0 0 8px; width: 100%; }
 .check { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); margin-bottom: 8px; cursor: pointer; }
@@ -521,6 +531,15 @@ button.bar-row:hover { background: var(--hover); }
 .tour span { color: var(--muted); font-size: 12px; line-height: 1.4; }
 .tour-nav { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 4px; }
 .tour-nav button:disabled { opacity: 0.35; cursor: default; }
+.spots { list-style: none; padding: 0; margin: 0; }
+.spots-head { display: flex; justify-content: space-between; padding: 0 8px; }
+.spot { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 8px; width: 100%; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--glass-line); padding: 7px 8px; cursor: pointer; font-size: 12.5px; }
+.spot:hover { background: var(--hover); }
+.spot-rank { color: var(--muted); font-variant-numeric: tabular-nums; }
+.spot-name { display: grid; min-width: 0; }
+.spot-name span { color: var(--muted); font-size: 12px; }
+.spot-count { font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* Time-lapse: the year or hour being shown, big, at the top middle of the map */
 .playing {

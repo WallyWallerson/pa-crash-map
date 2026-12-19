@@ -111,3 +111,52 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     are straight, pointy side up, in neat rows. Same 3 sizes (about 250, 36 and 5 km² on the ground in PA).
 67. No empty zoom between hexagons and dots: hexagons fade from 80% (zoom 6) to 35% at zoom 13, where the dots
     start, then fade to 0 by zoom 13.5 underneath the dots. Before, they were nearly invisible from about zoom 12.
+68. Hexagons never disappear while zooming. Each size used to hide itself at a fixed zoom (8 and 10.5) while the
+    next size was still downloading and being built, so the map went blank for a moment, and again after every
+    change to years or filters. Now a size only takes over once its data is ready (`showOnly` in `web/src/main.ts`);
+    until then the old size stays on screen, and the size on screen is never emptied. Decision 55's download
+    savings stay. The legend describes the size on screen.
+    If the new data can't be downloaded (say, a phone lost signal), the old size is hidden instead of showing old
+    numbers under the new legend, and the map says something went wrong.
+69. Hexagon sizes cross-fade: when a new size is ready, it fades in while the old one fades out over 0.35 seconds
+    (`showOnly` in `web/src/main.ts`), instead of a hard swap. Visitors whose device asks for less motion
+    (prefers-reduced-motion) get the instant swap.
+70. Intersection hot spots (Stage 9). PennDOT has no intersection ID, so one intersection = crashes PennDOT marked
+    "at an intersection" (INTERSECTION flag), with the same two street names (either order) from ROADWAY, mapped
+    within 150 m (~500 ft) of each other (the same two streets can cross twice, like Fifth Av and Penn Av in
+    Pittsburgh). Crashes with one street name or no location are left out (2.5% of mapped intersection crashes).
+    Ranked by all crashes in the newest 5 years (the map's opening years); the 20-year total is on the card.
+    At most 50 are shown: enough to show where the busiest corners cluster, few enough that the zoomed-out map
+    stays clean and the list stays short (number 48 now has 39 crashes in 5 years). A tie at the cut-off is
+    left out rather than picked by chance (48 shown now).
+    The list doesn't follow the year and filter settings, and says so.
+71. Hot spot look: a soft cyan glow when zoomed out (cyan isn't in the magma hexagon colors or the dot colors),
+    fading into a cyan ring with a dark edge from zoom 12 to 13, where the crash dots start. Clicking a crash dot
+    inside a ring still opens that crash; clicking elsewhere in the ring opens the hot spot card.
+72. Safety stories (Stage 10) extend the Stage 6 tours instead of a second system: same file (tours.json), same
+    panel tab, renamed "Stories". Four new ones, each picked because the pattern is strong in 2020-2024 and its
+    columns are in the data dictionary: snow and ice (SNOW_SLUSH_ROAD, ICY_ROAD, SV_RUN_OFF_RD), motorcycles
+    (MOTORCYCLE), after dark (ILLUMINATION codes 2, 3, 6), intersections (INTERSECTION, COLLISION_TYPE 4 = angle,
+    RUNNING_RED_LT, RUNNING_STOP_SIGN). Each main claim is checked when the data is built (the build stops if a
+    new year no longer supports it), and every number in the text is counted from the data.
+73. Story links: each story has a rule for which crashes it's about (pipeline/tours.py MATCH). The map tiles carry
+    each crash's matching story ids ("stories"), so a crash card links to them with nothing extra to load. A hot
+    spot links to a story when more than half of its crashes in 2021-2025 match it (so every hot spot links to
+    Intersections). The 2020 story is about a year, not a kind of crash, so nothing links to it.
+74. New filters "Dark" (ILLUMINATION 2, 3, 6: not a PennDOT yes/no flag, so state.ts has its SQL) and "Snowy road"
+    (SNOW_SLUSH_ROAD), so the stories can set them and anyone can use them.
+75. Crash rates (Stage 11) replace the mixed per-1,000 / per-100,000 numbers with two units: per 10,000 people a
+    year, and per 100 million miles driven (the usual road-safety unit). Rates are the default on the top-10
+    counties chart; a switch shows plain numbers. Population: Census, each year's own number (the April 2020
+    count, then July estimates 2021-2025; earlier years use the 2020 count). Miles: PennDOT Highway Statistics
+    "Travel by jurisdiction", daily miles on all public roads in each county, times the days in the year; 2021-2025
+    only, so per-mile rates are off for earlier years. PennDOT has no town miles, so towns get per-person rates only.
+    The PDFs are read once by pipeline/miles.py into pipeline/county_miles.csv (in git), checked row by row and
+    against PennDOT's statewide total. Every place card says small places can swing a lot by chance. No top-10
+    towns list: tiny towns would fill it by chance.
+76. "Near me" (Stage 12) is a button in the Explore panel, separate from the map's location button (decision 24).
+    It asks the browser for the location once, then on this device: draws a dashed 1-mile circle, counts the
+    crashes inside it (DuckDB, same years and filters as the map) and finds the nearest of the hot spots. Nothing
+    about the location is sent or saved: no request contains it, and every crash file is ONE parquet row group
+    (pipeline/summaries.py checks this), so the browser downloads the same parts of the files wherever you are.
+    Outside Pennsylvania's box nothing is looked up. The circle disappears when its card closes.

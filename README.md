@@ -3,7 +3,7 @@
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data.
 
-> Status: Stage 0 (setup). Later stages will fill in this README.
+> Status: live at https://wallywallerson.github.io/pa-crash-map/ (Stages 0-8 done).
 
 ## Where the data comes from (free, no account)
 
@@ -17,7 +17,8 @@ Put the zips in `data/raw/` and the dictionary PDF in `docs/`.
 Borders and population (Stage 6) come from the U.S. Census Bureau (public domain, no account). The pipeline
 downloads the 3 files (about 21 MB) into `data/raw/census/` by itself the first time:
 - 2020 town and county outlines: https://www2.census.gov/geo/tiger/GENZ2020/shp/
-- 2020 population: https://www2.census.gov/programs-surveys/popest/datasets/2020-2024/cities/totals/sub-est2024.csv
+- Population by year (2020 count, 2021-2025 estimates): https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/cities/totals/sub-est2025.csv
+- Miles driven by county (PennDOT Highway Statistics, "Travel by jurisdiction", one PDF per year): see `pipeline/miles.py`
 DuckDB also downloads its free "spatial" add-on (for reading map shapes) once, from duckdb.org.
 
 ## Tools you need
@@ -117,8 +118,21 @@ cd web
 npm install
 npm run dev
 ```
-and open http://localhost:5173. `npm run build` makes the finished site in `web/dist/` (about 345 MB, mostly
-map tiles), and `npm test` runs the website tests.
+and open http://localhost:5173.
+
+`npm run build` makes the finished site in `web/dist/` (about 345 MB, mostly map tiles), and `npm test` runs
+the website tests.
+
+Shortcut, to run the website without rebuilding the data: copy the finished data files from the live site
+(the `gh-pages` branch, about 335 MB) into `web/public`. These work the same on Mac and Windows (Windows 10 and
+later come with `tar`); the file in between keeps PowerShell from garbling the data on the way:
+```
+git fetch --depth 1 origin gh-pages
+git archive -o gh-pages.tar FETCH_HEAD tiles data
+mkdir web/public
+tar -xf gh-pages.tar -C web/public
+```
+(If `mkdir` says the folder already exists, that's fine.) Then delete `gh-pages.tar`.
 
 How it fits together:
 - `web/src/main.ts`: the map (MapLibre), hexagons, dots, the left panel, search, light/dark, time-lapse, CSV of the screen
@@ -127,6 +141,7 @@ How it fits together:
 - `web/src/stats.ts`: plain math (adding up years, color steps, legend labels, CSV text), tested with Vitest
 - `web/src/ui.ts`: small helpers shared by the files above
 - `web/src/card.ts`: the words on a crash card
+- `web/src/hotspots.ts`: intersection hot spots on the map (glow, ring) and the words on a hot spot card
 - `web/src/state.ts`: years, filters and hour, kept in the address bar so a link shows the same view
 - `web/src/db.ts`: DuckDB in the browser, only started when a filter is used
 - `web/scripts/gzip-duckdb.mjs`: compresses DuckDB's 36 MB engine file to 8 MB, so the first filter loads faster
@@ -138,6 +153,33 @@ How it fits together:
   To see how Census towns were matched to PennDOT's town codes, run `python -m pipeline.places`.
 - `tours.json`: the 3 guided tours (`pipeline/tours.py`). Their numbers are counted from the data, and the build
   stops with an error if new data no longer supports a story.
+
+## Hot spots (Stage 9)
+
+`python -m pipeline.summaries` also makes `hotspots.json`: the intersections with the most crashes of any kind in
+the newest 5 years (`pipeline/hotspots.py`; how one intersection is counted is explained at the top of that file).
+To remake only this file, run `python -m pipeline.hotspots`. On the map, hot spots glow cyan when zoomed out and
+get a ring when zoomed in; click one for its numbers. The **Hot spots** tab in the right panel lists them all.
+
+## Near me (Stage 12)
+
+The **Near me** button (Explore panel) counts crashes within 1 mile of you and names the nearest hot spot. The
+location stays in the browser; the logic is in `web/src/near.ts`. Privacy depends on each crash file being one
+parquet row group: `pipeline/summaries.py` checks it.
+
+## Crash rates (Stage 11)
+
+Counties and towns show crashes and deaths per 10,000 people a year; counties also per 100 million miles driven
+(2021 onward). Miles driven come from PennDOT PDFs, read once into `pipeline/county_miles.csv`. When PennDOT
+publishes a new year, add it to `YEARS` in `pipeline/miles.py` and run `python -m pipeline.miles`
+(needs `pdftotext`: Mac `brew install poppler`; on Windows it comes with Git for Windows).
+
+## Safety stories (Stage 10)
+
+The **Stories** tab (the Stage 6 tours, plus snow and ice, motorcycles, after dark and intersections) walks through
+patterns in the data; each step moves the map and sets the filters. All story text and checks are in
+`pipeline/tours.py`. Crash cards and hot spot cards link to the stories they match. Because the map tiles carry
+those links, changing which crashes a story matches needs the tiles rebuilt: `python -m pipeline.tiles`.
 
 ## Polish (Stage 7)
 
