@@ -86,8 +86,14 @@ export const isFiltered = (s: State) => s.severity.length > 0 || s.flags.length 
 /** The filters as SQL for DuckDB. Only names from the lists above ever get in, never typed text. */
 export function whereSql(s: State, us: UsState = US): string {
   const parts: string[] = [];
-  const severity = s.severity.flatMap((g) => us.severityGroups[g]?.values ?? []);
-  if (severity.length) parts.push(`severity in (${severity.map(sqlValue).join(", ")})`);
+  // A crash matches if it fits ANY picked button. Each button checks the severity column, or its own (usStates.ts).
+  const byColumn = new Map<string, (number | string)[]>();
+  for (const g of s.severity) {
+    const rule = us.severityGroups[g];
+    if (rule) byColumn.set(rule.column ?? "severity", [...(byColumn.get(rule.column ?? "severity") ?? []), ...rule.values]);
+  }
+  const sev = [...byColumn].map(([column, values]) => `${column} in (${values.map(sqlValue).join(", ")})`);
+  if (sev.length) parts.push(sev.length === 1 ? sev[0] : `(${sev.join(" or ")})`);
   for (const f of s.flags) if (us.flags.includes(f)) parts.push(CODE_FILTERS[f]?.sql ?? `${f} = 1`);
   if (s.hour !== null) parts.push(`hour = ${Math.trunc(s.hour)}`);
   return parts.length ? parts.join(" and ") : "true";

@@ -13,7 +13,7 @@ HEADER = ["CRASH_NUMB", "YEAR", "CRASH_DATE", "CRASH_TIME", "CRASH_STATUS", "CNT
           "CRASH_SEVERITY_DESCR", "MAX_INJR_SVRTY_CL", "AMBNT_LIGHT_DESCR", "ROAD_SURF_COND_DESCR",
           "MANR_COLL_DESCR", "RDWY_JNCT_TYPE_DESCR", "WEATH_COND_DESCR", "NUMB_FATAL_INJR", "NUMB_NONFATAL_INJR",
           "NUMB_VEHC", "LAT", "LON", "RDWY", "STREET_NUMB", "HIT_RUN_DESCR", "WORK_ZONE_RELD_DESCR",
-          "SCHL_BUS_RELD_DESCR", "NON_MTRST_TYPE_CL", "FIRST_HRMF_EVENT_DESCR"]
+          "SCHL_BUS_RELD_DESCR", "NON_MTRST_TYPE_CL", "FIRST_HRMF_EVENT_DESCR", "GEOCODING_METHOD_NAME"]
 
 
 def crash(numb, **values):
@@ -27,7 +27,8 @@ def crash(numb, **values):
             "LAT": "42.35", "LON": "-71.06",  # a point in Boston
             "RDWY": "  MAIN   STREET ", "STREET_NUMB": "12", "HIT_RUN_DESCR": "No hit and run",
             "WORK_ZONE_RELD_DESCR": "No", "SCHL_BUS_RELD_DESCR": "No, school bus not involved",
-            "NON_MTRST_TYPE_CL": "", "FIRST_HRMF_EVENT_DESCR": "Collision with motor vehicle in traffic"}
+            "NON_MTRST_TYPE_CL": "", "FIRST_HRMF_EVENT_DESCR": "Collision with motor vehicle in traffic",
+            "GEOCODING_METHOD_NAME": "At Intersection"}
     return base | values
 
 

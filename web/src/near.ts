@@ -33,11 +33,6 @@ export function nearestSpot(spots: Spot[], here: [number, number]): { spot: Spot
   return best;
 }
 
-// Pennsylvania's outer box. Outside it there are no crashes to count, so nothing is looked up.
-const PA = { west: -80.53, south: 39.71, east: -74.68, north: 42.27 };
-export const inPennsylvania = ([lon, lat]: [number, number]) =>
-  lon >= PA.west && lon <= PA.east && lat >= PA.south && lat <= PA.north;
-
 /** A circle of `miles` around a point, as map coordinates (for the dashed outline on the map). */
 export function circle([lon, lat]: [number, number], miles: number, steps = 64): [number, number][] {
   const dLat = miles / 69, dLon = miles / (69 * Math.cos((lat * Math.PI) / 180));

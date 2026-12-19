@@ -24,7 +24,7 @@ from pathlib import Path
 
 import duckdb
 
-from pipeline import build_ma, hexgrid, places_ma, tours_ma
+from pipeline import build_ma, hexgrid, hotspots_ma, places_ma, tours_ma
 from pipeline.summaries import CONDITIONS, _table, _write, size_report
 
 PROCESSED = Path("data/processed/ma_crashes.parquet")
@@ -95,6 +95,9 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
         _write(out / "towns.geojson", towns)
         closed = [y for y in years if y not in open_years]  # the tours only talk about years MassDOT has closed
         _write(out / "tours.json", tours_ma.tours(con, closed[-5], closed[-1]))
+
+    # the intersections with the most crashes in the years the map opens with (pipeline/hotspots_ma.py)
+    _write(out / "hotspots.json", hotspots_ma.hotspots(con, years[-5] if len(years) >= 5 else years[0], years[-1]))
 
     # One parquet file per year with every crash, for filters, charts and CSV download in the browser.
     (out / "crashes").mkdir(parents=True, exist_ok=True)

@@ -11,7 +11,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
 import { hexBoundary } from "./hexgrid";
-import { NEAR_MILES, circle, inPennsylvania, nearestSpot, withinSql } from "./near";
+import { NEAR_MILES, circle, nearestSpot, withinSql } from "./near";
 import { crashCard, matchingStories, wordsAsCodes, type Codes, type CrashProps, type Story } from "./card";
 import { hourName } from "./charts";
 import { HOTSPOT_LAYERS, addHotspotLayers, setHotspotTheme, spotCard, spotPlace, type Hotspots, type Spot } from "./hotspots";
@@ -19,7 +19,7 @@ import { downloadCsv, initInsights } from "./insights";
 import {
   CODE_FILTERS, FLAG_GROUPS, isFiltered, parseState, stateToSearch, whereSql, yearRange, type Measure, type SeverityGroup, type State,
 } from "./state";
-import { STATES, US, measureSql } from "./usStates";
+import { STATES, US, inState, measureSql } from "./usStates";
 import { colorBreaks, legendLabels, sumTable, type Table } from "./stats";
 import { $, el, fmt, fresh, loadJson, loadOnce, query, yearsText } from "./ui";
 import "./style.css";
@@ -294,8 +294,12 @@ const DOT_GROUPS = (["killed", "serious", "injury"] as const).filter((g) => US.s
 /** A map style value that depends on the dot's severity group: one value per group in DOT_GROUPS order
  *  (killed, serious, injury; a shorter list stops early), then `other` for everything else. */
 function bySeverity<T extends string | number>(values: T[], other: T): ExpressionSpecification {
-  const pairs = values.flatMap((v, i) => [US.severityGroups[DOT_GROUPS[i]]!.values, v]);
-  return ["match", ["get", "severity"], ...pairs, other] as unknown as ExpressionSpecification;
+  // the first group the dot fits wins, so a Massachusetts crash with a serious worst injury is a serious dot
+  const pairs = values.flatMap((v, i) => {
+    const rule = US.severityGroups[DOT_GROUPS[i]]!;
+    return [["in", ["get", rule.column ?? "severity"], ["literal", rule.values]], v];
+  });
+  return ["case", ...pairs, other] as unknown as ExpressionSpecification;
 }
 const dotLayers = new Set<number>(); // years that have a dot layer on the map
 const dotLayerIds = () => [...dotLayers].map((y) => `dots${y}`);
@@ -359,9 +363,11 @@ function storyLinks(ids: string | string[] | undefined): HTMLElement[] {
     textContent: `Story: ${s.title} →`, onclick: () => { popup.remove(); void insights.openStory(s.id); } })))];
 }
 
-function dotColorFor(severity: unknown): string {
+/** A crash dot's color, from its tile properties (the same rule as bySeverity). */
+function dotColorFor(props: Record<string, unknown>): string {
   for (const g of DOT_GROUPS) {
-    if (US.severityGroups[g]?.values.includes(severity as never)) return DOT_STYLE[g]!.color;
+    const rule = US.severityGroups[g]!;
+    if (rule.values.includes(props[rule.column ?? "severity"] as never)) return DOT_STYLE[g]!.color;
   }
   return OTHER_DOT.color;
 }
@@ -386,7 +392,7 @@ function showCards(features: MapGeoJSONFeature[], at: LngLat) {
       box.append(el("nav", {}, prev, `${index + 1} of ${crashes.length} crashes here`, next));
     }
     const badge = el("div", { className: "card-badge" },
-      swatch("card-badge-dot", `background:${dotColorFor(f.properties.severity)}`),
+      swatch("card-badge-dot", `background:${dotColorFor(f.properties)}`),
       `${year}`);
     box.append(
       badge,
@@ -406,7 +412,7 @@ const spotByRank = new Map(hotspots.spots.map((s) => [s.rank, s]));
 const hotspotLayersHere = () => HOTSPOT_LAYERS.filter((id) => map.getLayer(id));
 
 function showSpotCard(spot: Spot) {
-  const card = spotCard(codes, hotspots, spot, meta.preliminary_year);
+  const card = spotCard(codes, hotspots, spot, unfinished, US.agency);
   popup.setDOMContent(el("div", { className: "card" }, el("h3", { textContent: card.title }),
     ...card.lines.map((t) => el("p", { textContent: t })), ...storyLinks(spot.stories),
     el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t })))));
@@ -438,20 +444,21 @@ function drawNearCircle(here: [number, number] | null) {
 }
 
 async function showNearMe(here: [number, number]) {
-  if (!inPennsylvania(here)) {
-    nearStatus.textContent = "You seem to be outside Pennsylvania. This map only has crashes in Pennsylvania.";
+  if (!inState(US, here)) {
+    nearStatus.textContent = `You seem to be outside ${US.name}. This map only has crashes in ${US.name}.`;
     return;
   }
   const s = state;
   nearStatus.textContent = "Counting crashes near you… (the first time loads an 8 MB engine)";
   const [t] = await query(yearRange(s), `select count(*)::int as crashes, coalesce(sum(fatal_count), 0)::int as deaths,
-    coalesce(sum(serious_injury_count), 0)::int as serious from crashes
+    coalesce(sum(${US.injurySql}), 0)::int as injured from crashes
     where location_status = 'ok' and ${whereSql(s)} and ${withinSql(here, NEAR_MILES)}`);
   const n = (v: unknown, one: string, many: string) => `${fmt(v as number)} ${v === 1 ? one : many}`;
   const spot = nearestSpot(hotspots.spots, here);
   const box = el("div", { className: "card" }, el("h3", { textContent: "Near you" }),
     el("p", { textContent: `Within ${NEAR_MILES} mile, ${yearsText(s)}: ${n(t.crashes, "crash", "crashes")} · ` +
-      `${n(t.deaths, "death", "deaths")} · ${n(t.serious, "serious injury", "serious injuries")}.` +
+      `${n(t.deaths, "death", "deaths")} · ` +
+      (INJURY === "serious_injuries" ? n(t.injured, "serious injury", "serious injuries") : n(t.injured, "person injured", "people injured")) + "." +
       (isFiltered(s) ? " Only crashes that match your filters." : "") }));
   if (spot) {
     const place = spotPlace(codes, spot.spot);
@@ -460,8 +467,9 @@ async function showNearMe(here: [number, number]) {
       el("button", { type: "button", className: "chip", textContent: "Go to that hot spot →", onclick: () => goToSpot(spot.spot) }));
   }
   box.append(el("div", { className: "footer" },
-    el("div", { textContent: "Your location stays on this device: it isn't sent or saved. Crashes are counted where PennDOT mapped them." }),
-    ...(s.to >= meta.preliminary_year ? [el("div", { textContent: `${meta.preliminary_year} data is preliminary: PennDOT is still receiving reports.` })] : [])));
+    el("div", { textContent: `Your location stays on this device: it isn't sent or saved. Crashes are counted where ${US.agency} mapped them.` }),
+    ...(unfinished.some((y) => y >= s.from && y <= s.to)
+      ? [el("div", { textContent: `Includes years ${US.agency} is still receiving reports for (marked * in the year lists).` })] : [])));
   nearStatus.textContent = "";
   popup.remove();
   drawNearCircle(here);

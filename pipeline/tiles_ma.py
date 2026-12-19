@@ -18,7 +18,8 @@ POINTS = Path("data/processed/points_ma")
 TILES = Path("web/public/tiles/ma")
 # What the MA crash card shows: like PA's, but injuries are one number (MassDOT doesn't split them by level).
 CARD_COLUMNS = ["month", "day_of_week", "hour", "street", "county", "municipality", "fatal_count",
-                "nonfatal_injury_count", "vehicle_count", "collision_type", "weather1", "illumination", "road_condition"]
+                "nonfatal_injury_count", "vehicle_count", "collision_type", "weather1", "illumination", "road_condition",
+                "max_injury"]  # max_injury: the map colors a crash with a serious worst injury as a serious dot
 
 
 def export_points(parquet: Path = PROCESSED, out: Path = POINTS) -> list[Path]:

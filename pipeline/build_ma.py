@@ -36,6 +36,7 @@ TEXT_COLUMNS = {
     "road_condition": "ROAD_SURF_COND_DESCR",
     "collision_type": "MANR_COLL_DESCR",
     "intersect_type": "RDWY_JNCT_TYPE_DESCR",
+    "geocode_method": "GEOCODING_METHOD_NAME",  # MA only: how MassDOT put the crash on the map (hot spots use it)
 }
 
 # Yes/no flags (1 / 0), each from MassDOT's own words. Anything else ("Unknown", "Not reported", blank)

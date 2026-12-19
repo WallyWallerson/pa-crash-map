@@ -19,11 +19,12 @@ def make_parquet(tmp_path):
     ]
     values = ", ".join(
         f"('MA', '{c}', {y}, 7, 6, 17, 'SUFFOLK', 'BOSTON', '{s}', 'Clear', 'Daylight', 'Dry', 'Angle', "
-        f"'T-intersection', {f}, {i}, 2, {la if la else 'NULL'}, {lo if lo else 'NULL'}, 'MAIN STREET', '{st}', '{loc}')"
+        f"'T-intersection', {f}, {i}, 2, {la if la else 'NULL'}, {lo if lo else 'NULL'}, 'MAIN STREET', '{st}', '{loc}', "
+        f"'At Intersection', 'Possible Injury (C)')"
         for c, y, s, f, i, st, loc, la, lo in rows)
     duckdb.sql(f"""copy (select * from (values {values}) t(state, crn, year, month, day_of_week, hour, county,
         municipality, severity, weather1, illumination, road_condition, collision_type, intersect_type, fatal_count,
-        nonfatal_injury_count, vehicle_count, lat, lon, street, crash_status, location_status))
+        nonfatal_injury_count, vehicle_count, lat, lon, street, crash_status, location_status, geocode_method, max_injury))
         to '{path.as_posix()}' (format parquet)""")
     return path
 
@@ -43,6 +44,8 @@ def test_summaries(tmp_path):
     assert by_year["rows"] == [[2023, 3, 1, 3, 1, 1], [2024, 2, 0, 3, 0, 0]]
     assert "serious_injuries" not in read(out / "by_county.json")["columns"]
     assert "Wet" in read(out / "labels.json")["road_condition"]  # MassDOT's own words
+    spots = read(out / "hotspots.json")  # one point per located crash here: 4 hot spots, the injured ones first
+    assert spots["method"] == "point" and [s["crashes"] for s in spots["spots"]] == [1, 1, 1, 1]
 
 
 def test_hexagons_count_only_located_crashes(tmp_path):

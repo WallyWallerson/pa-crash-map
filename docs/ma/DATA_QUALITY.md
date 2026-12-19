@@ -50,4 +50,4 @@ but are left off the map, like crashes with no location.
 - Words not in pipeline/ma_values.csv: none.
 - Yes/no flags, crashes marked yes: hit_run 219,134, work_zone 64,902, school_bus 47,675, wet_road 578,379, icy_road 73,487, snow_slush_road 180,271, pedestrian 57,967, bicycle 36,610.
 - Yes/no flags left empty because MassDOT says unknown / not reported: hit_run 16,446, work_zone 77,171, school_bus 74,575, wet_road 76,391, icy_road 76,391, snow_slush_road 76,391.
-- ma_crashes.parquet size: 76.2 MB.
+- ma_crashes.parquet size: 77.4 MB.

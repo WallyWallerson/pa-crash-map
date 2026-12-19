@@ -2,11 +2,11 @@
 import { describe, expect, test, vi } from "vitest";
 import { crashCard, hourText, matchingStories, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
-import { STATES, sqlValue, stateFromSearch } from "./usStates";
+import { STATES, inState, sqlValue, stateFromSearch } from "./usStates";
 import { colorBreaks, legendLabels, sumTable, toCsv } from "./stats";
 import { loadOnce } from "./ui";
 import { hexBoundary } from "./hexgrid";
-import { circle, inPennsylvania, milesBetween, nearestSpot, withinSql } from "./near";
+import { circle, milesBetween, nearestSpot, withinSql } from "./near";
 import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, statePeople, type People } from "./rates";
 import { spotCard, spotShapes, type Hotspots, type Spot } from "./hotspots";
 
@@ -171,7 +171,7 @@ describe("Massachusetts (Stage MA-4)", () => {
 
   test("filters Massachusetts doesn't have are dropped from a link", () => {
     const s = parseState("?state=ma&show=serious_injuries&sev=killed,serious&flags=pedestrian,alcohol_related", MA_YEARS, STATES.ma);
-    expect(s).toMatchObject({ show: "crashes", severity: ["killed"], flags: ["pedestrian"] });
+    expect(s).toMatchObject({ show: "crashes", severity: ["killed", "serious"], flags: ["pedestrian"] });
     expect(parseState("?show=injuries", MA_YEARS, STATES.ma).show).toBe("injuries");
     expect(parseState("?show=injuries", YEARS).show).toBe("crashes"); // Pennsylvania has no "injuries" measure
   });
@@ -181,6 +181,10 @@ describe("Massachusetts (Stage MA-4)", () => {
     expect(stateToSearch(s, MA_YEARS, STATES.ma)).toBe("?state=ma&sev=killed,unknown&flags=hit_run");
     expect(whereSql(s, STATES.ma)).toBe("severity in ('Fatal injury', 'Not Reported', 'Unknown', 'Reported but invalid') and hit_run = 1");
     expect(sqlValue("O'BRIEN")).toBe("'O''BRIEN'");
+    // Massachusetts' serious injury checks the worst-injury column; picked with another button, either one counts
+    const both = { ...defaultState(MA_YEARS), severity: ["killed", "serious"] as SeverityGroup[] };
+    expect(whereSql(both, STATES.ma)).toBe("(severity in ('Fatal injury') or max_injury in ('Suspected Serious Injury (A)', 'Non-fatal injury - Incapacitating'))");
+    expect(whereSql({ ...both, severity: ["killed", "serious"] }, STATES.pa)).toBe("severity in (1, 2)"); // one column: as before
     expect(sqlValue(2301)).toBe("2301");
   });
 
@@ -204,7 +208,7 @@ describe("hot spot card", () => {
 
   test("names the place and shows only the counts, with the years they cover", () => {
     const s = spot();
-    const card = spotCard(CODES, data([spot({ rank: 1 }), s]), s, 2025);
+    const card = spotCard(CODES, data([spot({ rank: 1 }), s]), s, [2025]);
     expect(card.title).toBe("Hot spot: Fifth Av & Penn Av");
     expect(card.lines).toEqual([
       "Pittsburgh City, Allegheny County",
@@ -218,7 +222,20 @@ describe("hot spot card", () => {
   });
 
   test("no preliminary note when the newest year is finished", () => {
-    expect(spotCard(CODES, data([spot()]), spot(), 2026).footer).toHaveLength(1);
+    expect(spotCard(CODES, data([spot()]), spot(), [2026]).footer).toHaveLength(1);
+  });
+
+  test("a Massachusetts hot spot: MassDOT's words, people injured, its own rule and open years", () => {
+    const codes = wordsAsCodes({ collision_type: ["Angle"] }, { rows: [["county", "HAMPSHIRE", "Hampshire"], ["town", "NORTHAMPTON", "Northampton"]] });
+    const ma = spot({ name: "BRIDGE ST & DAMON RD", county: "HAMPSHIRE", municipality: "NORTHAMPTON", crashes: 10,
+      serious_injuries: undefined, injuries: 4, types: [["Angle", 5]] });
+    const card = spotCard(codes, { ...data([ma]), from: 2022, to: 2026, method: "point" }, ma, [2024, 2025, 2026], "MassDOT");
+    expect(card.title).toBe("Hot spot: Bridge St & Damon Rd");
+    expect(card.lines[0]).toBe("Northampton, Hampshire County");
+    expect(card.lines[2]).toBe("2022–2026: 10 crashes · 1 person killed · 4 people injured.");
+    expect(card.lines[3]).toBe("Most common kinds of crash: Angle 50%.");
+    expect(card.footer[0]).toContain("MassDOT placed on this intersection's point");
+    expect(card.footer[1]).toBe("2024–2026 data are preliminary: MassDOT is still receiving reports.");
   });
 
   test("map points carry the rank, so a click finds the hot spot", () => {
@@ -300,9 +317,11 @@ describe("near me", () => {
     expect(nearestSpot([], cityHall)).toBeNull();
   });
 
-  test("only looks things up inside Pennsylvania", () => {
-    expect(inPennsylvania(cityHall)).toBe(true);
-    expect(inPennsylvania([-74.006, 40.7128])).toBe(false); // New York City
+  test("only looks things up inside the state the page shows", () => {
+    expect(inState(STATES.pa, cityHall)).toBe(true);
+    expect(inState(STATES.pa, [-74.006, 40.7128])).toBe(false); // New York City
+    expect(inState(STATES.ma, [-71.0589, 42.3601])).toBe(true); // Boston
+    expect(inState(STATES.ma, cityHall)).toBe(false);
   });
 
   test("the SQL keeps only numbers from the location, and uses the 1-mile box", () => {

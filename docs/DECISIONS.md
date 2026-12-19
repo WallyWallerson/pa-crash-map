@@ -160,3 +160,24 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     about the location is sent or saved: no request contains it, and every crash file is ONE parquet row group
     (pipeline/summaries.py checks this), so the browser downloads the same parts of the files wherever you are.
     Outside Pennsylvania's box nothing is looked up. The circle disappears when its card closes.
+77. Merging Massachusetts with Stages 9-12 (Dec 2026). Pennsylvania keeps exactly what Stages 9-12 built.
+    Massachusetts keeps its own words and files, and gets the parts of Stages 9-12 its data supports. Each state in
+    web/src/usStates.ts says whether it has hot spots and miles driven (`hotspots`, `miles`). places.json differs by
+    state (PA: population by year; MA: the 2020 count and each town's county), so its columns are read by name, and
+    rates per 10,000 people use the 2020 count for every Massachusetts year (web/src/rates.ts, placePeople).
+78. Massachusetts hot spots (pipeline/hotspots_ma.py) use MassDOT's map placement instead of street names. MassDOT
+    records how each crash was put on the map (GEOCODING_METHOD_NAME); "At Intersection" puts it on the
+    intersection's own point, so one intersection = one point (rounded to about 1 m). In 2022-2026, 175,130 such
+    crashes sit on 44,729 points. Only those crashes count, so a hot spot's real number can be higher: the card says
+    so. Pennsylvania's way (two street names within 150 m) fits poorly: only about 70% of MA intersection crashes
+    list two streets, and one street is often spelled two ways ("MAIN STREET", "MAIN ST Rte"). Names drop an empty
+    route (" Rte" with no number); route numbers stay. Same top 50 and tie rule as Pennsylvania.
+79. Massachusetts "Serious injury" filter: crashes whose worst injury (MAX_INJR_SVRTY_CL) is "Suspected Serious
+    Injury (A)" or "Non-fatal injury - Incapacitating", the two wordings MassDOT's IMPACT definitions count as
+    serious (the wording changed in 2019; 2018 has 2,198 such crashes, 2019 has 2,315). It counts crashes, not
+    people: MassDOT has no count of seriously injured people, so the "People injured" measure stays. A severity
+    button can now name its own column (usStates.ts `column`), and the dots use the same rule, so these crashes are
+    orange like Pennsylvania's serious ones. Massachusetts also gets the "Snowy road" filter (its data has it).
+80. Near me works in either state: it looks things up only inside the shown state's box (usStates.ts `inState`)
+    and names that state's agency. Massachusetts has no rates per mile driven: no official free table of miles
+    driven by Massachusetts county was found yet (see README).

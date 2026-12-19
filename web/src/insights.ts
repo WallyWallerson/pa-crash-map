@@ -5,7 +5,7 @@
 import type { GeoJSONSource, LngLatBoundsLike, MapLibreMap, PaddingOptions } from "maplibre-gl";
 import type { Codes } from "./card";
 import { bars, clock, columns } from "./charts";
-import { spotPlace, type Hotspots, type Spot } from "./hotspots";
+import { spotPlace, spotRule, type Hotspots, type Spot } from "./hotspots";
 import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, roundRate, statePeople, type People, type PlacesFile } from "./rates";
 import { colorBreaks, noTotals, sumTable, toCsv, type Table, type Totals } from "./stats";
 import { MEASURES, isFiltered, parseState, whereSql, yearRange, type Measure, type State } from "./state";
@@ -464,11 +464,12 @@ export function initInsights(ctx: Ctx) {
       el("div", { className: "spots-head muted" }, el("span", { textContent: "Intersection" }), el("span", { textContent: "Crashes" })),
       list,
       el("details", { className: "as-table" }, el("summary", { textContent: "How is one intersection counted?" }),
-        el("p", { className: "muted", textContent: "PennDOT marks whether each crash happened at an intersection and lists the " +
+        el("p", { className: "muted", textContent: (h.method === "point" ? spotRule(h) :
+          "PennDOT marks whether each crash happened at an intersection and lists the " +
           "streets involved. Crashes count for the same intersection when PennDOT marked them as at an intersection, " +
           `with the same two street names, mapped within about ${h.radius_m} m of each other. Crashes with only one street ` +
-          "name, or no map location, can't be matched to an intersection and are left out. If there's a tie for the " +
-          "last place, the tied intersections are all left out, so the list has fewer than 50." })),
+          "name, or no map location, can't be matched to an intersection and are left out.") +
+          " If there's a tie for the last place, the tied intersections are all left out, so the list can have fewer than 50." })),
     ];
   }
 

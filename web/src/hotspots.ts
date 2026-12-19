@@ -5,12 +5,26 @@ import { label, titleCase, type Card, type Codes } from "./card";
 
 /** One hot spot from data/hotspots.json. Counts are for the years `from`..`to`, except crashes_all_years. */
 export type Spot = {
-  rank: number; name: string; county: number; municipality: number; lon: number; lat: number;
-  crashes: number; deaths: number; serious_injuries: number; crashes_all_years: number;
-  types: [number, number][]; // [collision type code, crashes], most common first
+  rank: number; name: string; county: number | string; municipality: number | string; lon: number; lat: number;
+  crashes: number; deaths: number; crashes_all_years: number;
+  serious_injuries?: number; // Pennsylvania: people seriously injured
+  injuries?: number; // Massachusetts: people injured (MassDOT doesn't count serious injuries separately)
+  types: [number | string, number][]; // [collision type code (MA: MassDOT's words), crashes], most common first
   stories?: string[]; // safety stories that more than half of its crashes match (Stage 10)
 };
-export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; spots: Spot[] };
+/** method: how crashes were put together into one intersection. "names" (Pennsylvania, pipeline/hotspots.py):
+ *  same two street names within radius_m. "point" (Massachusetts, pipeline/hotspots_ma.py): crashes MassDOT
+ *  placed on the same intersection point. */
+export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point"; spots: Spot[] };
+
+/** How one intersection is counted, in plain words (the hot spot card and the list's "How is one intersection counted?"). */
+export function spotRule(h: Hotspots): string {
+  return h.method === "point"
+    ? "Counts crashes MassDOT placed on this intersection's point on the map (\"At Intersection\"). Crashes it placed by " +
+      "a street address nearby aren't counted, so the real number can be higher."
+    : `Counts crashes PennDOT marked as at an intersection of these two streets, within about ${h.radius_m} m ` +
+      `(${Math.round((h.radius_m * 3.281) / 50) * 50} feet) of each other.`;
+}
 
 export const HOTSPOT_LAYERS = ["hotspots-glow", "hotspots-core", "hotspots-ring-casing", "hotspots-ring", "hotspots-label"];
 const GLOW = "#22d3ee"; // cyan: stands apart from the purple-to-yellow hexagons and the dot colors
@@ -26,22 +40,25 @@ export function spotPlace(codes: Codes, s: Spot) {
   return { name: titleCase(s.name), where: [town, county && `${county} County`].filter(Boolean).join(", ") };
 }
 
-/** The words on a hot spot's card. Only counts from the data; never anything about one particular crash. */
-export function spotCard(codes: Codes, h: Hotspots, s: Spot, preliminaryYear: number): Card {
+/** The words on a hot spot's card. Only counts from the data; never anything about one particular crash.
+ *  unfinished: the years still getting reports (PennDOT: the newest; MassDOT: its "open" years). */
+export function spotCard(codes: Codes, h: Hotspots, s: Spot, unfinished: number[], agency = "PennDOT"): Card {
   const years = `${h.from}–${h.to}`;
   const { name, where } = spotPlace(codes, s);
   const lines = [
     where,
     `#${s.rank} of the ${h.spots.length} intersections with the most crashes in ${years}.`,
     `${years}: ${plural(s.crashes, "crash", "crashes")} · ${plural(s.deaths, "person", "people")} killed · ` +
-      `${plural(s.serious_injuries, "person", "people")} seriously injured.`,
+      (s.injuries !== undefined ? `${plural(s.injuries, "person", "people")} injured.`
+        : `${plural(s.serious_injuries ?? 0, "person", "people")} seriously injured.`),
   ];
   const types = s.types.map(([code, n]) => `${codes.collision_type?.[String(code)] ?? "Not recorded"} ${Math.round((100 * n) / s.crashes)}%`);
   if (types.length) lines.push(`Most common kinds of crash: ${types.join(" · ")}.`);
   lines.push(`All years (${h.all_from}–${h.to}): ${plural(s.crashes_all_years, "crash", "crashes")}.`);
-  const footer = [`Counts crashes PennDOT marked as at an intersection of these two streets, within about ${h.radius_m} m ` +
-    `(${Math.round((h.radius_m * 3.281) / 50) * 50} feet) of each other.`];
-  if (h.to >= preliminaryYear) footer.push(`${preliminaryYear} data is preliminary: PennDOT is still receiving reports.`);
+  const footer = [spotRule(h)];
+  const open = unfinished.filter((y) => y >= h.from && y <= h.to);
+  if (open.length) footer.push(`${open.length === 1 ? `${open[0]} data is` : `${open[0]}–${open[open.length - 1]} data are`} ` +
+    `preliminary: ${agency} is still receiving reports.`);
   return { title: `Hot spot: ${name}`, lines, footer };
 }
 

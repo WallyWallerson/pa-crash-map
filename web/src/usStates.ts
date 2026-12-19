@@ -6,8 +6,9 @@
 // states loads the page again. So the two states' data can never mix on screen.
 import type { Measure } from "./state";
 
-/** One severity filter button: its words and the `severity` values in that state's crash files. */
-export type SeverityRule = { label: string; values: (number | string)[] };
+/** One severity filter button: its words and the values in that state's crash files. The values are in the
+ *  `severity` column unless `column` names another one (Massachusetts' serious injury: the worst injury). */
+export type SeverityRule = { label: string; values: (number | string)[]; column?: string };
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
@@ -59,19 +60,23 @@ export const STATES: Record<UsState["key"], UsState> = {
     // MassDOT has no count of seriously injured people, only all injured people together (docs/ma/DATA_NOTES.md)
     measures: ["crashes", "deaths", "injuries"],
     injurySql: "nonfatal_injury_count",
-    // MassDOT's own words (pipeline/ma_values.csv). No "serious injury" button: which of MassDOT's injury
-    // words count as serious waits for MassDOT's data dictionary.
+    // MassDOT's own words (pipeline/ma_values.csv).
     severityGroups: {
       killed: { label: "Someone killed", values: ["Fatal injury"] },
+      // A crash whose worst injury was serious, as MassDOT's IMPACT definitions count it: "Non-fatal injury -
+      // Incapacitating" (older wording) or "Suspected Serious Injury (A)" (from 2019). A crash count, not people.
+      serious: { label: "Serious injury", column: "max_injury",
+        values: ["Suspected Serious Injury (A)", "Non-fatal injury - Incapacitating"] },
       injury: { label: "Someone injured", values: ["Non-fatal injury"] },
       none: { label: "No one hurt", values: ["Property damage only (none injured)"] },
       unknown: { label: "Unknown", values: ["Not Reported", "Unknown", "Reported but invalid"] },
     },
     // only the filters pipeline/build_ma.py can make from MassDOT's words
-    flags: ["pedestrian", "bicycle", "school_bus", "hit_run", "work_zone", "wet_road", "icy_road"],
+    flags: ["pedestrian", "bicycle", "school_bus", "hit_run", "work_zone", "wet_road", "icy_road", "snow_slush_road"],
     compareCounties: ["SUFFOLK", "WORCESTER"],
     crnHeading: "massdot_crash_number",
-    hotspots: false, miles: false, // not made for Massachusetts yet
+    hotspots: true, // pipeline/hotspots_ma.py
+    miles: false, // no MassDOT miles driven by county on this site yet
   },
 };
 
@@ -87,3 +92,7 @@ export const sqlValue = (v: number | string) => (typeof v === "number" ? String(
 /** count(*) as crashes, deaths and this state's injury number, named after the measures. */
 export const measureSql = (us: UsState = US) => `count(*)::int as crashes, coalesce(sum(fatal_count), 0)::int as deaths,
   coalesce(sum(${us.injurySql}), 0)::int as ${us.measures[2]}`;
+
+/** Is a [lon, lat] point inside a state's outer box? (Near me looks nothing up outside it.) */
+export const inState = (us: UsState, [lon, lat]: [number, number]) =>
+  lon >= us.bounds[0][0] && lon <= us.bounds[1][0] && lat >= us.bounds[0][1] && lat <= us.bounds[1][1];
