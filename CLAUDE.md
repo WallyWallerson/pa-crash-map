@@ -14,8 +14,9 @@ Visual design and CSS/UI polish are being handled separately by Antigravity (Gem
 ## What this is
 
 Keystone Crash Map: a static website (GitHub Pages, https://wallywallerson.github.io/pa-crash-map/) that maps every
-reportable Pennsylvania crash from PennDOT's public data. There is no server: a Python pipeline builds static data
-files, and the browser does the rest (MapLibre for the map, DuckDB-wasm for filtered queries).
+reportable Pennsylvania crash from PennDOT's public data, and every Massachusetts crash from MassDOT's (`?state=ma`).
+There is no server: a Python pipeline builds static data files, and the browser does the rest (MapLibre for the
+map, DuckDB-wasm for filtered queries).
 
 The owner is a beginner in Python and TypeScript, working on Windows 11. Explain in plain words, and give commands
 for Mac first, then Windows. Agreed rules and their history are in `docs/DECISIONS.md`, which is numbered: add new
@@ -33,6 +34,9 @@ python -m pipeline.build       # everything: zips -> data/processed/crashes.parq
 python -m pipeline.summaries   # only web/public/data/* (JSON, hexagons, crash parquet files, places, hot spots, stories)
 python -m pipeline.tiles       # only web/public/tiles/<year>.pmtiles (tippecanoe; through WSL on Windows)
 python -m pipeline.miles       # re-read PennDOT miles-driven PDFs into pipeline/county_miles.csv (needs pdftotext)
+python -m pipeline.download_ma # MassDOT crashes from its ArcGIS REST service (no account) into data/raw/ma
+python -m pipeline.summaries_ma  # only web/public/data/ma/*; pipeline.tiles_ma for web/public/tiles/ma
+pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py
 ```
 
 Website (from `web/`, or use `npm --prefix web ...` from the root):
@@ -73,6 +77,19 @@ Data on the site is loaded through `loadJson`/`loadOnce` in `ui.ts`. Every data,
 through `fresh()`, which adds a `?v=<build tag>`. Without it, a browser can run new code on a cached old data file
 after a publish. Keep using `fresh()` for any new file the site loads.
 
+**Two states.** One state per page: `?state=ma` picks Massachusetts, and Pennsylvania is the default.
+- `web/src/usStates.ts` (`US`) holds each state's config: data and tiles folders, measures, flags, severity rules,
+  agency name, `hotspots`/`miles` switches, and the map box used by `inState()` (Near me). A new filter or measure
+  must be added there for both states. A `SeverityRule` reads `severity` unless its `column` names another one
+  (MA "Serious injury" = the `max_injury` column, decision 79).
+- PA values are numeric codes. MA values are MassDOT's own words, turned into codes on the site by `wordsAsCodes()`
+  (`card.ts`). Build SQL with `sqlValue`/`measureSql` instead of quoting by hand.
+- The `*_ma.py` pipeline mirrors the PA one: `build_ma.py` writes `data/processed/ma_crashes.parquet` (including
+  `geocode_method`), then `summaries_ma.py`, `hotspots_ma.py` (decision 78: one hot spot = one "At Intersection"
+  map point), `tours_ma.py`, `places_ma.py` and `tiles_ma.py` (dots carry `max_injury`). They reuse PA helpers
+  (`summaries._table`/`_write`, `tiles.build_tiles`, `tours._busiest_spot`), so a change there affects both states.
+- PA vs MA compare (`insights.ts`) uses only the summary files and the years both states share, and ignores filters.
+
 ## Things that must stay true
 
 - **Facts only.** Never invent data, numbers or code meanings. Text on the site must be supported by the data, with
@@ -91,6 +108,11 @@ after a publish. Keep using `fresh()` for any new file the site loads.
   `sub-est2025.csv`. Towns whose Census code changed are mapped in `places.NEW_CODES`.
 - **The newest year is preliminary** everywhere. Stories and hot spots use the 5 newest complete years, so adding a
   year needs no code change (README: "Add a new year of data").
+- **Massachusetts data.** MassDOT's own documentation for each field is in `docs/ma/` (DATA_NOTES, RAW_FACTS,
+  `field_aliases.csv`): check it before using a field. MA's 2024–2026 crashes are "open" (`meta.open_years`) and
+  change nightly, so MA stories use the 5 newest closed years. MA injury wording changed in 2019, and MA has no
+  count of seriously injured people, only the worst injury per crash. MassDOT's vehicle and person tables are
+  deliberately not downloaded (personal data).
 - Python DuckDB here has no `.fetchone()`. Use `.fetchall()[0]`.
 
 ## Git worktrees

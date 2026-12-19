@@ -1,9 +1,9 @@
 # Keystone Crash Map
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
-built from PennDOT's public crash data.
+built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's (`?state=ma`).
 
-> Status: live at https://wallywallerson.github.io/pa-crash-map/ (Stages 0-8 done).
+> Status: live at https://wallywallerson.github.io/pa-crash-map/ (Stages 0-12 done, plus Massachusetts).
 
 ## Where the data comes from (free, no account)
 
@@ -20,6 +20,11 @@ downloads the 3 files (about 21 MB) into `data/raw/census/` by itself the first 
 - Population by year (2020 count, 2021-2025 estimates): https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/cities/totals/sub-est2025.csv
 - Miles driven by county (PennDOT Highway Statistics, "Travel by jurisdiction", one PDF per year): see `pipeline/miles.py`
 DuckDB also downloads its free "spatial" add-on (for reading map shapes) once, from duckdb.org.
+
+Massachusetts (no account): MassDOT's public crash map service,
+https://gis.crashdata.dot.mass.gov/arcgis/rest/services/MassDOT/StatewideCrashesDashboard/MapServer/79 .
+`python -m pipeline.download_ma` saves it to `data/raw/ma/` (see the top of `pipeline/download_ma.py`).
+MassDOT's field notes are in `docs/ma/`.
 
 ## Tools you need
 
@@ -181,6 +186,25 @@ patterns in the data; each step moves the map and sets the filters. All story te
 `pipeline/tours.py`. Crash cards and hot spot cards link to the stories they match. Because the map tiles carry
 those links, changing which crashes a story matches needs the tiles rebuilt: `python -m pipeline.tiles`.
 
+## Massachusetts
+
+The **Pennsylvania / Massachusetts** switch at the top loads the other state (`?state=ma` in the address). Each
+state's differences live in `web/src/usStates.ts`. To rebuild only Massachusetts:
+```
+python -m pipeline.download_ma
+python -m pipeline.build_ma
+python -m pipeline.summaries_ma
+python -m pipeline.tiles_ma
+```
+`build_ma` writes `docs/ma/DATA_QUALITY.md`; read it after a rebuild. MassDOT keeps changing its "open" years
+(2024-2026 now, and 2000-2001, which hold only 58 crashes) every night, so their numbers move a little between rebuilds.
+- **Serious injury** (filter): crashes whose worst injury was serious, by MassDOT's own definition (decision 79).
+  MassDOT doesn't count seriously injured people, so Massachusetts maps "People injured" instead.
+- **Hot spots**: one intersection = one point where MassDOT placed crashes "At Intersection" (decision 78,
+  `pipeline/hotspots_ma.py`).
+- **Crash rates**: per 10,000 people only (2020 Census count). No rates per mile driven: no official free table
+  of miles driven by Massachusetts county was found (decision 80).
+
 ## Polish (Stage 7)
 
 - **About the data** (button next to the title): where the data comes from, what "reportable" means, crashes with
@@ -213,8 +237,10 @@ npm run preview -- --base /pa-crash-map/
 ```
 and open http://localhost:4173/pa-crash-map/.
 
-Limits to know (GitHub Pages, free): the site must stay under 1 GB (it's about 350 MB) and about 100 GB of
-downloads a month (a first visit is about 2.4 MB, so roughly 40,000 visits).
+Limits to know (GitHub Pages, free): the site must stay under 1 GB (with both states it's about 715 MB, so about
+290 MB is left: each new year adds roughly 15-20 MB for Pennsylvania and 10-13 MB for Massachusetts), no single
+file over 100 MB (the biggest is about 15 MB), and about 100 GB of downloads a month (a first visit is about
+2.4 MB, so roughly 40,000 visits).
 
 ## Add a new year of data
 
@@ -222,7 +248,8 @@ PennDOT adds a new year about once a year, and keeps adding late reports to the 
 1. Download the year's zip from PennDOT (see "Where the data comes from") and put it in `data/raw/`.
    To update the preliminary year, just replace its zip: a changed zip is unzipped again (decision 59).
 2. Add PennDOT's published totals for any finished year to `pipeline/published_totals.csv`.
-3. Rebuild everything: `python -m pipeline.build` (data, website files and map tiles; it takes a while).
+3. Rebuild everything: `python -m pipeline.build` (data, website files and map tiles for both states; it takes
+   a while). For new Massachusetts data, run `python -m pipeline.download_ma` first.
    Read `docs/DATA_QUALITY.md` to check the new year looks right. If a guided tour's story is no longer true,
    the build stops and says which one.
 4. Run the tests: `pytest` and `npm --prefix web test`.
@@ -236,14 +263,15 @@ the code needs changing.
 
 ```
 pytest
+npm --prefix web test
 ```
 
 ## Project layout
 
 ```
-data/raw/         PennDOT zips + data/raw/census (not in git)
+data/raw/         PennDOT zips, data/raw/census and data/raw/ma (not in git)
 data/processed/   cleaned data we build (not in git)
-docs/             data dictionary PDF + our notes
+docs/             data dictionary PDF + our notes (docs/ma: Massachusetts)
 pipeline/         Python data steps
 tests/            pytest tests
 web/              the website (Stage 5)
