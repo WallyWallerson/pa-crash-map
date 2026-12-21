@@ -494,3 +494,17 @@ describe("Virginia", () => {
     expect(spotRule({ from: 2022, to: 2026, all_from: 2017, radius_m: 76, method: "node", spots: [] })).toContain("within 250 feet");
   });
 });
+
+describe("Delaware", () => {
+  test("shows no crash number, because Delaware publishes none", () => {
+    const codes = wordsAsCodes({ severity: ["Fatality Crash"] }, { rows: [["county", "Kent", "Kent"], ["town", "Outside a town (Kent)", "Outside a town"]] });
+    const card = crashCard(codes, { crn: "2024-00001", severity: "Fatality Crash", county: "Kent", municipality: "Outside a town (Kent)" }, 2024, 2025, "DSHS", false);
+    expect(card.title).toBe("Someone was killed (Fatality Crash)");
+    expect(card.lines[1]).toBe("Outside a town, Kent County");
+    expect(card.footer.join()).not.toContain("00001");
+  });
+  test("only filters by what its data has", () => {
+    const s = parseState("?state=de&flags=wet_road,deer_related,speeding_related&sev=serious,killed", [2024, 2025], STATES.de);
+    expect(whereSql(s, STATES.de)).toBe("severity in ('Fatality Crash') and wet_road = 1 and deer_related = 1");
+  });
+});

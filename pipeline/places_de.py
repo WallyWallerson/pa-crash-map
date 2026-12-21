@@ -1,0 +1,72 @@
+"""Borders and yearly population for Delaware's 3 counties and its cities and towns (U.S. Census Bureau, like the other states).
+
+The crash data names the county but no town, so build_de.py looks up each crash's map point in the 2020 town borders. Most of
+Delaware isn't in any city or town. Those crashes are "Outside a town", one place per county: the Census has the number of
+people there too (its "balance of county" rows). A few towns lie in two counties (Milford, Smyrna): places.json names the
+county that holds most of their land.
+"""
+
+import csv
+import json
+import urllib.request
+from pathlib import Path
+
+from pipeline.places import CENSUS, _box, _connect, by_year, download
+from pipeline.places_ma import COUNTIES_ZIP, POPULATION, plain_name
+
+TOWNS_ZIP = "cb_2020_10_place_500k.zip"  # 10 = Delaware
+TOWNS_URL = f"https://www2.census.gov/geo/tiger/GENZ2020/shp/{TOWNS_ZIP}"
+OUTSIDE = "Outside a town"
+
+
+def outside(county: str) -> str:
+    """The "town" code of a county's crashes that aren't in any city or town."""
+    return f"{OUTSIDE} ({county})"
+
+
+def shapes(folder: Path = CENSUS):
+    """A database with tables `towns` (name, fips, county, geom) and `counties` (name, fips, geom)."""
+    download(folder)
+    if not (folder / TOWNS_ZIP).exists():
+        print(f"Downloading {TOWNS_URL}")
+        urllib.request.urlretrieve(TOWNS_URL, folder / TOWNS_ZIP)
+    con = _connect()
+    shp = lambda f: f"ST_Read('/vsizip/{(folder / f).as_posix()}/{f.removesuffix('.zip')}.shp')"  # noqa: E731
+    con.sql(f"create table counties as select NAME as name, COUNTYFP as fips, geom from {shp(COUNTIES_ZIP)} where STATEFP = '10'")
+    # "CDP" = a place name the Census uses for its counts, not a city or town with its own government
+    con.sql(f"""create table towns as select p.NAME as name, p.PLACEFP as fips,
+                    arg_max(c.name, ST_Area(ST_Intersection(p.geom, c.geom))) as county, any_value(p.geom) as geom
+                from {shp(TOWNS_ZIP)} p join counties c on ST_Intersects(p.geom, c.geom) where p.NAMELSAD not like '%CDP' group by all""")
+    return con
+
+
+def town_places(folder: Path = CENSUS) -> tuple[list[list], dict]:
+    """(rows for places.json, towns GeoJSON). The rows have the same columns as Massachusetts' (places_ma.py)."""
+    con = shapes(folder)
+    towns_people, county_people, outside_people = {}, {}, {}
+    with (folder / POPULATION).open(encoding="latin-1") as f:
+        for r in csv.DictReader(f):
+            if r["STATE"] != "10":
+                continue
+            if r["SUMLEV"] == "162":  # a whole city or town, in however many counties
+                towns_people[r["PLACE"]] = by_year(r)
+            elif r["SUMLEV"] == "050":
+                county_people[r["COUNTY"]] = by_year(r)
+            elif r["SUMLEV"] == "157" and r["NAME"].startswith("Balance of"):
+                outside_people[r["COUNTY"]] = by_year(r)
+    box = "ST_XMin(geom), ST_YMin(geom), ST_XMax(geom), ST_YMax(geom)"
+    shape = "ST_AsGeoJSON(ST_ReducePrecision(geom, 0.0001))"
+    counties = con.sql(f"select name, fips, {box} from counties order by name").fetchall()
+    rows = [["county", name, name, county_people[fips][0], *_box(b), None, county_people[fips]] for name, fips, *b in counties]
+    features = []
+
+    def add(code: str, name: str, county: str, people: list[int], b, geometry: str) -> None:
+        rows.append(["town", code, name, people[0], *_box(b), county, people])
+        features.append({"type": "Feature", "properties": {"code": code}, "geometry": json.loads(geometry)})
+
+    for name, fips, county, *b, geometry in con.sql(f"select name, fips, county, {box}, {shape} from towns order by name").fetchall():
+        add(name, plain_name(name), county, towns_people[fips], b, geometry)
+    for name, fips, *b, geometry in con.sql(f"""with rest as (select name, fips, ST_Difference(geom, (select ST_Union_Agg(geom) from towns)) as geom
+                                                from counties) select name, fips, {box}, {shape} from rest order by name""").fetchall():
+        add(outside(name), OUTSIDE, name, outside_people[fips], b, geometry)
+    return rows, {"type": "FeatureCollection", "features": features}

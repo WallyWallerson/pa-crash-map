@@ -4,6 +4,8 @@
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
+// Decision 109: Virginia waits for the owner's decision about VDOT's license text. Remove this line once the owner says yes.
+throw new Error("Virginia isn't cleared for publishing yet (docs/DECISIONS.md, decision 109). Stopped; nothing was uploaded.");
 if (!existsSync("dist/_headers")) throw new Error("No Cloudflare build in web/dist: run `npm run build:cloudflare` first.");
 // The deploy REPLACES the live site, and the data isn't in git: a computer without it would publish a site with
 // no map data. Stop instead (README, "Run the website", shows how to get the data).
@@ -12,8 +14,8 @@ const check = (need) => {
 };
 for (const need of ["towns.geojson", "by_year.json", "labels.json"]) check(`dist/data/ny/${need}`); // New York: only on the all-states map
 check("dist/data/borders.geojson");
-for (const dir of ["hexcuts", "ct/hexcuts", "ma/hexcuts", "va/hexcuts", "hexcuts_all"]) for (const res of [5, 6, 7]) check(`dist/data/${dir}/r${res}.json`);
-for (const us of ["", "ny/", "ct/", "ma/", "va/"]) {
+for (const dir of ["hexcuts", "de/hexcuts", "ct/hexcuts", "ma/hexcuts", "va/hexcuts", "hexcuts_all"]) for (const res of [5, 6, 7]) check(`dist/data/${dir}/r${res}.json`);
+for (const us of ["", "de/", "ny/", "ct/", "ma/", "va/"]) {
   check(`dist/data/${us}meta.json`);
   for (const year of JSON.parse(readFileSync(`dist/data/${us}meta.json`, "utf8")).years) { // every year the site offers
     check(`dist/tiles/${us}${year}.pmtiles/0`);

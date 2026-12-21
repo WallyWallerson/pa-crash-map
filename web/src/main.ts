@@ -48,7 +48,7 @@ const counted = (n: number, m: Measure) => `${fmt(n)} ${n === 1 ? MEASURE_ONE[m]
 const INJURY = US.measures[2]; // this state's injury measure
 
 // open_years: Massachusetts has several years MassDOT is still updating; Pennsylvania only the newest one.
-type Meta = { years: number[]; preliminary_year: number; open_years?: number[]; newest_year_share?: number; last_day?: string; built: string };
+type Meta = { years: number[]; preliminary_year: number; open_years?: number[]; newest_year_share?: number; last_day?: string; built: string; non_reportable?: number };
 type HexTotals = Map<string, Record<Measure, number>>;
 const data = (file: string) => `${US.dataDir}/${file}`;
 
@@ -617,6 +617,7 @@ $("open-about").onclick = async () => {
       `It's marked with a * in the year lists.`
     : `${yearsText({ from: unfinished[0], to: unfinished[unfinished.length - 1] })} are "open" years: MassDOT is still ` +
       `updating them and says they are not final. They're marked with a * in the year lists.`;
+  $("about-non-reportable").textContent = fmt(meta.non_reportable ?? 0);
   const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" });
   $("about-built").textContent = `Data built on ${day(meta.built)}, with crashes through ${meta.last_day ? day(meta.last_day) : last}.`;
   $<HTMLDialogElement>("about").showModal();

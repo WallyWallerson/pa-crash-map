@@ -19,11 +19,14 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
-### Virginia, 2026-12-21 (decisions 102-107): for the visual lane
+### Virginia, 2026-12-21 (decisions 104-109): for the visual lane
 - `?state=va` is new. No new classes and no change to `style.css`. New filter buttons: Drowsy, No seatbelt, Urban area, Rural area, and Virginia's own
   words "Truck or bus", "Driver 15–20" and "Driver 65+" (`flagWords` in `usStates.ts`).
 - The line under the totals is longer when the years include 2025 or later (`ruleChange`). The Compare button says "Counties, cities" there.
-- `web/public/share.png` doesn't show Virginia yet.
+
+### Delaware, 2026-12-21 (decisions 102-103): for the visual lane
+- Delaware (`?state=de`) uses only existing classes; `style.css` wasn't touched. New: a muted note under charts and tables that compare years (`ruleChange`).
+- `web/public/share.png` shows four states and is now out of date: remake it once Delaware and Virginia are both in.
 
 ### New York and Connecticut, 2026-12-21 (decisions 91-94): for the visual lane
 - `both.html` shows New York's towns (map layer `ny`) on the hexagons' color scale, and its totals are now one small table
@@ -32,6 +35,8 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   (`#state-menu`, class `.state-menu`). `.state-switch` no longer exists. The states' outlines are the map layers `state-border*`.
 - **The picker has region tabs** (decision 101): `#state-menu` now holds "All states together", a `.segmented` row (Northeast, South,
   Midwest, West), and the region's map and list. New rules sit in the `.state-menu` block of `style.css`. `outlines.ts` is generated: don't edit it.
+- **Write only `backdrop-filter` in `style.css`, never `-webkit-backdrop-filter` after it.** The build adds the `-webkit-` line itself; with
+  both written, it kept only that one, and the live site's panels had no blur.
 - `web/public/share.png` was remade with all four states. The site is now at https://keystone-crash-map.pages.dev/ (decision 95).
 - `style.css`: `.kpi-card` has 6px side padding and `.kpi-label` a 3px gap, so "Serious inj." fits next to a scrollbar.
 

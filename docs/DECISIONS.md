@@ -255,13 +255,20 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     (Delaware, Maryland and Washington, D.C. are in its South). It opens on the region of the state on screen. States without data
     are drawn as empty outlines and can't be clicked. All 50 outlines are made once by pipeline/outlines.py, so a new state only
     needs its entry in usStates.ts to appear (replaces decision 99's hand-made outlines).
-102. Virginia (`va`) joins VDOT's two crash services, because neither has every year: 2009-2016 from the old one and 2017-2026 from the
+102. Delaware is added, 2010-2025 (docs/de/DATA_NOTES.md). It counts crashes, not people, like Connecticut. Its "Non-Reportable" crashes are
+    left out, and About says how many. 2009 and 2026 are left out because they are incomplete. No seat belt filter (the field misses nearly
+    all fatal crashes), no speeding or distraction filter (main cause only), no hot spots, no street names and no crash numbers. Crashes
+    outside every town are a place of their own in each county ("Outside a town").
+103. When a state changes which crashes it counts, the site says so next to everything that compares years across that date (`ruleChange` in
+    usStates.ts). Delaware's damage limit went from $1,500 to $2,000 on September 30, 2021.
+104. Virginia (`va`) joins VDOT's two crash services, because neither has every year: 2009-2016 from the old one and 2017-2026 from the
     new one (docs/va/DATA_NOTES.md). 2026 ends on September 30 and is shown as preliminary, with rates for the part of the year it covers.
-103. Virginia's 38 independent cities stand next to its 95 counties, because they aren't inside one. Towns are inside a county. So counties and
+105. Virginia's 38 independent cities stand next to its 95 counties, because they aren't inside one. Towns are inside a county. So counties and
     cities add up to the state, and no crash counts twice. Names say what they are ("Fairfax County", "Fairfax City").
-104. Virginia's reporting rule changed on July 1, 2025 ($1,500 to $3,000 of damage). Totals that include 2025 or later say so, and the
+106. Virginia's reporting rule changed on July 1, 2025 ($1,500 to $3,000 of damage). Totals that include 2025 or later say so, and the
     stories use 2020-2024, the 5 newest complete years under one rule. The Hampton Roads story uses the hot spots' years, because it describes that list.
-105. A Virginia hot spot is one VDOT "node", its own number for an intersection, with the intersection crashes within 250 feet.
-106. House numbers are taken out of Virginia's street names, like Massachusetts'. Police type that field by hand, so a number only stays when it's
+107. A Virginia hot spot is one VDOT "node", its own number for an intersection, with the intersection crashes within 250 feet.
+108. House numbers are taken out of Virginia's street names, like Massachusetts'. Police type that field by hand, so a number only stays when it's
     a route, exit or mile marker, or the crash's own route number in VDOT's list.
-107. Virginia stays off the live site until the owner has decided about VDOT's license text (docs/va/DATA_NOTES.md).
+109. Virginia is on main, but stays off the live site until the owner has decided about VDOT's license text (docs/va/DATA_NOTES.md).
+    Until then `npm run deploy` stops (web/scripts/deploy.mjs) and `npm run backup` leaves Virginia's data out.

@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "ny" | "ct" | "ma" | "va";
+  key: "pa" | "de" | "ny" | "ct" | "ma" | "va";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -29,12 +29,13 @@ export type UsState = {
   /** Where this state's meaning of a filter differs: its own button words, and the agency's definition as the tooltip. */
   flagWords?: Record<string, { label?: string; title: string }>;
   compareCounties: [number | string, number | string]; // what "Compare" starts with
-  crnHeading: string; // the crash number's heading in CSV downloads
+  crnHeading: string; // the crash number's heading in CSV downloads ("": the state doesn't publish crash numbers)
   hotspots: boolean; // has hotspots.json (pipeline/hotspots.py, Stage 9)
-  miles: string; // where miles.json comes from (miles driven by county: pipeline/miles.py, miles_va.py); "" = none
+  miles: boolean; // has miles.json, miles driven by county (pipeline/miles.py, Stage 11)
+  milesSource?: string; // who counted the miles, for a state that has them
   counties?: string; // what its "counties" are called, if they aren't all counties
-  /** A new rule for which crashes are reported, from this year on: numbers before and after can't be compared. */
-  ruleChange?: { year: number; text: string };
+  /** A year when the state changed which crashes it counts, and what to say next to anything that compares years across it. */
+  ruleChange?: { year: number; text: string; underTotals?: boolean }; // underTotals: also say it under the totals
   /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
   words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
   mapOnly?: boolean; // only on the all-states map, no page of its own
@@ -63,7 +64,38 @@ export const STATES: Record<UsState["key"], UsState> = {
       title: "Lighting was dark: with streetlights, without streetlights, or unknown roadway lighting (PennDOT's lighting codes)" } },
     compareCounties: [67, 2], // Philadelphia, Allegheny
     crnHeading: "penndot_crash_number",
-    hotspots: true, miles: "PennDOT Highway Statistics",
+    hotspots: true, miles: true, milesSource: "PennDOT Highway Statistics",
+  },
+  de: {
+    key: "de", name: "Delaware", agency: "DSHS", agencyLong: "Delaware Department of Safety and Homeland Security (DSHS)",
+    dataDir: "data/de", tilesDir: "tiles/de",
+    bounds: [[-75.79, 38.45], [-75.04, 39.84]],
+    measures: ["crashes", "deaths", "injuries"],
+    injurySql: "nonfatal_injury_count",
+    words: { many: { deaths: "Fatal crashes", injuries: "Injury crashes" }, one: { deaths: "fatal crash", injuries: "injury crash" } },
+    // Delaware's crash class (pipeline/de_values.csv). "Non-Reportable" crashes are left out (decision 102).
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatality Crash"] },
+      injury: { label: "Someone injured", values: ["Personal Injury Crash"] },
+      none: { label: "No one hurt", values: ["Property Damage Only"] },
+    },
+    flags: ["pedestrian", "bicycle", "motorcycle", "school_bus", "alcohol_related", "drug_related", "deer_related", "work_zone",
+      "wet_road", "icy_road", "snow_slush_road", "dark"],
+    // the tooltips say what Delaware's own field descriptions say (docs/de/DATA_NOTES.md)
+    codeFilters: {
+      dark: { sql: "illumination in ('Dark-Lighted', 'Dark-Not Lighted', 'Dark-Unknown Lighting')", // same as pipeline/tours_de.py
+        title: "Lighting was dark: with lights, without lights, or unknown lighting" },
+      deer_related: { sql: "deer_related = 1", title: "A deer was the main cause of the crash. Crashes with a deer but another main cause are missed" },
+      alcohol_related: { sql: "alcohol_related = 1", title: "Police suspected alcohol use by anyone involved, except passengers" },
+      drug_related: { sql: "drug_related = 1", title: "Police suspected drug use by anyone involved, except passengers" },
+      motorcycle: { sql: "motorcycle = 1", title: "A motorcycle or scooter was involved" },
+    },
+    compareCounties: ["New Castle", "Sussex"],
+    crnHeading: "",
+    hotspots: false, // no street names, and crashes at one corner don't share a map point
+    miles: true, milesSource: "DelDOT's yearly HPMS reports",
+    ruleChange: { year: 2021, text: "On September 30, 2021, Delaware raised the damage a crash without injuries needs to be counted here from " +
+      "$1,500 to $2,000. So years before and after that aren't counted exactly the same way." },
   },
   // Only on the all-states map: New York State doesn't publish where each crash happened (pipeline/build_ny.py, decision 92).
   ny: {
@@ -77,7 +109,7 @@ export const STATES: Record<UsState["key"], UsState> = {
       injury: { label: "Someone injured", values: ["injured"] },
       none: { label: "No one hurt", values: ["none"] },
     },
-    flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: "",
+    flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: false,
     mapOnly: true,
   },
   ct: {
@@ -100,7 +132,7 @@ export const STATES: Record<UsState["key"], UsState> = {
       title: "Lighting was dark: with streetlights, without streetlights, or unknown lighting" } },
     compareCounties: ["Fairfield", "Hartford"],
     crnHeading: "connecticut_crash_number",
-    hotspots: false, miles: "",
+    hotspots: false, miles: false,
   },
   ma: {
     key: "ma", name: "Massachusetts", agency: "MassDOT", agencyLong: "Massachusetts Department of Transportation (MassDOT)",
@@ -125,7 +157,7 @@ export const STATES: Record<UsState["key"], UsState> = {
     compareCounties: ["SUFFOLK", "WORCESTER"],
     crnHeading: "massdot_crash_number",
     hotspots: true, // pipeline/hotspots_ma.py
-    miles: "", // no MassDOT miles driven by county on this site yet
+    miles: false, // no MassDOT miles driven by county on this site yet
   },
   va: {
     key: "va", name: "Virginia", agency: "VDOT", agencyLong: "Virginia Department of Transportation (VDOT)",
@@ -169,8 +201,8 @@ export const STATES: Record<UsState["key"], UsState> = {
     counties: "counties and cities", // Virginia's 38 cities aren't inside a county (pipeline/places_va.py)
     crnHeading: "virginia_crash_number",
     hotspots: true, // pipeline/hotspots_va.py
-    miles: "VDOT traffic report 1206",
-    ruleChange: { year: 2025, text: "Since July 2025, Virginia leaves out more crashes where no one was hurt (damage under $3,000; before, $1,500)." },
+    miles: true, milesSource: "VDOT traffic report 1206",
+    ruleChange: { year: 2025, text: "Since July 2025, Virginia leaves out more crashes where no one was hurt (damage under $3,000; before, $1,500).", underTotals: true },
   },
 };
 

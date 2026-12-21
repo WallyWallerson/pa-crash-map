@@ -3,7 +3,7 @@
 Updated on 2026-12-21, after Connecticut went online and the site moved to Cloudflare Pages (decision 95).
 
 1. **Connecticut:** hot spots (two street names, like Pennsylvania).
-2. **Virginia** is built (decisions 102-107) but not published: first decide about VDOT's license text (`docs/va/DATA_NOTES.md`).
+2. **Virginia** is built (decisions 104-109) but not published: first decide about VDOT's license text (`docs/va/DATA_NOTES.md`).
 3. **More states**, with `docs/ADD_A_STATE.md`. Size is no longer a problem: Cloudflare Pages' limits are 20,000 files (about 5,500 now) and 25 MB per file.
 
 | State | Public statewide crash data | Map location? |
