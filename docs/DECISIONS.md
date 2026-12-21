@@ -270,5 +270,5 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 107. A Virginia hot spot is one VDOT "node", its own number for an intersection, with the intersection crashes within 250 feet.
 108. House numbers are taken out of Virginia's street names, like Massachusetts'. Police type that field by hand, so a number only stays when it's
     a route, exit or mile marker, or the crash's own route number in VDOT's list.
-109. Virginia is on main, but stays off the live site until the owner has decided about VDOT's license text (docs/va/DATA_NOTES.md).
-    Until then `npm run deploy` stops (web/scripts/deploy.mjs) and `npm run backup` leaves Virginia's data out.
+109. Virginia goes on the live site. The owner decided this on December 21, 2026, knowing VDOT's license text (docs/va/DATA_NOTES.md) and
+    with no written yes from VDOT on file here. The site names VDOT as the source and shows its warning. If VDOT objects, take Virginia off.

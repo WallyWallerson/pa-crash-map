@@ -13,7 +13,7 @@ const origin = run(["remote", "get-url", "origin"]);
 rmSync(REPO, { recursive: true, force: true }); // start clean if an earlier run stopped halfway
 try {
   run(["init", "-q", "--bare", "-b", "site-data", REPO]); // a small repo of its own, removed at the end
-  git("add", "data", "tiles", ":!data/va", ":!tiles/va"); // not Virginia: the branch is public too, and VDOT's license is undecided (decision 109)
+  git("add", "data", "tiles");
   git("commit", "-q", "-m", `Website data ${new Date().toISOString().slice(0, 10)}`);
   git("push", "--force", origin, "site-data");
 } finally {

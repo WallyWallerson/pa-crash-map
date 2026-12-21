@@ -1,9 +1,9 @@
 # Virginia data notes
 
-**Permission: not settled yet.** The data is on VDOT's open portal (https://www.virginiaroads.org/), free and without an account. But the
+**Permission: no written yes from VDOT.** The data is on VDOT's open portal (https://www.virginiaroads.org/), free and without an account. But the
 license text of the ArcGIS items says: "VDOT's digital data files are for use in performing the official business of the
-Commonwealth of Virginia. VDOT Divisions set all policy on the allowable uses of this data". The owner decides whether to ask
-VDOT before Virginia goes online.
+Commonwealth of Virginia. VDOT Divisions set all policy on the allowable uses of this data". The owner knew this
+and decided on 21 Dec 2026 to publish (decision 109).
 
 - **Source:** two ArcGIS services of the Virginia Department of Transportation (VDOT). The reports come from the police (form FR300) and
   belong to the Virginia Department of Motor Vehicles.

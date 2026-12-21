@@ -4,8 +4,6 @@
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
-// Decision 109: Virginia waits for the owner's decision about VDOT's license text. Remove this line once the owner says yes.
-throw new Error("Virginia isn't cleared for publishing yet (docs/DECISIONS.md, decision 109). Stopped; nothing was uploaded.");
 if (!existsSync("dist/_headers")) throw new Error("No Cloudflare build in web/dist: run `npm run build:cloudflare` first.");
 // The deploy REPLACES the live site, and the data isn't in git: a computer without it would publish a site with
 // no map data. Stop instead (README, "Run the website", shows how to get the data).
