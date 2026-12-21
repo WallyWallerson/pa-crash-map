@@ -22,6 +22,7 @@ export function loadOnce<T>(path: string): Promise<T> {
 
 /** Shows why the page can't start (say, no signal) instead of leaving it empty. Use it as .catch(cantStart). */
 export function cantStart(err: Error): never {
+  $("loading").hidden = true;
   $("status").textContent = `The crash data didn't load (${err.message}). Check your connection, then reload the page.`;
   throw err;
 }

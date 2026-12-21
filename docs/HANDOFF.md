@@ -20,7 +20,11 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
 ### New on 2026-12-21 (decisions 84-88): for the visual lane
-- **Pause: no restyling until the owner picks a design.** Four examples are in `docs/design-examples/index.html`.
+- **The owner chose to keep the current look** (decision 90): small polish only, no new design.
+- `web/src/look.ts` now holds the hexagon and dot colors and sizes, the legend, the crash card and the state buttons for
+  both pages. Change them there, not in `main.ts` or `both.ts`.
+- New `#loading` pill (class `.playing`) while the first crashes load. Time-lapse and the CSV download moved into a closed
+  `#more` section (class `.filters`). `#near-me` and `#near-address` now share one box.
 - GitHub now runs all tests on every push. Pull `main` first, and look for the green check after pushing.
 - The site opens on `both.html` ("All states"). One state is `?state=pa` or `?state=ma`.
 - New parts, using existing classes: `#near-address` form, `#share-view`, `#share-status`, the "Before/after" compare

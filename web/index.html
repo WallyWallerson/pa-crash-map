@@ -64,16 +64,16 @@
 
       <div class="totals" id="totals" aria-live="polite"></div>
 
-      <div class="near">
-        <button type="button" class="chip" id="near-me">Near me</button>
-        <span class="muted">Crashes within 1 mile. Your location stays on this device.</span>
+      <div class="field">
+        <span class="field-label">Crashes within 1 mile</span>
+        <form class="near" id="near-address">
+          <button type="button" class="chip" id="near-me">Near me</button>
+          <label class="sr-only" for="address">Address, or two streets that cross</label>
+          <input class="address-box" id="address" type="text" required maxlength="150" placeholder="Or an address, or street and street, town" autocomplete="off" />
+          <button class="chip" id="address-go">Near this address</button>
+        </form>
+        <span class="muted">Your location stays on this device. A typed address is sent to the U.S. Census Bureau to find it.</span>
       </div>
-      <form class="near" id="near-address">
-        <label class="sr-only" for="address">Address, or two streets that cross</label>
-        <input class="address-box" id="address" type="text" required maxlength="150" placeholder="Address, or street and street, town" autocomplete="off" />
-        <button class="chip" id="address-go">Near this address</button>
-        <span class="muted">The address you type is sent to the U.S. Census Bureau to find it on the map.</span>
-      </form>
       <p class="muted near-status" id="near-status" aria-live="polite"></p>
       <button type="button" class="chip" id="share-view">Share this view</button>
       <p class="muted near-status" id="share-status" aria-live="polite"></p>
@@ -86,19 +86,20 @@
         <button type="button" class="link" id="clear-filters">Clear filters</button>
       </details>
 
-      <div class="field">
-        <span class="field-label">Time-lapse</span>
+      <details class="filters" id="more">
+        <summary>More: time-lapse and download</summary>
         <div class="chips">
           <button type="button" class="chip" id="play-years" aria-label="Play the years">▶ Play the years</button>
           <button type="button" class="chip" id="play-hours" aria-label="Play the hours">▶ Play the hours</button>
         </div>
-      </div>
+        <button type="button" class="link" id="download-view">Download the crashes on screen (CSV)</button>
+      </details>
 
       <div class="legend" id="legend" aria-live="polite"></div>
-      <button type="button" class="link" id="download-view">Download the crashes on screen (CSV)</button>
       <p class="status" id="status" aria-live="polite"></p>
     </details>
 
+    <div class="playing glass pill" id="loading" role="status">Loading crashes…</div>
     <div class="playing glass pill" id="playing" aria-live="polite" hidden></div>
     <div class="hex-tip glass" id="hex-tip" hidden aria-hidden="true"></div>
 

@@ -1,0 +1,167 @@
+// How crashes look on the map: hexagons, dots, their legend and the crash cards. Shared by the one-state page
+// (main.ts) and the all-states page (both.ts), so a color or size changes in one place.
+import type { ExpressionSpecification, LayerSpecification, LngLat, MapGeoJSONFeature, MapLibreMap, Popup } from "maplibre-gl";
+import { crashCard, type Codes, type CrashProps } from "./card";
+import { hexBoundary } from "./hexgrid";
+import type { Measure } from "./state";
+import { legendLabels } from "./stats";
+import { el, yearsText } from "./ui";
+import { STATES, type UsState } from "./usStates";
+
+export const DOT_ZOOM = 13; // dots from here (Stage 4 tiles start at zoom 13); hexagons below
+// Each hexagon size covers a range of zoom levels: big ones zoomed out, small ones zoomed in.
+// The smallest size stays half a zoom step past DOT_ZOOM, fading out over the dots, so there's never an empty map.
+export const HEX_FADE_OUT = DOT_ZOOM + 0.5;
+export const HEX_ZOOMS: Record<number, [number, number]> = { 5: [0, 8], 6: [8, 10.5], 7: [10.5, HEX_FADE_OUT] };
+export const HEX_SIZES: Record<number, string> = { 5: "about 250 km²", 6: "about 36 km²", 7: "about 5 km²" };
+// Hexagon colors: "magma", a color scale that still reads in order for color-blind people.
+const HEX_COLORS = ["#3b0f70", "#8c2981", "#de4968", "#fe9f6d", "#fcfdbf"];
+// Hexagons fade as you zoom in, so streets and town names show more and more, but stay easy to see until the
+// crash dots appear at DOT_ZOOM; then they fade out over the dots (decision 67). The legend shows the
+// zoomed-out strength, so its colors stay easy to read.
+const HEX_OPACITY_MAX = 0.8;
+/** The hexagon strength by zoom, times k (0 to 1), which fades a size in or out when the sizes swap. */
+export const hexOpacity = (k = 1): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"],
+  6, HEX_OPACITY_MAX * k, 12, 0.45 * k, DOT_ZOOM, 0.35 * k, HEX_FADE_OUT, 0];
+// Dot colors: Okabe-Ito, made to be told apart by color-blind people; size also shows severity (decision 17).
+export const DOTS = {
+  killed: { color: "#D55E00", size: 14, radius: [6, 10] },
+  serious: { color: "#E69F00", size: 11, radius: [4.5, 8] },
+  injury: { color: "#F0E442", size: 8, radius: [3, 6] },
+  other: { color: "#56B4E9", size: 8, radius: [3, 6] }, // no one hurt, or unknown
+};
+const GROUPS = ["killed", "serious", "injury"] as const; // worst first: the first group a crash fits wins
+
+/** The hexagon size for a zoom (5, 6 or 7), or 0 when zoomed in far enough for dots. */
+export const hexSizeAt = (zoom: number) => Number(Object.entries(HEX_ZOOMS).find(([, [lo, hi]]) => zoom >= lo && zoom < hi)?.[0] ?? 0);
+
+/** The colors in use, one more than there are breaks. Busiest = brightest on the dark map, darkest on the light one. */
+const hexColors = (breaks: number[], light: boolean) => (light ? [...HEX_COLORS].reverse() : HEX_COLORS).slice(HEX_COLORS.length - 1 - breaks.length);
+
+export function hexColor(measure: Measure, breaks: number[], light = false): ExpressionSpecification {
+  const [first, ...rest] = hexColors(breaks, light);
+  const step = breaks.length ? ["step", ["get", measure], first, ...breaks.flatMap((b, i) => [b, rest[i]])] : first;
+  return ["case", ["==", ["get", measure], 0], "rgba(0,0,0,0)", step] as ExpressionSpecification;
+}
+
+export const hexShapes = (res: number, totals: Map<string, Record<Measure, number>>): GeoJSON.FeatureCollection => ({
+  type: "FeatureCollection",
+  features: [...totals].map(([hex, t]) =>
+    ({ type: "Feature", properties: t, geometry: { type: "Polygon", coordinates: [hexBoundary(hex, res)] } })),
+});
+
+/** The map layer with one state's crash dots for one year. */
+export function dotLayer(us: UsState, id: string, light = false): LayerSpecification {
+  /** A map style value by severity: killed, serious, injury, then everyone else. */
+  const by = (killed: string | number, serious: string | number, injury: string | number, other: string | number) => {
+    const values = { killed, serious, injury };
+    return ["case", ...GROUPS.flatMap((g) => {
+      const rule = us.severityGroups[g];
+      return rule ? [["in", ["get", rule.column ?? "severity"], ["literal", rule.values]], values[g]] : [];
+    }), other] as unknown as ExpressionSpecification;
+  };
+  const radius = (i: 0 | 1) => by(DOTS.killed.radius[i], DOTS.serious.radius[i], DOTS.injury.radius[i], DOTS.other.radius[i]);
+  return {
+    id, type: "circle", source: id, "source-layer": "crashes", minzoom: DOT_ZOOM,
+    layout: { "circle-sort-key": by(2, 1, 0, 0) }, // fatal on top, then serious
+    paint: {
+      "circle-color": by(DOTS.killed.color, DOTS.serious.color, DOTS.injury.color, DOTS.other.color),
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], DOT_ZOOM, radius(0), 17, radius(1)],
+      "circle-opacity": by(1, 1, 0.75, 0.75),
+      "circle-stroke-color": light ? "#fff" : "#000",
+      "circle-stroke-width": 0.85,
+    },
+  };
+}
+
+/** A crash's dot color, from its tile properties (the same rule as dotLayer). */
+function dotColor(us: UsState, props: Record<string, unknown>): string {
+  const group = GROUPS.find((g) => us.severityGroups[g]?.values.includes(props[us.severityGroups[g]!.column ?? "severity"] as never));
+  return DOTS[group ?? "other"].color;
+}
+
+export function swatch(className: string, style: string) {
+  const s = el("span", { className });
+  s.setAttribute("style", style);
+  return s;
+}
+
+/** The legend when zoomed in: what each dot color means. */
+export const dotLegend = (us: UsState): HTMLElement[] => [
+  el("div", { className: "legend-title", textContent: "Each dot is one crash. Click one (or press Enter) to read about it." }),
+  ...[...GROUPS, "other" as const].filter((g) => g === "other" || us.severityGroups[g]).map((g) => el("div", { className: "legend-row" },
+    swatch("swatch dot", `background:${DOTS[g].color};width:${DOTS[g].size}px;height:${DOTS[g].size}px`),
+    g === "other" ? "No one hurt / unknown" : us.severityGroups[g]!.label)),
+];
+
+/** The legend when zoomed out: what each hexagon color means. */
+export function hexLegend(what: string, res: number, breaks: number[], years: string, light = false): HTMLElement[] {
+  const colors = hexColors(breaks, light), labels = legendLabels(breaks);
+  const bar = el("div", { className: "legend-bar" }, ...colors.map((color, i) =>
+    Object.assign(swatch("legend-seg", `background:${color};opacity:${HEX_OPACITY_MAX}`), { title: labels[i] })));
+  bar.style.gridTemplateColumns = `repeat(${colors.length}, 1fr)`;
+  const ticks = labels.length > 2 ? [labels[0], labels[Math.floor(labels.length / 2)], labels[labels.length - 1]] : labels;
+  return [
+    el("div", { className: "legend-title", textContent: `${what} per hexagon (${HEX_SIZES[res]}), ${years}` }),
+    bar,
+    el("div", { className: "legend-ticks" }, ...ticks.map((t) => el("span", { textContent: t }))),
+  ];
+}
+
+/** " *2025 is preliminary." for the years shown that are still getting reports, or "". */
+export function unfinishedNote(us: UsState, unfinished: number[], s: { from: number; to: number }): string {
+  const open = unfinished.filter((y) => y >= s.from && y <= s.to);
+  return !open.length ? "" : us.key === "pa" ? ` *${open[0]} is preliminary.`
+    : ` *${yearsText({ from: open[0], to: open[open.length - 1] })} still being updated by ${us.agency}.`;
+}
+
+/** Where a crash dot came from: which state, year and code list explain it. */
+export type DotSource = { us: UsState; codes: Codes; year: number; unfinished: number[] };
+
+/** Opens the crash card for the dots under a click: fatal crashes first, with arrows when there are several.
+ *  extra: what else to show under a crash's lines (story links). */
+export function showCrashCards(map: MapLibreMap, popup: Popup, features: MapGeoJSONFeature[], at: LngLat,
+  source: (f: MapGeoJSONFeature) => DotSource, badge: (from: DotSource) => string, extra: (props: CrashProps) => HTMLElement[] = () => []) {
+  const fatal = (f: MapGeoJSONFeature) => Number(source(f).us.severityGroups.killed!.values.includes(f.properties.severity));
+  // the same crash can be found twice where tiles meet
+  const crashes = [...new Map(features.map((f) => [`${f.layer.id}:${f.properties.crn}`, f])).values()].sort((a, b) => fatal(b) - fatal(a));
+  let index = 0;
+  const render = () => {
+    const f = crashes[index], from = source(f);
+    const card = crashCard(from.codes, f.properties as CrashProps, from.year, from.unfinished, from.us.agency);
+    const box = el("div", { className: "card" });
+    if (crashes.length > 1) {
+      const arrow = (text: string, label: string, step: number) => {
+        const b = el("button", { type: "button", textContent: text, onclick: () => { index = (index + step + crashes.length) % crashes.length; render(); } });
+        b.setAttribute("aria-label", label);
+        return b;
+      };
+      box.append(el("nav", {}, arrow("←", "Previous crash", -1), `${index + 1} of ${crashes.length} crashes here`, arrow("→", "Next crash", 1)));
+    }
+    box.append(
+      el("div", { className: "card-badge" }, swatch("card-badge-dot", `background:${dotColor(from.us, f.properties)}`), badge(from)),
+      el("h3", { textContent: card.title }),
+      ...card.lines.map((t, i) => el("p", { className: i === 0 ? "card-when" : "", textContent: t })),
+      ...extra(f.properties as CrashProps),
+      el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t }))),
+    );
+    popup.setDOMContent(box);
+  };
+  render();
+  popup.setLngLat(at).addTo(map);
+}
+
+/** The state buttons at the top: all states on one map (both.html), then each state's own page. `current` is the
+ *  one on screen, null for all states. A fresh page each time: filters and years mean different things per state. */
+export function stateButtons(current: UsState["key"] | null) {
+  const button = (key: UsState["key"] | null, name: string, short: string, href: string) => {
+    const b = el("button", { type: "button", title: `Show ${key ? name : "all states on one map"}`,
+      onclick: () => { if (key !== current) location.assign(href); } },
+    el("span", { className: "long", textContent: name }), el("span", { className: "short", textContent: short }));
+    b.setAttribute("aria-label", name);
+    b.setAttribute("aria-pressed", String(key === current));
+    return b;
+  };
+  document.getElementById("state-switch")!.append(button(null, "All states", "All", "./both.html"),
+    ...Object.values(STATES).map((us) => button(us.key, us.name, us.key.toUpperCase(), `./?state=${us.key}`)));
+}

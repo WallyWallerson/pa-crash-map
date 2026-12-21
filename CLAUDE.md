@@ -68,7 +68,8 @@ folder whose data was rebuilt from the same code. The README shows how to copy t
 3. `tiles.py` writes one PMTiles file per year for the crash dots (zoom 13–14). Each dot carries the fields its
    crash card needs, including a `stories` column.
 
-**Site (`web/src/`)**: `main.ts` (map, hexagons, dots, left panel, Near me) and `insights.ts` (right panel:
+**Site (`web/src/`)**: `look.ts` (hexagon and dot styles, legend, crash card, state buttons: shared by both pages), `both.ts`
+(all states), `main.ts` (one state: map, hexagons, dots, left panel, Near me) and `insights.ts` (right panel:
 charts, hot spots, place report card with rates, compare, stories). Pure logic lives in `stats.ts`, `state.ts`,
 `card.ts`, `rates.ts`, `near.ts` and `hotspots.ts`, so Vitest can test it. `state.ts` keeps years, filters and
 hour in the URL, and `whereSql()` turns them into SQL. Unfiltered views use the precomputed hexagon JSON. Any filter

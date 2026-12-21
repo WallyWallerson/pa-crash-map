@@ -141,6 +141,7 @@ tar -xf gh-pages.tar -C web/public
 (If `mkdir` says the folder already exists, that's fine.) Then delete `gh-pages.tar`.
 
 How it fits together:
+- `web/src/look.ts`: how crashes look (colors, legend, crash card), shared by both pages; `web/src/both.ts`: the all-states page
 - `web/src/main.ts`: the map (MapLibre), hexagons, dots, the left panel, search, light/dark, time-lapse, CSV of the screen
 - `web/src/insights.ts`: the right panel (Stage 6): charts, town/county report card, compare, guided tours, CSV download
 - `web/src/charts.ts`: bar charts and the crash clock, each with "Show as table"

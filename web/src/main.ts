@@ -2,7 +2,7 @@
 // state, Pennsylvania or Massachusetts (usStates.ts says which, from the address).
 import {
   GeolocateControl, MapLibreMap, NavigationControl, Popup, addProtocol, setWorkerUrl,
-  type ExpressionSpecification, type FilterSpecification, type GeoJSONSource, type IControl, type LngLat,
+  type FilterSpecification, type GeoJSONSource, type IControl, type LngLat,
   type MapGeoJSONFeature, type PaddingOptions,
 } from "maplibre-gl";
 // MapLibre unpacks tiles in a background "worker". Vite repackages libraries while developing, which hides
@@ -11,9 +11,12 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
 import { findAddress } from "./address";
-import { hexBoundary } from "./hexgrid";
+import {
+  DOTS, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards,
+  stateButtons, swatch, unfinishedNote,
+} from "./look";
 import { NEAR_MILES, circle, nearestSpot, withinSql } from "./near";
-import { crashCard, matchingStories, wordsAsCodes, type Codes, type CrashProps, type Story } from "./card";
+import { matchingStories, wordsAsCodes, type Codes, type Story } from "./card";
 import { SPOT_MILES } from "./change";
 import { hourName } from "./charts";
 import { HOTSPOT_LAYERS, addHotspotLayers, setHotspotTheme, spotCard, spotPlace, type Hotspots, type Spot } from "./hotspots";
@@ -21,8 +24,8 @@ import { downloadCsv, initInsights } from "./insights";
 import {
   CODE_FILTERS, FLAG_GROUPS, MEASURE_ONE, isFiltered, parseState, stateToSearch, whereSql, yearRange, type Measure, type SeverityGroup, type State,
 } from "./state";
-import { STATES, US, inState, measureSql } from "./usStates";
-import { colorBreaks, findPlace, legendLabels, sumTable, type Table } from "./stats";
+import { US, inState, measureSql } from "./usStates";
+import { colorBreaks, findPlace, sumTable, type Table } from "./stats";
 import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, query, shareView, yearsText } from "./ui";
 import "./style.css";
 
@@ -40,41 +43,12 @@ window.addEventListener("vite:preloadError", (e) => {
 addProtocol("pmtiles", new Protocol().tile);
 setWorkerUrl(workerUrl);
 
-const DOT_ZOOM = 13; // dots from here (Stage 4 tiles start at zoom 13); hexagons below
-// Each hexagon size covers a range of zoom levels: big ones zoomed out, small ones zoomed in.
-// The smallest size stays half a zoom step past DOT_ZOOM, fading out over the dots, so there's never an empty map.
-const HEX_FADE_OUT = DOT_ZOOM + 0.5;
-const HEX_ZOOMS: Record<number, [number, number]> = { 5: [0, 8], 6: [8, 10.5], 7: [10.5, HEX_FADE_OUT] };
-const HEX_SIZES: Record<number, string> = { 5: "about 250 km²", 6: "about 36 km²", 7: "about 5 km²" };
 const BASEMAPS = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
-// Hexagon colors: "magma", a color scale that still reads in order for color-blind people.
-const HEX_COLORS = ["#3b0f70", "#8c2981", "#de4968", "#fe9f6d", "#fcfdbf"];
-// Hexagons fade as you zoom in, so streets and town names show more and more, but stay easy to see until the
-// crash dots appear at DOT_ZOOM; then they fade out over the dots (decision 67). The legend shows the
-// zoomed-out strength, so its colors stay easy to read.
-const HEX_OPACITY_MAX = 0.8;
-/** The hexagon strength by zoom, times k (0 to 1), which fades a size in or out when the sizes swap. */
-const hexOpacity = (k: number): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"],
-  6, HEX_OPACITY_MAX * k, 12, 0.45 * k, DOT_ZOOM, 0.35 * k, HEX_FADE_OUT, 0];
 const HEX_SWAP_MS = 350; // how long one size takes to fade into the next (decision 69)
-// Dot colors: Okabe-Ito, made to be told apart by color-blind people; size also shows severity (decision 17).
-// Massachusetts has no "serious injury" level (usStates.ts), so its dots and legend skip that color.
-const DOT_STYLE: Partial<Record<SeverityGroup, { color: string; size: number; radius: [number, number] }>> = {
-  killed: { color: "#D55E00", size: 14, radius: [6, 10] },
-  serious: { color: "#E69F00", size: 11, radius: [4.5, 8] },
-  injury: { color: "#F0E442", size: 8, radius: [3, 6] },
-};
-const OTHER_DOT = { color: "#56B4E9", size: 8, radius: [3, 6] as [number, number] };
-const DOT_LEGEND = [
-  ...(["killed", "serious", "injury"] as const).filter((g) => US.severityGroups[g])
-    .map((g) => ({ label: US.severityGroups[g]!.label, ...DOT_STYLE[g]! })),
-  { label: "No one hurt / unknown", ...OTHER_DOT },
-];
 const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "Deaths", serious_injuries: "Serious injuries", injuries: "People injured" };
 /** "1 death", "12 deaths". */
 const counted = (n: number, m: Measure) => `${fmt(n)} ${n === 1 ? MEASURE_ONE[m] : MEASURE_WORDS[m].toLowerCase()}`;
 const INJURY = US.measures[2]; // this state's injury measure
-const killedValues = US.severityGroups.killed?.values ?? [];
 
 // open_years: Massachusetts has several years MassDOT is still updating; Pennsylvania only the newest one.
 type Meta = { years: number[]; preliminary_year: number; open_years?: number[]; newest_year_share?: number; built: string };
@@ -101,23 +75,7 @@ const brand = $("brand").textContent ?? "";
 document.title = `${brand}: every reported crash in ${US.name}`;
 $("map").setAttribute("aria-label", `Map of ${US.name} crashes`);
 $("panel").querySelector("h2")!.textContent = `Explore ${US.name}`;
-{ // every state on one map, map only (both.html)
-  const b = el("button", { type: "button", title: "Show all states on one map",
-    onclick: () => location.assign(`${location.pathname.replace(/[^/]*$/, "")}both.html`) },
-  el("span", { className: "long", textContent: "All states" }), el("span", { className: "short", textContent: "All" }));
-  b.setAttribute("aria-label", "All states");
-  b.setAttribute("aria-pressed", "false");
-  $("state-switch").append(b);
-}
-for (const us of Object.values(STATES)) {
-  const b = el("button", { type: "button", title: `Show ${us.name} crashes` },
-    el("span", { className: "long", textContent: us.name }), el("span", { className: "short", textContent: us.key.toUpperCase() }));
-  b.setAttribute("aria-label", us.name);
-  b.setAttribute("aria-pressed", String(us.key === US.key));
-  // a fresh page for the other state: no filters, years or map position carried over (they mean different things)
-  b.onclick = () => { if (us.key !== US.key) location.assign(`${location.pathname}?state=${us.key}`); };
-  $("state-switch").append(b);
-}
+stateButtons(US.key);
 
 // ---------- the map ----------
 const map = new MapLibreMap({
@@ -186,31 +144,10 @@ async function hexTotals(res: number, s: State): Promise<HexTotals> {
   return totals;
 }
 
-function hexShapes(res: number, totals: HexTotals): GeoJSON.FeatureCollection {
-  return {
-    type: "FeatureCollection",
-    features: [...totals].map(([hex, t]) => {
-      return { type: "Feature", properties: t, geometry: { type: "Polygon", coordinates: [hexBoundary(hex, res)] } };
-    }),
-  };
-}
-
 const hexBreaks: Record<number, number[]> = {};
-/** The colors in use, one more than there are breaks. Busiest = brightest on the dark map, darkest on the light one. */
 const isLight = () => document.documentElement.classList.contains("light");
-const hexColorsFor = (breaks: number[]) => {
-  const colors = isLight() ? [...HEX_COLORS].reverse() : HEX_COLORS;
-  return colors.slice(colors.length - 1 - breaks.length);
-};
-
-function hexColor(measure: Measure, breaks: number[]): ExpressionSpecification {
-  const [first, ...rest] = hexColorsFor(breaks);
-  const step = breaks.length ? ["step", ["get", measure], first, ...breaks.flatMap((b, i) => [b, rest[i]])] : first;
-  return ["case", ["==", ["get", measure], 0], "rgba(0,0,0,0)", step] as ExpressionSpecification;
-}
-
 /** The hexagon size for the current zoom (5, 6 or 7), or 0 when zoomed in far enough for dots. */
-const hexRes = () => Number(Object.entries(HEX_ZOOMS).find(([, [lo, hi]]) => map.getZoom() >= lo && map.getZoom() < hi)?.[0] ?? 0);
+const hexRes = () => hexSizeAt(map.getZoom());
 const hexData: Record<number, { key: string; totals: HexTotals }> = {}; // what each size was last built for
 const hexBuild: Record<number, number> = {}; // counts builds per size, so a slow old build can't overwrite a newer one
 let shownRes = 0; // the hexagon size on screen (0 = none yet)
@@ -296,24 +233,13 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
     }
   }
   hexBreaks[res] = colorBreaks([...hexData[res].totals.values()].map((t) => t[s.show]));
-  map.setPaintProperty(id, "fill-color", hexColor(s.show, hexBreaks[res]));
+  map.setPaintProperty(id, "fill-color", hexColor(s.show, hexBreaks[res], isLight()));
   // swap only if the zoom still wants this size (it may have moved on while the data loaded)
   if (hexRes() === res) showOnly(res);
   updateLegend();
 }
 
 // ---------- dots ----------
-const DOT_GROUPS = (["killed", "serious", "injury"] as const).filter((g) => US.severityGroups[g]);
-/** A map style value that depends on the dot's severity group: one value per group in DOT_GROUPS order
- *  (killed, serious, injury; a shorter list stops early), then `other` for everything else. */
-function bySeverity<T extends string | number>(values: T[], other: T): ExpressionSpecification {
-  // the first group the dot fits wins, so a Massachusetts crash with a serious worst injury is a serious dot
-  const pairs = values.flatMap((v, i) => {
-    const rule = US.severityGroups[DOT_GROUPS[i]]!;
-    return [["in", ["get", rule.column ?? "severity"], ["literal", rule.values]], v];
-  });
-  return ["case", ...pairs, other] as unknown as ExpressionSpecification;
-}
 const dotLayers = new Set<number>(); // years that have a dot layer on the map
 const dotLayerIds = () => [...dotLayers].map((y) => `dots${y}`);
 
@@ -327,19 +253,7 @@ function updateDotLayers(s: State) {
   for (const year of yearRange(s)) {
     if (dotLayers.has(year)) continue;
     map.addSource(`dots${year}`, { type: "vector", url: `pmtiles://${new URL(fresh(`${US.tilesDir}/${year}.pmtiles`), document.baseURI).href}` });
-    map.addLayer({
-      id: `dots${year}`, type: "circle", source: `dots${year}`, "source-layer": "crashes", minzoom: DOT_ZOOM,
-      layout: { "circle-sort-key": bySeverity([2, 1], 0) }, // fatal on top, then serious
-      paint: {
-        "circle-color": bySeverity(DOT_GROUPS.map((g) => DOT_STYLE[g]!.color), OTHER_DOT.color),
-        "circle-radius": ["interpolate", ["linear"], ["zoom"],
-          DOT_ZOOM, bySeverity(DOT_GROUPS.map((g) => DOT_STYLE[g]!.radius[0]), OTHER_DOT.radius[0]),
-          17, bySeverity(DOT_GROUPS.map((g) => DOT_STYLE[g]!.radius[1]), OTHER_DOT.radius[1])],
-        "circle-opacity": bySeverity([1, 1], 0.75),
-        "circle-stroke-color": isLight() ? "#fff" : "#000",
-        "circle-stroke-width": 0.85,
-      },
-    });
+    map.addLayer(dotLayer(US, `dots${year}`, isLight()));
     if (isFiltered(s)) map.setFilter(`dots${year}`, ["boolean", false]); // hidden until updateDotFilter knows which ones match
     dotLayers.add(year);
   }
@@ -377,49 +291,9 @@ function storyLinks(ids: string | string[] | undefined): HTMLElement[] {
     textContent: `Story: ${s.title} →`, onclick: () => { popup.remove(); void insights.openStory(s.id); } })))];
 }
 
-/** A crash dot's color, from its tile properties (the same rule as bySeverity). */
-function dotColorFor(props: Record<string, unknown>): string {
-  for (const g of DOT_GROUPS) {
-    const rule = US.severityGroups[g]!;
-    if (rule.values.includes(props[rule.column ?? "severity"] as never)) return DOT_STYLE[g]!.color;
-  }
-  return OTHER_DOT.color;
-}
-
-function showCards(features: MapGeoJSONFeature[], at: LngLat) {
-  // The same crash can be found twice where tiles meet; fatal crashes go first.
-  const byCrn = new Map(features.map((f) => [String(f.properties.crn), f]));
-  const fatal = (f: MapGeoJSONFeature) => Number(killedValues.includes(f.properties.severity));
-  const crashes = [...byCrn.values()].sort((a, b) => fatal(b) - fatal(a));
-  let index = 0;
-  const render = () => {
-    const f = crashes[index];
-    const year = Number(f.layer.id.replace("dots", ""));
-    const card = crashCard(codes, f.properties as CrashProps, year, unfinished, US.agency);
-    const box = el("div", { className: "card" });
-    if (crashes.length > 1) {
-      const move = (step: number) => () => { index = (index + step + crashes.length) % crashes.length; render(); };
-      const prev = el("button", { type: "button", textContent: "←", onclick: move(-1) });
-      const next = el("button", { type: "button", textContent: "→", onclick: move(1) });
-      prev.setAttribute("aria-label", "Previous crash");
-      next.setAttribute("aria-label", "Next crash");
-      box.append(el("nav", {}, prev, `${index + 1} of ${crashes.length} crashes here`, next));
-    }
-    const badge = el("div", { className: "card-badge" },
-      swatch("card-badge-dot", `background:${dotColorFor(f.properties)}`),
-      `${year}`);
-    box.append(
-      badge,
-      el("h3", { textContent: card.title }),
-      ...card.lines.map((t, i) => el("p", { className: i === 0 ? "card-when" : "", textContent: t })),
-      ...storyLinks(String(f.properties.stories ?? "")),
-      el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t }))),
-    );
-    popup.setDOMContent(box);
-  };
-  render();
-  popup.setLngLat(at).addTo(map);
-}
+const showCards = (features: MapGeoJSONFeature[], at: LngLat) => showCrashCards(map, popup, features, at,
+  (f) => ({ us: US, codes, year: Number(f.layer.id.replace("dots", "")), unfinished }), ({ year }) => String(year),
+  (crash) => storyLinks(String(crash.stories ?? "")));
 
 // ---------- hot spots (Stage 9) ----------
 const spotByRank = new Map(hotspots.spots.map((s) => [s.rank, s]));
@@ -668,27 +542,18 @@ async function updateTotals(s: State, isCurrent: () => boolean) {
     [crashes, deaths, injured] = [t?.crashes ?? 0, t?.deaths ?? 0, t?.[INJURY] ?? 0];
   }
   if (!isCurrent()) return;
-  const open = unfinished.filter((y) => y >= s.from && y <= s.to);
-  const prelim = !open.length ? "" : US.key === "pa" ? ` *${open[0]} is preliminary.`
-    : ` *${yearsText({ from: open[0], to: open[open.length - 1] })} still being updated by ${US.agency}.`;
   const kpi = (value: number, label: string, dotColor?: string) => el("div", { className: "kpi-card" },
     el("div", { className: "kpi-value", textContent: fmt(value) }),
     el("div", { className: "kpi-label" }, ...(dotColor ? [swatch("kpi-dot", `background:${dotColor}`)] : []), label));
   const injuryShort = INJURY === "serious_injuries" ? "Serious inj." : "Injured";
   $("totals").replaceChildren(
     el("div", { className: "kpi-grid" },
-      kpi(crashes, isFiltered(s) ? "Matching" : "Crashes", OTHER_DOT.color),
-      kpi(deaths, "Deaths", DOT_STYLE.killed!.color),
-      kpi(injured, injuryShort, (DOT_STYLE.serious ?? DOT_STYLE.injury)!.color),
+      kpi(crashes, isFiltered(s) ? "Matching" : "Crashes", DOTS.other.color),
+      kpi(deaths, "Deaths", DOTS.killed.color),
+      kpi(injured, injuryShort, DOTS.serious.color),
     ),
-    el("div", { className: "kpi-note", textContent: `${US.name}, ${yearsText(s)}.${prelim}` }),
+    el("div", { className: "kpi-note", textContent: `${US.name}, ${yearsText(s)}.${unfinishedNote(US, unfinished, s)}` }),
   );
-}
-
-function swatch(className: string, style: string) {
-  const s = el("span", { className });
-  s.setAttribute("style", style);
-  return s;
 }
 
 /** The hot spot line under the legend: what the glow (or ring) means and what to do with it. */
@@ -703,30 +568,10 @@ function hotspotLegend(zoomedIn: boolean) {
 function updateLegend() {
   const zoom = map.getZoom();
   $("show-label").textContent = zoom >= DOT_ZOOM ? "Map metric (zoom out for hexes)" : "Hexagons count";
-  if (zoom >= DOT_ZOOM) {
-    $("legend").replaceChildren(el("div", { className: "legend-title", textContent: "Each dot is one crash. Click one (or press Enter) to read about it." }),
-      ...DOT_LEGEND.map((d) => el("div", { className: "legend-row" },
-        swatch("swatch dot", `background:${d.color};width:${d.size}px;height:${d.size}px`), d.label)),
-      hotspotLegend(true));
-    return;
-  }
+  if (zoom >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(US), hotspotLegend(true));
   const res = shownRes || hexRes() || 5; // describe the hexagons on screen, even if the next size is still loading
-  const breaks = hexBreaks[res] ?? [];
-  const colors = hexColorsFor(breaks);
-  const labels = legendLabels(breaks);
-  const bar = el("div", { className: "legend-bar" },
-    ...colors.map((color, i) => Object.assign(el("span", { className: "legend-seg", title: labels[i] }),
-      { style: `background:${color};opacity:${HEX_OPACITY_MAX}` })));
-  bar.style.gridTemplateColumns = `repeat(${colors.length}, 1fr)`;
-  const ticks = el("div", { className: "legend-ticks" },
-    el("span", { textContent: labels[0] ?? "1" }),
-    ...(labels.length > 2 ? [el("span", { textContent: labels[Math.floor(labels.length / 2)] })] : []),
-    ...(labels.length > 1 ? [el("span", { textContent: labels[labels.length - 1] })] : []),
-  );
   $("legend").replaceChildren(
-    el("div", { className: "legend-title", textContent: `${MEASURE_WORDS[state.show]} per hexagon (${HEX_SIZES[res]}), ${yearsText(state)}` }),
-    bar,
-    ticks,
+    ...hexLegend(MEASURE_WORDS[state.show], res, hexBreaks[res] ?? [], yearsText(state), isLight()),
     el("div", { className: "legend-hint", textContent: "Hover a hexagon for counts, or zoom in to see each crash." }),
     hotspotLegend(false),
   );
@@ -845,6 +690,7 @@ async function render() {
     console.error(err);
     if (isCurrent()) status.textContent = `Something went wrong: ${(err as Error).message}`;
   } finally {
+    $("loading").hidden = true;
     clearTimeout(slow);
   }
 }

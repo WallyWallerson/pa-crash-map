@@ -215,3 +215,5 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     (`newest_year_share` in meta.json: 0.962 for 2026). Late reports can still make that year a little low, and the site says so.
 88. GitHub runs both test suites and the website build on every push (.github/workflows/tests.yml).
 89. The next state is Connecticut, and it fits on GitHub Pages (docs/NEXT_STATE_PLAN.md).
+90. The owner looked at four new designs and kept the current look. Both pages now share one file for how crashes look
+    (web/src/look.ts), so they can't drift apart. Time-lapse and the CSV download sit in a closed "More" section.
