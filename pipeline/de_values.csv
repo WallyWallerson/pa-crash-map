@@ -1,0 +1,83 @@
+field,code,de_value
+severity,02,Property Damage Only
+severity,03,Personal Injury Crash
+severity,04,Fatality Crash
+weather,01,Clear
+weather,02,Cloudy
+weather,03,"Fog, Smog, Smoke"
+weather,04,Rain
+weather,05,"Sleet, Hail (freezing rain or drizzle)"
+weather,06,Snow
+weather,07,Blowing Snow
+weather,08,Severe Crosswinds
+weather,09,"Blowing Sand, Soil, Dirt"
+weather,88,Other
+weather,99,Unknown
+weather,NA,
+illumination,01,Daylight
+illumination,02,Dawn
+illumination,03,Dusk
+illumination,04,Dark-Lighted
+illumination,05,Dark-Not Lighted
+illumination,06,Dark-Unknown Lighting
+illumination,88,Other
+illumination,99,Unknown
+illumination,NA,
+road_condition,01,Dry
+road_condition,02,Wet
+road_condition,03,Snow
+road_condition,04,Ice/Frost
+road_condition,05,Sand
+road_condition,06,"Water (standing, moving)"
+road_condition,07,Slush
+road_condition,08,Oil
+road_condition,09,"Mud, Dirt, Gravel"
+road_condition,88,Other
+road_condition,99,Unknown
+road_condition,NA,
+collision_type,01,Front to rear
+collision_type,02,Front to front
+collision_type,03,Angle
+collision_type,04,"Sideswipe, same direction"
+collision_type,05,"Sideswipe, opposite direction"
+collision_type,06,Rear to side
+collision_type,07,Rear to rear
+collision_type,88,Other
+collision_type,99,Unknown
+collision_type,00,Not a collision between two vehicles
+collision_type,NA,
+collision_type,0,
+collision_type,3.,
+collision_type,30,
+cause,01,Speeding
+cause,02,Failed to yield right of way
+cause,03,Passed Stop Sign
+cause,04,Disregard Traffic Signal
+cause,05,Wrong side or wrong way
+cause,06,Improper passing
+cause,07,Improper lane change
+cause,08,Following too close
+cause,09,Made improper turn
+cause,10,Driving under the influence
+cause,11,"Driver inattention, distraction, or fatigue"
+cause,12,Driving in a careless or reckless manner
+cause,13,Driving in an aggressive manner
+cause,14,Improper backing
+cause,15,Other improper driving
+cause,16,Mechanical defects
+cause,17,Animal in Roadway - Deer
+cause,18,Animal in Roadway - Other Animal
+cause,19,"Other environmental circumstances - weather, glare, visibility obstructed, etc."
+cause,20,"Roadway circumstances - debris, holes, work zone, etc."
+cause,21,Pedestrian
+cause,88,Other
+cause,99,Unknown
+cause,NA,
+cause,43,
+school_bus,00,No
+school_bus,01,"Yes, School Bus Directly Involved"
+school_bus,02,"Yes, School Bus Indirectly Involved"
+school_bus,NA,
+county,K,Kent
+county,N,New Castle
+county,S,Sussex
