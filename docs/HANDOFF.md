@@ -69,3 +69,4 @@ Applied cleanly on top of `origin/main` (`f08a45d`, preserving the hexagon cross
 - Custom glass autocomplete dropdown replacing native `<datalist>` for search (fuzzy prefix match + `County`/`Town` badges + Enter-to-jump).
 - Floating bottom-center time-lapse playback scrubber (play/pause, draggable progress bar, 1×/2× speed).
 - Visual polish for `new-features` UI (`hotspots.ts`, `near.ts`, `rates.ts`) once Claude merges that worktree.
+- Visual polish for the "both states" page (`web/both.html` + `web/src/both.ts`, added by Claude, 2026-12-21): a map-only page, opened by the new "Both" button in `#state-switch`. It reuses the existing classes and adds none. It has no light theme yet. Its hexagon and dot colors, sizes and opacity are copied from `main.ts`, so a change there must be made in `both.ts` too.
