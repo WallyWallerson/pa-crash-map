@@ -19,15 +19,17 @@ by_conditions.json, hex/r5|r6|r7/<year>.json, crashes/<year>.parquet, places.jso
 tours.json (pipeline/tours_ma.py), like Pennsylvania. A town's "code" is MassDOT's town name (pipeline/places_ma.py).
 """
 
+import csv
 from datetime import date
 from pathlib import Path
 
 import duckdb
 
-from pipeline import build_ma, hotspots_ma, places_ma, tours_ma
+from pipeline import build_ma, hotspots_ma, places, places_ma, tours_ma
 from pipeline.summaries import CONDITIONS, _table, _write, _write_hexes, size_report, write_crash_files
 
 PROCESSED = Path("data/processed/ma_crashes.parquet")
+ROW_COUNTS = Path("data/raw/ma/row_counts.csv")  # when each year was downloaded (pipeline/download_ma.py)
 WEB_DATA = Path("web/public/data/ma")
 # shortcut: the hexagon sizes (pipeline/hexgrid.py) are tuned for Pennsylvania's latitude. Massachusetts is
 # ~1.3° further north, so its hexagons cover about 5% less ground. Same grid = same website code; fine unless we
@@ -42,7 +44,19 @@ def _grouped(con, *cols: str) -> dict:
     return _table(con, f"select {by}, {MEASURES} from crashes group by {by} order by {by}")
 
 
-def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | None = places_ma.CENSUS) -> None:
+def newest_year_share(year: int, row_counts: Path = ROW_COUNTS) -> float:
+    """How much of the newest year had passed when it was downloaded: 0.96 on December 18, 1 for a finished year.
+    Rates "a year" divide by it (web/src/rates.ts), or an unfinished year would look safer than it is."""
+    if not row_counts.exists():
+        return 1
+    with row_counts.open(newline="") as f:
+        downloaded = {int(r["year"]): date.fromisoformat(r["downloaded"][:10]) for r in csv.DictReader(f)}
+    start, end = date(year, 1, 1), date(year + 1, 1, 1)
+    return round(min((downloaded.get(year, end) - start) / (end - start), 1), 3)
+
+
+def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | None = places_ma.CENSUS,
+              row_counts: Path = ROW_COUNTS) -> None:
     """census=None skips the Census borders and population (the tests use that, so they need no downloads)."""
     con = duckdb.connect()
     con.sql(f"create view crashes as select * from '{parquet.as_posix()}'")
@@ -56,6 +70,7 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
         "years": years,
         "preliminary_year": years[-1],
         "open_years": open_years,  # MassDOT: still being updated, not final
+        "newest_year_share": newest_year_share(years[-1], row_counts),
         "built": date.today().isoformat(),
     })
     allowed = build_ma.allowed_values()
@@ -81,8 +96,9 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
         rows, towns, unmatched = places_ma.town_places(used, census)
         if unmatched:  # a new MassDOT spelling: add it to places_ma.ALIASES
             raise SystemExit(f"MassDOT towns with no Census match: {unmatched}")
-        _write(out / "places.json", {"columns": ["kind", "code", "name", "population", "west", "south", "east", "north", "county"],
-                                     "rows": rows})
+        _write(out / "places.json", {"columns": ["kind", "code", "name", "population", "west", "south", "east", "north", "county",
+                                                 "population_by_year"],
+                                     "population_years": list(places.POP_YEARS), "rows": rows})
         _write(out / "towns.geojson", towns)
         closed = [y for y in years if y not in open_years]  # the tours only talk about years MassDOT has closed
         _write(out / "tours.json", tours_ma.tours(con, closed[-5], closed[-1]))

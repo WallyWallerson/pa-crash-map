@@ -1,9 +1,11 @@
 // Vitest tests for the trickiest website logic: the address bar and the crash card words.
 import { describe, expect, test, vi } from "vitest";
+import { finderUrl, readMatches } from "./address";
 import { crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
 import { STATES, inState, sharedYears, sqlValue, stateFromSearch } from "./usStates";
 import { colorBreaks, findPlace, legendLabels, sumTable, toCsv } from "./stats";
+import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
 import { hexBoundary } from "./hexgrid";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
@@ -37,9 +39,10 @@ describe("address bar", () => {
 
   test("writing then reading gives the same settings; defaults are left out", () => {
     const s = { from: 2015, to: 2020, show: "serious_injuries" as const, severity: ["killed" as const], flags: ["bicycle"], hour: 17 };
-    expect(stateToSearch(s, YEARS)).toBe("?from=2015&to=2020&show=serious_injuries&sev=killed&flags=bicycle&hour=17");
+    expect(stateToSearch(s, YEARS)).toBe("?state=pa&from=2015&to=2020&show=serious_injuries&sev=killed&flags=bicycle&hour=17");
     expect(parseState(stateToSearch(s, YEARS), YEARS)).toEqual(s);
-    expect(stateToSearch(defaultState(YEARS), YEARS)).toBe("");
+    expect(stateToSearch(defaultState(YEARS), YEARS)).toBe("?state=pa"); // no state at all would open all states
+    expect(stateToSearch(defaultState(YEARS), YEARS, null)).toBe(""); // the all-states page
   });
 
   test("filters become SQL", () => {
@@ -290,6 +293,8 @@ describe("crash rates", () => {
     expect(personYears(people, 2021, 2022)).toBe(2300);
     expect(personYears(people, 2018, 2019)).toBe(2000); // before 2020: the 2020 count
     expect(personYears(people, 2024, 2024)).toBe(1200); // after the last estimate: the last one
+    expect(personYears(people, 2023, 2024, { year: 2024, share: 0.5 })).toBe(1800); // 2024 is only half over
+    expect(personYears(people, 2021, 2022, { year: 2024, share: 0.5 })).toBe(2300); // not one of these years
   });
 
   test("per 10,000 people a year", () => {
@@ -303,17 +308,16 @@ describe("crash rates", () => {
     expect(perMiles(3, 300_000_000)).toBe(1);
   });
 
-  test("population from either state's places.json: PA has yearly estimates, MA only the 2020 count", () => {
+  test("population from either state's places.json, by year", () => {
     const head = ["kind", "code", "name", "population", "west", "south", "east", "north"];
     const pa = { columns: [...head, "population_by_year"], population_years: [2020, 2021], rows: [
       ["county", 1, "A", 100, 0, 0, 0, 0, [100, 110]], ["county", 2, "B", 50, 0, 0, 0, 0, [50, 40]],
       ["town", 1001, "T", 9, 0, 0, 0, 0, null]] } as never;
     expect(statePeople(pa)).toEqual({ first: 2020, byYear: [150, 150] });
     expect(placePeople(pa, ["town", 1001, "T", 9, 0, 0, 0, 0, null])).toBeNull(); // no Census number for this town
-    const ma = { columns: [...head, "county"], rows: [
-      ["county", "X", "X", 300, 0, 0, 0, 0, null], ["county", "Y", "Y", 200, 0, 0, 0, 0, null]] } as never;
-    expect(statePeople(ma)).toEqual({ first: 2020, byYear: [500] });
-    expect(personYears(statePeople(ma), 2022, 2024)).toBe(1500); // the 2020 count for every year
+    const ma = { columns: [...head, "county", "population_by_year"], population_years: [2020, 2021], rows: [
+      ["county", "X", "X", 300, 0, 0, 0, 0, null, [300, 310]], ["county", "Y", "Y", 200, 0, 0, 0, 0, null, [200, 220]]] } as never;
+    expect(statePeople(ma)).toEqual({ first: 2020, byYear: [500, 530] });
   });
 
   test("rates are rounded to what they need", () => {
@@ -362,7 +366,40 @@ describe("near me", () => {
   });
 });
 
-describe("both states on one map (both.html)", () => {
+describe("near an address", () => {
+  const asked = (text: string, us = STATES.pa) => new URL(finderUrl(text, us, "cb")).searchParams.get("address");
+  test("adds the state only when the text doesn't end with one", () => {
+    expect(asked("414 Grant St, Pittsburgh")).toBe("414 Grant St, Pittsburgh, PA");
+    expect(asked("414 Grant St, Pittsburgh, pa ")).toBe("414 Grant St, Pittsburgh, pa");
+    expect(asked("414 Grant St 15219")).toBe("414 Grant St 15219");
+    expect(asked("10101 Main St, Alma", STATES.ma)).toBe("10101 Main St, Alma, MA"); // a house number isn't a ZIP, "Alma" isn't MA
+  });
+  test("typed text can't change the rest of the question", () => {
+    expect(new URL(finderUrl("1 Main St&callback=evil", STATES.pa, "cb")).searchParams.getAll("callback")).toEqual(["cb"]);
+  });
+  test("reads the answer, and no answer is no matches", () => {
+    expect(readMatches({ result: { addressMatches: [{ matchedAddress: "414 GRANT ST, PITTSBURGH, PA, 15219",
+      coordinates: { x: -79.99731, y: 40.43839 }, addressComponents: { state: "PA" } }] } }))
+      .toEqual([{ name: "414 GRANT ST, PITTSBURGH, PA, 15219", at: [-79.99731, 40.43839], state: "PA" }]);
+    expect(readMatches({})).toEqual([]);
+  });
+});
+
+describe("before and after a road change", () => {
+  const complete = Array.from({ length: 19 }, (_, i) => 2006 + i); // 2006-2024
+  test("the same number of years on both sides, without the year of the change", () => {
+    expect(changeWindows(2015, complete)).toEqual({ before: [2010, 2014], after: [2016, 2020], years: 5 });
+    expect(changeWindows(2022, complete)).toEqual({ before: [2020, 2021], after: [2023, 2024], years: 2 });
+    expect(changeWindows(2006, complete)).toBeNull();
+    expect(changeWindows(2024, complete)).toBeNull();
+    expect(changeWindows(2015, [])).toBeNull();
+  });
+  test("the difference in words", () => {
+    expect([changeText(10, 7), changeText(50, 54), changeText(1000, 1001), changeText(0, 3)]).toEqual(["30% fewer", "8% more", "about the same", null]);
+  });
+});
+
+describe("all states on one map (both.html)", () => {
   test("only the years both states have", () => {
     const pa = [2006, 2007, 2024, 2025], ma = [2002, 2003, 2006, 2007, 2024, 2025, 2026];
     expect(sharedYears(pa, ma)).toEqual([2006, 2007, 2024, 2025]);

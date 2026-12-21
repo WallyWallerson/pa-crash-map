@@ -197,3 +197,21 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     couldn't build Massachusetts.
 83. If the background map's server (OpenFreeMap) is down, both pages switch to a plain dark background and still show
     the crashes (ui.ts, plainMapIfDown). Before, the page stayed empty with no message.
+84. The site opens on all states at once (both.html), by the owner's wish. index.html without any settings or map
+    position forwards there; one state is always `?state=pa` or `?state=ma`. A link with settings but no state is an old
+    Pennsylvania link and still opens Pennsylvania. Each state's totals stay apart (decision 77).
+85. "Near this address" sends the typed address to the U.S. Census Bureau's address finder, only when the button is
+    pressed, and says so next to the box. Compared on 8 public buildings and corners (Dec 2026): the Census found 7 of the 8
+    (it mistook Boston's City Hall Square for City Hall Avenue), both street corners included. Photon (OpenStreetMap) gave a
+    different address, without saying so, for 4. The Census server doesn't allow normal requests from web pages, so the
+    answer comes as a script
+    (JSONP), the way its documentation describes. The card shows the address it found, so a wrong match can be seen.
+86. "Before/after" (Compare tab, and a button on hot spot cards): crashes mapped within 250 feet of a spot, the same number
+    of complete years (at most 5) on each side of a year the visitor names. That year and unfinished years are left out.
+    The whole state's change is shown next to it. The text says it can't prove a cause: the site knows nothing about road work
+    or traffic, and spots picked for many crashes often have fewer later by chance.
+87. Massachusetts rates use each year's own Census population, like Pennsylvania's (replaces the 2020-count part of
+    decision 77). A newest year that wasn't over when it was downloaded counts for the share that had passed
+    (`newest_year_share` in meta.json: 0.962 for 2026). Late reports can still make that year a little low, and the site says so.
+88. GitHub runs both test suites and the website build on every push (.github/workflows/tests.yml).
+89. The next state is Connecticut, and it fits on GitHub Pages (docs/NEXT_STATE_PLAN.md).

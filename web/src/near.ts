@@ -1,5 +1,6 @@
 // "Near me" (Stage 12): crashes within 1 mile of the person, and the nearest hot spot.
 // The location never leaves the browser: it's only used here and in DuckDB, which runs on this device.
+// "Near an address" uses the same math; finding the address is in address.ts, and that does ask another website.
 import type { Spot } from "./hotspots";
 
 export const NEAR_MILES = 1;

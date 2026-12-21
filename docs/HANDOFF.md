@@ -15,9 +15,18 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 
 ## Current Repo State (Snapshot: 2026-12-21)
 
-- Everything is on `main`: Massachusetts, Stages 9-12 and the "both states" page are merged. The old backlog (merging,
+- Everything is on `main`: Massachusetts, Stages 9-12 and the "all states" page are merged. The old backlog (merging,
   Massachusetts data, README, size check) is done. The site is about 712 MB of GitHub Pages' 1,000 MB.
 - `.claude/worktrees/new-features` is an old, already merged worktree.
+
+### New on 2026-12-21 (decisions 84-88): for the visual lane
+- **Pause: no restyling until the owner picks a design.** Four examples are in `docs/design-examples/index.html`.
+- GitHub now runs all tests on every push. Pull `main` first, and look for the green check after pushing.
+- The site opens on `both.html` ("All states"). One state is `?state=pa` or `?state=ma`.
+- New parts, using existing classes: `#near-address` form, `#share-view`, `#share-status`, the "Before/after" compare
+  mode, and a chip on hot spot cards. One new class in `style.css`: `.address-box`.
+- The compare buttons are short on purpose ("Counties", "Towns"...): five of them must fit in one row.
+- `web/public/share.png` (1200x630) is the link preview picture. Remake it when the look changes.
 
 ### Claude's audit, 2026-12-21: changes in shared visual files
 - `charts.ts`, `columns()`: bar heights are now `calc(share * (100% - 18px))`. 18px is `.col-value`'s height plus
@@ -55,4 +64,4 @@ Applied cleanly on top of `origin/main` (`f08a45d`, preserving the hexagon cross
 - Custom glass autocomplete dropdown replacing native `<datalist>` for search (fuzzy prefix match + `County`/`Town` badges + Enter-to-jump).
 - Floating bottom-center time-lapse playback scrubber (play/pause, draggable progress bar, 1×/2× speed).
 - Visual polish for `new-features` UI (`hotspots.ts`, `near.ts`, `rates.ts`) once Claude merges that worktree.
-- Visual polish for the "both states" page (`web/both.html` + `web/src/both.ts`, added by Claude, 2026-12-21): a map-only page, opened by the new "Both" button in `#state-switch`. It reuses the existing classes and adds none. It has no light theme yet. Its hexagon and dot colors, sizes and opacity are copied from `main.ts`, so a change there must be made in `both.ts` too.
+- Visual polish for the "both states" page (`web/both.html` + `web/src/both.ts`, added by Claude, 2026-12-21): a map-only page, opened by the "All states" button in `#state-switch`. It reuses the existing classes and adds none. It has no light theme yet. Its hexagon and dot colors, sizes and opacity are copied from `main.ts`, so a change there must be made in `both.ts` too.

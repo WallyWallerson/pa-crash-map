@@ -1,4 +1,4 @@
-"""Stage MA-3: real borders and 2020 population for Massachusetts' 14 counties and 351 cities and towns.
+"""Stage MA-3: real borders and yearly population for Massachusetts' 14 counties and 351 cities and towns.
 
 Source: U.S. Census Bureau, like Pennsylvania (pipeline/places.py): public domain, no sign-up.
 MassDOT names towns in capitals ("WEST SPRINGFIELD"); the Census writes "West Springfield Town city".
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import duckdb
 
-from pipeline.places import CENSUS, _box, _connect, download
+from pipeline.places import CENSUS, _box, _connect, by_year, download
 
 TOWNS_ZIP = "cb_2020_25_cousub_500k.zip"  # 25 = Massachusetts
 TOWNS_URL = f"https://www2.census.gov/geo/tiger/GENZ2020/shp/{TOWNS_ZIP}"
@@ -55,26 +55,26 @@ def match_towns(massdot: set[str], census: list[tuple[str, str]]) -> dict[str, s
 
 def town_places(massdot_towns: set[str], folder: Path = CENSUS) -> tuple[list[list], dict, list[str]]:
     """Returns (rows for places.json, towns GeoJSON, MassDOT towns with no Census match).
-    Rows: [kind, code, name, population, west, south, east, north, county]. Pennsylvania's rows have no "county":
-    its town codes start with the county code. A Massachusetts town's county is MassDOT's county name."""
+    Rows: [kind, code, name, 2020 population, west, south, east, north, county, [population in each of POP_YEARS]].
+    Pennsylvania's rows have no "county": its town codes start with the county code. A Massachusetts town's county
+    is MassDOT's county name."""
     download(folder)
     if not (folder / TOWNS_ZIP).exists():
         print(f"Downloading {TOWNS_URL}")
         urllib.request.urlretrieve(TOWNS_URL, folder / TOWNS_ZIP)
     con = _connect()
     shp = lambda f: f"ST_Read('/vsizip/{(folder / f).as_posix()}/{f.removesuffix('.zip')}.shp')"  # noqa: E731
-    pop = {}  # (county FIPS, town FIPS or '00000') -> 2020 population
-    pop_by_name = {}  # (county FIPS, town name key) -> 2020 population
+    pop = {}  # (county FIPS, town FIPS or '00000') -> [population in each of POP_YEARS]
+    pop_by_name = {}  # (county FIPS, town name key) -> the same
     with (folder / POPULATION).open(encoding="latin-1") as f:  # the Census writes this file in Latin-1
         for r in csv.DictReader(f):
             if r["STATE"] == "25" and r["SUMLEV"] in ("050", "061"):
-                pop[(r["COUNTY"], r["COUSUB"])] = int(r["ESTIMATESBASE2020"])
-                pop_by_name[(r["COUNTY"], key(plain_name(r["NAME"])))] = int(r["ESTIMATESBASE2020"])
+                pop[(r["COUNTY"], r["COUSUB"])] = pop_by_name[(r["COUNTY"], key(plain_name(r["NAME"])))] = by_year(r)
 
     counties = con.sql(f"""select NAME, COUNTYFP, ST_XMin(geom), ST_YMin(geom), ST_XMax(geom), ST_YMax(geom)
                            from {shp(COUNTIES_ZIP)} where STATEFP = '25'""").fetchall()
     # county code = MassDOT's county name (capitals), name = Census spelling
-    rows = [["county", n.upper(), n, pop[(fp, "00000")], *_box(b), None] for n, fp, *b in counties]
+    rows = [["county", n.upper(), n, pop[(fp, "00000")][0], *_box(b), None, pop[(fp, "00000")]] for n, fp, *b in counties]
     county_of = {fp: n.upper() for n, fp, *_ in counties}
 
     towns = con.sql(f"""select GEOID, COUNTYFP, COUSUBFP, NAMELSAD,
@@ -89,7 +89,7 @@ def town_places(massdot_towns: set[str], folder: Path = CENSUS) -> tuple[list[li
         # 4 towns (Amesbury, Easthampton, Methuen, Watertown) got new Census codes after 2020 when "Town city"
         # became "city", so the population file only knows them by the new code: fall back to county + name.
         people = pop.get((fp, sub), pop_by_name.get((fp, key(plain_name(census_name)))))
-        rows.append(["town", code, plain_name(census_name), people, *_box(b), county_of[fp]])
+        rows.append(["town", code, plain_name(census_name), people[0] if people else None, *_box(b), county_of[fp], people])
         features.append({"type": "Feature", "properties": {"code": code}, "geometry": json.loads(shape)})
     unmatched = sorted(massdot_towns - set(matched))
     return rows, {"type": "FeatureCollection", "features": features}, unmatched

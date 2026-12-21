@@ -4,6 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Keystone Crash Map: every reported crash in Pennsylvania</title>
+    <!-- The plain address opens all states (decision 84). Any settings or map position = a link to one state. -->
+    <script>if (!location.search && !location.hash) location.replace("both.html");</script>
+    <meta name="description" content="A free map of traffic crashes in Pennsylvania and Massachusetts, from PennDOT and MassDOT public data. A student project." />
+    <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
+    <link rel="canonical" href="https://wallywallerson.github.io/pa-crash-map/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Keystone Crash Map: Pennsylvania and Massachusetts" />
+    <meta property="og:description" content="A free map of traffic crashes in Pennsylvania and Massachusetts, from PennDOT and MassDOT public data." />
+    <meta property="og:url" content="https://wallywallerson.github.io/pa-crash-map/" />
+    <meta property="og:image" content="https://wallywallerson.github.io/pa-crash-map/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Map of Pennsylvania and Massachusetts covered in hexagons, brighter where there were more crashes" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="map" role="region" aria-label="Map of Pennsylvania crashes"></div>
@@ -54,7 +68,15 @@
         <button type="button" class="chip" id="near-me">Near me</button>
         <span class="muted">Crashes within 1 mile. Your location stays on this device.</span>
       </div>
+      <form class="near" id="near-address">
+        <label class="sr-only" for="address">Address, or two streets that cross</label>
+        <input class="address-box" id="address" type="text" required maxlength="150" placeholder="Address, or street and street, town" autocomplete="off" />
+        <button class="chip" id="address-go">Near this address</button>
+        <span class="muted">The address you type is sent to the U.S. Census Bureau to find it on the map.</span>
+      </form>
       <p class="muted near-status" id="near-status" aria-live="polite"></p>
+      <button type="button" class="chip" id="share-view">Share this view</button>
+      <p class="muted near-status" id="share-status" aria-live="polite"></p>
 
       <details class="filters" id="filters">
         <summary>Filters <span id="filter-count"></span></summary>
@@ -134,8 +156,10 @@
         <li data-us="pa">Crash rates: per 10,000 people a year (U.S. Census Bureau population) and, for counties, per 100 million
           miles driven (PennDOT Highway Statistics, 2021 onward). Places with few people, like small towns, can swing a
           lot by chance.</li>
-        <li data-us="ma">Crash rates: per 10,000 people a year (the U.S. Census Bureau's 2020 count, used for every
-          year). Places with few people, like small towns, can swing a lot by chance.</li>
+        <li data-us="ma">Crash rates: per 10,000 people a year (U.S. Census Bureau population, each year's own number
+          from 2020 on). A year that isn't over counts only for the part that had passed when the data was downloaded,
+          and its latest crashes may still be missing. Places with few people, like small towns, can swing a lot by
+          chance.</li>
         <li><span id="about-missing"></span></li>
         <li><span id="about-hour"></span></li>
         <li data-us="pa">Totals here can differ slightly from PennDOT's yearly <em>Crash Facts</em> booklets, which are made on a
@@ -150,6 +174,14 @@
         The public crash data has no names, license plates or birth dates, and this site never adds any. For
         Massachusetts, house numbers and report numbers are left out on purpose. A crash card only shows when, where,
         how bad, and what kind of crash.
+      </p>
+
+      <h3>Your location and what you type</h3>
+      <p>
+        "Near me" uses your location only on your device. "Near this address" sends the address you type to the
+        <a href="https://geocoding.geo.census.gov/geocoder/" target="_blank" rel="noopener">U.S. Census Bureau's address finder</a>,
+        only when you press the button; this site doesn't save it. After either one, the map's position is in the
+        page's address, so a link you share shows that area.
       </p>
 
       <h3>No guarantee</h3>

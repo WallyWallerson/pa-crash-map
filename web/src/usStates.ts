@@ -2,9 +2,9 @@
 // Massachusetts lives here, so the rest of the code asks "what does this state have?" instead of
 // knowing about either state.
 //
-// The main page loads only ONE state: the address says which (?state=ma; no state = Pennsylvania), and switching
-// states loads the page again. So the two states' data can never mix there. both.html (both.ts) is the one place
-// that shows both at once: map only, each state's numbers kept apart.
+// The site opens on both.html (both.ts): every state at once, map only, each state's numbers kept apart.
+// index.html loads only ONE state: the address says which (?state=ma), and switching states loads the page again.
+// So the states' data can never mix there. A link with settings but no state is an old Pennsylvania link.
 import type { Measure } from "./state";
 
 /** One severity filter button: its words and the values in that state's crash files. The values are in the

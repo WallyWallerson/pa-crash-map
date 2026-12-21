@@ -69,11 +69,12 @@ export function parseState(search: string, years: number[], us: UsState = US): S
   return s;
 }
 
-/** The opposite of parseState. Leaves out anything that's the default, so plain links stay short. */
-export function stateToSearch(s: State, years: number[], us: UsState = US): string {
+/** The opposite of parseState. Leaves out settings that are the default, so plain links stay short. The state is
+ *  always there, because an address without one opens all states (decision 84). us null: the all-states page. */
+export function stateToSearch(s: State, years: number[], us: UsState | null = US): string {
   const d = defaultState(years);
   const q = new URLSearchParams();
-  if (us.key !== "pa") q.set("state", us.key); // Pennsylvania is the default, so its links stay as they were
+  if (us) q.set("state", us.key);
   if (s.from !== d.from) q.set("from", String(s.from));
   if (s.to !== d.to) q.set("to", String(s.to));
   if (s.show !== d.show) q.set("show", s.show);

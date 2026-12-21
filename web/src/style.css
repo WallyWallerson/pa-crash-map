@@ -429,6 +429,12 @@ select option { background: #181a20; color: #f5f7fa; }
 .near { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
 .near .muted { font-size: 0.85em; }
 .near-status:empty { display: none; }
+/* the address box (Claude, 2026-12-21): plain on purpose, for the visual lane to restyle */
+.address-box {
+  width: 100%; padding: 6px 9px; border: 1px solid var(--glass-line); border-radius: 8px;
+  background: var(--hover); color: var(--text);
+}
+.address-box::placeholder { color: var(--muted); }
 .story-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .place-name { font-size: 16px; margin-top: 4px; }
 .chart select { margin: 0 0 8px; width: 100%; }

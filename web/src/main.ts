@@ -10,9 +10,11 @@ import {
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
+import { findAddress } from "./address";
 import { hexBoundary } from "./hexgrid";
 import { NEAR_MILES, circle, nearestSpot, withinSql } from "./near";
 import { crashCard, matchingStories, wordsAsCodes, type Codes, type CrashProps, type Story } from "./card";
+import { SPOT_MILES } from "./change";
 import { hourName } from "./charts";
 import { HOTSPOT_LAYERS, addHotspotLayers, setHotspotTheme, spotCard, spotPlace, type Hotspots, type Spot } from "./hotspots";
 import { downloadCsv, initInsights } from "./insights";
@@ -21,7 +23,7 @@ import {
 } from "./state";
 import { STATES, US, inState, measureSql } from "./usStates";
 import { colorBreaks, findPlace, legendLabels, sumTable, type Table } from "./stats";
-import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, query, yearsText } from "./ui";
+import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, query, shareView, yearsText } from "./ui";
 import "./style.css";
 
 // A page opened before a new deploy asks for code files the deploy replaced ("Failed to fetch dynamically imported
@@ -75,7 +77,7 @@ const INJURY = US.measures[2]; // this state's injury measure
 const killedValues = US.severityGroups.killed?.values ?? [];
 
 // open_years: Massachusetts has several years MassDOT is still updating; Pennsylvania only the newest one.
-type Meta = { years: number[]; preliminary_year: number; open_years?: number[]; built: string };
+type Meta = { years: number[]; preliminary_year: number; open_years?: number[]; newest_year_share?: number; built: string };
 type HexTotals = Map<string, Record<Measure, number>>;
 const data = (file: string) => `${US.dataDir}/${file}`;
 
@@ -99,21 +101,21 @@ const brand = $("brand").textContent ?? "";
 document.title = `${brand}: every reported crash in ${US.name}`;
 $("map").setAttribute("aria-label", `Map of ${US.name} crashes`);
 $("panel").querySelector("h2")!.textContent = `Explore ${US.name}`;
+{ // every state on one map, map only (both.html)
+  const b = el("button", { type: "button", title: "Show all states on one map",
+    onclick: () => location.assign(`${location.pathname.replace(/[^/]*$/, "")}both.html`) },
+  el("span", { className: "long", textContent: "All states" }), el("span", { className: "short", textContent: "All" }));
+  b.setAttribute("aria-label", "All states");
+  b.setAttribute("aria-pressed", "false");
+  $("state-switch").append(b);
+}
 for (const us of Object.values(STATES)) {
   const b = el("button", { type: "button", title: `Show ${us.name} crashes` },
     el("span", { className: "long", textContent: us.name }), el("span", { className: "short", textContent: us.key.toUpperCase() }));
   b.setAttribute("aria-label", us.name);
   b.setAttribute("aria-pressed", String(us.key === US.key));
   // a fresh page for the other state: no filters, years or map position carried over (they mean different things)
-  b.onclick = () => { if (us.key !== US.key) location.assign(`${location.pathname}${us.key === "pa" ? "" : `?state=${us.key}`}`); };
-  $("state-switch").append(b);
-}
-{ // both states on one map, map only (both.html)
-  const b = el("button", { type: "button", title: "Show both states on one map",
-    onclick: () => location.assign(`${location.pathname.replace(/[^/]*$/, "")}both.html`) },
-  el("span", { className: "long", textContent: "Both" }), el("span", { className: "short", textContent: "Both" }));
-  b.setAttribute("aria-label", "Both states");
-  b.setAttribute("aria-pressed", "false");
+  b.onclick = () => { if (us.key !== US.key) location.assign(`${location.pathname}?state=${us.key}`); };
   $("state-switch").append(b);
 }
 
@@ -147,7 +149,7 @@ class ThemeToggle implements IControl {
 }
 map.addControl(new ThemeToggle(), "top-right");
 
-const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots") || id === "place" || id === "hotspots" || id === "near";
+const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots") || id === "place" || id === "hotspots" || id === "near" || id === "spot";
 function setLight(light: boolean) {
   document.documentElement.classList.toggle("light", light);
   if (themeButton) themeButton.innerHTML = light ? MOON_SVG : SUN_SVG;
@@ -427,6 +429,8 @@ function showSpotCard(spot: Spot) {
   const card = spotCard(codes, hotspots, spot, unfinished, US.agency);
   popup.setDOMContent(el("div", { className: "card" }, el("h3", { textContent: card.title }),
     ...card.lines.map((t) => el("p", { textContent: t })), ...storyLinks(spot.stories),
+    el("button", { type: "button", className: "chip", textContent: "Before and after a road change →",
+      onclick: () => { popup.remove(); insights.openChange({ name: spotPlace(codes, spot).name, at: [spot.lon, spot.lat] }); } }),
     el("div", { className: "footer" }, ...card.footer.map((t) => el("div", { textContent: t })))));
   popup.setLngLat([spot.lon, spot.lat]).addTo(map);
 }
@@ -445,33 +449,34 @@ function goToSpot(spot: Spot, padding: number | PaddingOptions = 40) {
 // browser downloads the same parts of them wherever you are: nothing about the location is sent or saved.
 const nearStatus = $("near-status");
 
-/** The dashed 1-mile circle around the person, or none. */
-function drawNearCircle(here: [number, number] | null) {
+/** A dashed circle around a point, or none: "near" = 1 mile around the person, "spot" = the Before / after spot. */
+function drawCircle(id: "near" | "spot", here: [number, number] | null, miles: number) {
   const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: here
-    ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: circle(here, NEAR_MILES) } }] : [] };
-  const source = map.getSource("near") as GeoJSONSource | undefined;
+    ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: circle(here, miles) } }] : [] };
+  const source = map.getSource(id) as GeoJSONSource | undefined;
   if (source) return source.setData(data);
-  map.addSource("near", { type: "geojson", data });
-  map.addLayer({ id: "near", type: "line", source: "near", paint: { "line-color": "#22d3ee", "line-width": 2, "line-dasharray": [2, 2] } });
+  map.addSource(id, { type: "geojson", data });
+  map.addLayer({ id, type: "line", source: id, paint: { "line-color": "#22d3ee", "line-width": 2, "line-dasharray": [2, 2] } });
 }
 
-async function showNearMe(here: [number, number]) {
+/** Counts the crashes near a point and shows them on a card. address: where it is, or none for the person's location. */
+async function showNear(here: [number, number], address?: string) {
   if (!inState(US, here)) {
     nearStatus.textContent = `You seem to be outside ${US.name}. This map only has crashes in ${US.name}.`;
     return;
   }
   const s = state;
-  nearStatus.textContent = "Counting crashes near you… (the first time loads an 8 MB engine)";
+  nearStatus.textContent = "Counting the crashes nearby… (the first time loads an 8 MB engine)";
   const [t] = await query(yearRange(s), `select count(*)::int as crashes, coalesce(sum(fatal_count), 0)::int as deaths,
     coalesce(sum(${US.injurySql}), 0)::int as injured from crashes
     where location_status = 'ok' and ${whereSql(s)} and ${withinSql(here, NEAR_MILES)}`);
   const spot = nearestSpot(hotspots.spots, here);
-  const box = el("div", { className: "card" }, el("h3", { textContent: "Near you" }),
+  const box = el("div", { className: "card" }, el("h3", { textContent: address ? `Near ${address}` : "Near you" }),
     el("p", { textContent: `Within ${NEAR_MILES} mile, ${yearsText(s)}: ${counted(t.crashes as number, "crashes")} · ` +
       `${counted(t.deaths as number, "deaths")} · ${counted(t.injured as number, INJURY)}.` +
       (isFiltered(s) ? " Only crashes that match your filters." : "") +
       // inState() is a box, so it also holds a bit of the neighboring states
-      (t.crashes === 0 ? ` If you're just outside ${US.name}, this map has no crashes there.` : "") }));
+      (t.crashes === 0 && !address ? ` If you're just outside ${US.name}, this map has no crashes there.` : "") }));
   if (spot) {
     const place = spotPlace(codes, spot.spot);
     box.append(el("p", { textContent: `Nearest hot spot: #${spot.spot.rank} ${place.name} (${place.where}), ` +
@@ -479,18 +484,19 @@ async function showNearMe(here: [number, number]) {
       el("button", { type: "button", className: "chip", textContent: "Go to that hot spot →", onclick: () => goToSpot(spot.spot) }));
   }
   box.append(el("div", { className: "footer" },
-    el("div", { textContent: `Your location stays on this device: it isn't sent or saved. Crashes are counted where ${US.agency} mapped them.` }),
+    el("div", { textContent: (address ? "The U.S. Census Bureau found this address; check that it's the one you meant. "
+      : "Your location stays on this device: it isn't sent or saved. ") + `Crashes are counted where ${US.agency} mapped them.` }),
     ...(unfinished.some((y) => y >= s.from && y <= s.to)
       ? [el("div", { textContent: `Includes years ${US.agency} is still receiving reports for (marked * in the year lists).` })] : [])));
   nearStatus.textContent = "";
   popup.remove();
-  drawNearCircle(here);
+  drawCircle("near", here, NEAR_MILES);
   // zoom 13.2: the whole 1-mile circle fits on a phone screen. offset: put the person below the middle, so the
   // card (which opens above them) clears the panels at the top, like a hot spot's card.
   map.flyTo({ center: here, zoom: 13.2, offset: [0, 110], duration: 2000 });
   map.once("moveend", () => {
     popup.setDOMContent(box).setLngLat(here).addTo(map);
-    popup.once("close", () => drawNearCircle(null)); // the circle goes away with its card
+    popup.once("close", () => drawCircle("near", null, 0)); // the circle goes away with its card
   });
 }
 
@@ -501,7 +507,7 @@ $("near-me").onclick = () => {
   }
   nearStatus.textContent = "Asking your browser where you are…";
   navigator.geolocation.getCurrentPosition(
-    (pos) => showNearMe([pos.coords.longitude, pos.coords.latitude]).catch((err) => {
+    (pos) => showNear([pos.coords.longitude, pos.coords.latitude]).catch((err) => {
       console.error(err);
       nearStatus.textContent = `Something went wrong counting the crashes: ${(err as Error).message}`;
     }),
@@ -511,6 +517,27 @@ $("near-me").onclick = () => {
         : "Your browser couldn't find your location. Please try again.";
     },
     { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+};
+
+// ---------- near an address (decision 85): only what's typed here is sent, and only on this button ----------
+$<HTMLFormElement>("near-address").onsubmit = async (e) => {
+  e.preventDefault();
+  const button = $<HTMLButtonElement>("address-go"), text = $<HTMLInputElement>("address").value.trim();
+  if (!text || button.disabled) return;
+  button.disabled = true;
+  nearStatus.textContent = "Asking the U.S. Census Bureau where that is…";
+  try {
+    const found = await findAddress(text, US);
+    const here = found.find((m) => m.state === US.key.toUpperCase());
+    if (here) await showNear(here.at, here.name);
+    else nearStatus.textContent = found.length ? `${found[0].name} isn't in ${US.name}. This map only has crashes in ${US.name}.`
+      : "The Census Bureau couldn't find that. Try a house number, street and town, or two streets like \"Main St and 2nd St, town\".";
+  } catch (err) {
+    console.error(err);
+    nearStatus.textContent = `Something went wrong: ${(err as Error).message}`;
+  } finally {
+    button.disabled = false;
+  }
 };
 
 /** The hot spot under a point on the screen, if any. */
@@ -708,7 +735,8 @@ function updateLegend() {
 // ---------- the right-hand panel: charts, report cards, compare, tours (Stage 6) ----------
 const insights = initInsights({
   map, codes, years: meta.years, places, miles, getState: () => state, setState: (c) => void setState(c), measureWords: MEASURE_WORDS,
-  unfinished, hotspots, goToSpot,
+  unfinished, hotspots, goToSpot, drawSpot: (at) => drawCircle("spot", at, SPOT_MILES),
+  unfinishedYear: { year: meta.preliminary_year, share: meta.newest_year_share ?? 1 },
 });
 
 // ---------- search (decision 23): picking a place opens its report card ----------
@@ -788,6 +816,8 @@ async function play(kind: "years" | "hours") {
 }
 $("play-years").onclick = () => void play("years");
 $("play-hours").onclick = () => void play("hours");
+
+$("share-view").onclick = () => void shareView($("share-status"));
 
 // ---------- CSV of the crashes on screen ----------
 $<HTMLButtonElement>("download-view").onclick = (e) => {

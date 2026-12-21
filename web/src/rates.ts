@@ -5,15 +5,12 @@ import type { Table } from "./stats";
 /** Population of one place for each year, starting at `first` (2020). */
 export type People = { first: number; byYear: number[] };
 
-/** places.json. Pennsylvania's rows end with each place's population by year (from population_years[0] = 2020);
- *  Massachusetts' have only the 2020 count (the "population" column), used for every year. */
+/** places.json. Each row has the place's population by year (from population_years[0] = 2020). */
 export type PlacesFile = Table & { population_years?: number[] };
 
 /** One place's people (a row of places.json), or null if the Census has no number for it. */
 export function placePeople(p: PlacesFile, row: Table["rows"][number]): People | null {
-  const byYearCol = p.columns.indexOf("population_by_year");
-  const byYear = byYearCol >= 0 ? (row[byYearCol] as unknown as number[] | null)
-    : row[p.columns.indexOf("population")] == null ? null : [row[p.columns.indexOf("population")] as number];
+  const byYear = row[p.columns.indexOf("population_by_year")] as unknown as number[] | null;
   return byYear ? { first: p.population_years?.[0] ?? 2020, byYear } : null;
 }
 
@@ -24,10 +21,13 @@ export function statePeople(p: PlacesFile): People {
 }
 
 /** Everyone counted once for each year they lived there: each year's population added up.
- *  Years before the first Census number use the first one; years after the last use the last one. */
-export function personYears(p: People, from: number, to: number): number {
+ *  Years before the first Census number use the first one; years after the last use the last one.
+ *  `unfinished`: a year that isn't over yet counts for the share of it that has passed (meta.json). */
+export function personYears(p: People, from: number, to: number, unfinished?: { year: number; share: number }): number {
   let sum = 0;
-  for (let y = from; y <= to; y++) sum += p.byYear[Math.min(Math.max(y - p.first, 0), p.byYear.length - 1)];
+  for (let y = from; y <= to; y++) {
+    sum += p.byYear[Math.min(Math.max(y - p.first, 0), p.byYear.length - 1)] * (y === unfinished?.year ? unfinished.share : 1);
+  }
   return sum;
 }
 

@@ -4,9 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Keystone Crash Map: Pennsylvania and Massachusetts</title>
+    <meta name="description" content="A free map of traffic crashes in Pennsylvania and Massachusetts, from PennDOT and MassDOT public data. A student project." />
+    <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
+    <link rel="canonical" href="https://wallywallerson.github.io/pa-crash-map/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Keystone Crash Map: Pennsylvania and Massachusetts" />
+    <meta property="og:description" content="A free map of traffic crashes in Pennsylvania and Massachusetts, from PennDOT and MassDOT public data." />
+    <meta property="og:url" content="https://wallywallerson.github.io/pa-crash-map/" />
+    <meta property="og:image" content="https://wallywallerson.github.io/pa-crash-map/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Map of Pennsylvania and Massachusetts covered in hexagons, brighter where there were more crashes" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
-    <!-- Both states on one map (src/both.ts). Map only: filters, charts and stories are on each state's own page. -->
+    <!-- All states on one map (src/both.ts): the page the site opens on. Map only: filters, charts and stories are on each state's own page. -->
     <div id="map" role="region" aria-label="Map of Pennsylvania and Massachusetts crashes"></div>
 
     <header class="topbar">
@@ -45,6 +57,9 @@
         Each state counts crashes its own way (PennDOT: reportable crashes; MassDOT: every crash in its data), so the
         two states' numbers aren't added together. For filters, charts, report cards and stories, open one state.
       </p>
+
+      <button type="button" class="chip" id="share-view">Share this view</button>
+      <p class="muted near-status" id="share-status" aria-live="polite"></p>
 
       <div class="legend" id="legend" aria-live="polite"></div>
       <p class="status" id="status" aria-live="polite"></p>

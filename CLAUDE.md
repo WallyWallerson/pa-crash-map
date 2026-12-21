@@ -78,7 +78,8 @@ Data on the site is loaded through `loadJson`/`loadOnce` in `ui.ts`. Every data,
 through `fresh()`, which adds a `?v=<build tag>`. Without it, a browser can run new code on a cached old data file
 after a publish. Keep using `fresh()` for any new file the site loads.
 
-**Two states.** One state per page: `?state=ma` picks Massachusetts, and Pennsylvania is the default.
+**Two states.** The plain address forwards to `both.html` (all states, map only, decision 84). `index.html` shows one state:
+`?state=pa` or `?state=ma`. The next state is planned in `docs/NEXT_STATE_PLAN.md`.
 - `web/src/usStates.ts` (`US`) holds each state's config: data and tiles folders, measures, flags, severity rules,
   agency name, `hotspots`/`miles` switches, and the map box used by `inState()` (Near me). A new filter or measure
   must be added there for both states. A `SeverityRule` reads `severity` unless its `column` names another one
@@ -105,6 +106,8 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 - **Near me privacy.** The site reads the user's location only in the browser. Each `crashes/<year>.parquet` must
   stay a single row group (`summaries.py` asserts this). Then DuckDB's HTTP range requests don't reveal which area
   is being queried.
+- **Near this address** sends the typed address to the Census Bureau (`address.ts`), only on the button press. The page must keep
+  saying so.
 - **Rates.** "Per 10,000 people a year" divides by person-years: the sum of each year's population, 2020 count plus
   2021–2025 Census estimates. "Per 100 million miles driven" uses daily miles × days in the year (366 in leap years).
   Miles data exists for 2021–2025 only, so the site disables it for other years. Town population comes from the Census

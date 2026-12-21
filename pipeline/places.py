@@ -51,6 +51,11 @@ def download(folder: Path = CENSUS) -> None:
             urllib.request.urlretrieve(url, folder / name)
 
 
+def by_year(row: dict) -> list[int]:
+    """One place's population in each of POP_YEARS, from its row of the Census file."""
+    return [int(row["ESTIMATESBASE2020"])] + [int(row[f"POPESTIMATE{y}"]) for y in POP_YEARS[1:]]
+
+
 def split_name(name: str) -> tuple[str, str | None]:
     """'Mt. Joy Township' -> ('mountjoy', 'township'). Spaces, punctuation and '-boro'/'-borough' are ignored,
     because PennDOT and the Census spell some names differently (Black Lick / Blacklick, Edinboro / EdinBorough)."""
@@ -98,7 +103,7 @@ def town_places(folder: Path = CENSUS) -> tuple[list[list], dict]:
     with (folder / "sub-est2025.csv").open(encoding="latin-1") as f:  # the Census writes this file in Latin-1
         for r in csv.DictReader(f):
             if r["STATE"] == "42" and r["SUMLEV"] in ("050", "061"):
-                pop[(r["COUNTY"], r["COUSUB"])] = [int(r["ESTIMATESBASE2020"])] + [int(r[f"POPESTIMATE{y}"]) for y in POP_YEARS[1:]]
+                pop[(r["COUNTY"], r["COUSUB"])] = by_year(r)
 
     counties = con.sql(f"""select NAME, COUNTYFP, ST_XMin(geom), ST_YMin(geom), ST_XMax(geom), ST_YMax(geom)
                            from {shp('cb_2020_us_county_500k.zip')} where STATEFP = '42'""").fetchall()

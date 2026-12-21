@@ -39,6 +39,20 @@ export function plainMapIfDown(map: MapLibreMap) {
   });
 }
 
+/** The Share button: phones open their own share menu, computers copy the link. The address bar already holds the
+ *  years, filters and map position, so the link shows someone else the same view. */
+export async function shareView(status: HTMLElement) {
+  const url = location.href;
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try { return await navigator.share({ title: document.title, url }); }
+    catch (err) { if ((err as Error).name === "AbortError") return; } // they closed the menu; otherwise copy instead
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    status.textContent = "Link copied. It opens this same part of the map, with the same settings.";
+  } catch { prompt("Copy this link:", url); } // the browser doesn't let pages copy
+}
+
 /** "2024" or "2021–2025". */
 export const yearsText = (s: { from: number; to: number }) => (s.from === s.to ? `${s.from}` : `${s.from}–${s.to}`);
 

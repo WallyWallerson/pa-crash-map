@@ -1,7 +1,8 @@
 # Keystone Crash Map
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
-built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's (`?state=ma`).
+built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on both states
+together; `?state=pa` and `?state=ma` open one state with its filters, charts and stories.
 
 > Status: live at https://wallywallerson.github.io/pa-crash-map/ (Stages 0-12 done, plus Massachusetts).
 
@@ -172,6 +173,14 @@ The **Near me** button (Explore panel) counts crashes within 1 mile of you and n
 location stays in the browser; the logic is in `web/src/near.ts`. Privacy depends on each crash file being one
 parquet row group: `pipeline/summaries.py` checks it.
 
+**Near this address** does the same for a typed address or street corner. The address goes to the U.S. Census Bureau's
+address finder (`web/src/address.ts`, decision 85).
+
+## Before and after a road change
+
+In the right panel, **Compare**, then **Before/after**: pick a spot and the year of a road change to compare its crashes
+in the years before and after (`web/src/change.ts`, decision 86). It can't show what caused a difference.
+
 ## Crash rates (Stage 11)
 
 Counties and towns show crashes and deaths per 10,000 people a year; counties also per 100 million miles driven
@@ -205,7 +214,8 @@ left out (decision 81).
   MassDOT doesn't count seriously injured people, so Massachusetts maps "People injured" instead.
 - **Hot spots**: one intersection = one point where MassDOT placed crashes "At Intersection" (decision 78,
   `pipeline/hotspots_ma.py`).
-- **Crash rates**: per 10,000 people only (2020 Census count). No rates per mile driven: no official free table
+- **Crash rates**: per 10,000 people only, with each year's Census population. A year that isn't over counts for the part
+  that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
 ## Polish (Stage 7)
@@ -226,7 +236,7 @@ left out (decision 81).
 ## Put the site online (Stage 8)
 
 The site is hosted for free on **GitHub Pages** at https://wallywallerson.github.io/pa-crash-map/
-(decision 61 explains why not Cloudflare Pages). The code lives on the `main` branch; the finished site
+(decision 61 explains why not Cloudflare Pages; `docs/NEXT_STATE_PLAN.md` says when and how to move). The code lives on the `main` branch; the finished site
 lives on the `gh-pages` branch, which GitHub Pages serves. To publish the current site:
 ```
 cd web
@@ -271,6 +281,7 @@ the code needs changing.
 pytest
 npm --prefix web test
 ```
+GitHub also runs them on every push (the **Actions** tab of the repo; `.github/workflows/tests.yml`).
 
 ## Project layout
 

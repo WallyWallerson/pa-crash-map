@@ -1,6 +1,11 @@
 """Tests for matching Census towns to PennDOT town codes (pipeline/places.py)."""
 
-from pipeline.places import match_towns, split_name
+from pipeline.places import by_year, match_towns, split_name
+
+
+def test_population_by_year_starts_with_the_2020_count():
+    row = {"ESTIMATESBASE2020": "100", "POPESTIMATE2020": "101", **{f"POPESTIMATE{y}": str(y) for y in range(2021, 2026)}}
+    assert by_year(row) == [100, 2021, 2022, 2023, 2024, 2025]
 
 
 def test_split_name_ignores_spelling_differences():

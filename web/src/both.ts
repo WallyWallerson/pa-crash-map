@@ -1,11 +1,11 @@
-// The "both states" page (both.html): Pennsylvania and Massachusetts on one map. Map only: hexagons, crash dots and
-// crash cards, with each state's totals kept apart. Filters, charts and stories stay on each state's own page,
-// because the two states record crashes differently (usStates.ts).
+// The "all states" page (both.html), which the site opens on: every state in usStates.ts on one map. Map only:
+// hexagons, crash dots and crash cards, with each state's totals kept apart. Filters, charts and stories stay on each
+// state's own page, because the states record crashes differently (usStates.ts).
 //
-// The two states share the hexagon grid (hexgrid.ts) and don't touch, so their hexagons can sit on one map.
+// The states share the hexagon grid (hexgrid.ts) and don't touch, so their hexagons can sit on one map.
 // Look constants below are copied from main.ts. shortcut: copied, not shared; move them to one module if they
 // start to drift.
-import { MapLibreMap, NavigationControl, Popup, addProtocol, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type LngLat, type MapGeoJSONFeature } from "maplibre-gl";
+import { LngLatBounds, MapLibreMap, NavigationControl, Popup, addProtocol, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type LngLat, type MapGeoJSONFeature } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
@@ -14,7 +14,7 @@ import { hexBoundary } from "./hexgrid";
 import { parseState, stateToSearch, yearRange, type State } from "./state";
 import { colorBreaks, legendLabels, sumTable, type Table } from "./stats";
 import { STATES, sharedYears, type UsState } from "./usStates";
-import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, yearsText } from "./ui";
+import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, shareView, yearsText } from "./ui";
 import "./style.css";
 
 addProtocol("pmtiles", new Protocol().tile);
@@ -38,7 +38,7 @@ const OTHER_DOT = { color: "#56B4E9", size: 8, radius: [3, 6] };
 const MEASURE_WORDS = { crashes: "Crashes", deaths: "Deaths" } as const;
 type Shown = keyof typeof MEASURE_WORDS;
 
-// ---------- both states' small files ----------
+// ---------- every state's small files ----------
 type Meta = { years: number[]; preliminary_year: number; open_years?: number[] };
 type Side = { us: UsState; meta: Meta; codes: Codes; byYear: Table; unfinished: number[] };
 const data = (us: UsState, file: string) => `${us.dataDir}/${file}`;
@@ -50,16 +50,16 @@ async function loadSide(us: UsState): Promise<Side> {
     : wordsAsCodes(await loadJson<Record<string, string[]>>(data(us, "labels.json")), await loadJson<Table>(data(us, "places.json")));
   return { us, meta, codes, byYear, unfinished: meta.open_years ?? [meta.preliminary_year] };
 }
-const SIDES = await Promise.all([loadSide(STATES.pa), loadSide(STATES.ma)]).catch(cantStart);
+const SIDES = await Promise.all(Object.values(STATES).map(loadSide)).catch(cantStart);
 const YEARS = sharedYears(...SIDES.map((s) => s.meta.years));
 let state: State = parseState(location.search, YEARS, STATES.pa);
 const shown = (): Shown => (state.show === "deaths" ? "deaths" : "crashes");
 
-// ---------- state buttons: the two states' own pages, and this one ----------
-for (const [key, name, href] of [["pa", "Pennsylvania", "./"], ["ma", "Massachusetts", "./?state=ma"], ["both", "Both", null]] as const) {
-  const b = el("button", { type: "button", title: href ? `Show ${name} crashes` : "Show both states" },
-    el("span", { className: "long", textContent: name }), el("span", { className: "short", textContent: key === "both" ? "Both" : key.toUpperCase() }));
-  b.setAttribute("aria-label", key === "both" ? "Both states" : name);
+// ---------- state buttons: each state's own page, and this one ----------
+for (const [name, short, href] of [["All states", "All", null], ...Object.values(STATES).map((us) => [us.name, us.key.toUpperCase(), `./?state=${us.key}`])] as [string, string, string | null][]) {
+  const b = el("button", { type: "button", title: href ? `Show ${name}, with filters, charts and stories` : "Show all states" },
+    el("span", { className: "long", textContent: name }), el("span", { className: "short", textContent: short }));
+  b.setAttribute("aria-label", name);
   b.setAttribute("aria-pressed", String(!href));
   if (href) b.onclick = () => location.assign(href);
   $("state-switch").append(b);
@@ -69,7 +69,7 @@ for (const [key, name, href] of [["pa", "Pennsylvania", "./"], ["ma", "Massachus
 const map = new MapLibreMap({
   container: "map",
   style: "https://tiles.openfreemap.org/styles/dark",
-  bounds: [[STATES.pa.bounds[0][0], STATES.pa.bounds[0][1]], [STATES.ma.bounds[1][0], STATES.ma.bounds[1][1]]],
+  bounds: SIDES.reduce((box, { us }) => box.extend(us.bounds), new LngLatBounds()),
   fitBoundsOptions: { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 },
   hash: true,
 });
@@ -241,6 +241,8 @@ for (const m of Object.keys(MEASURE_WORDS) as Shown[]) {
   $("show").append(b);
 }
 
+$("share-view").onclick = () => void shareView($("share-status"));
+
 /** Each state's totals on its own row: never added together. */
 function updateTotals() {
   $("totals").replaceChildren(...SIDES.map((side) => {
@@ -285,7 +287,7 @@ function updateLegend() {
 
 function setState(change: Partial<State>) {
   state = { ...state, ...change };
-  history.replaceState(null, "", `${location.pathname}${stateToSearch(state, YEARS, STATES.pa)}${location.hash}`);
+  history.replaceState(null, "", `${location.pathname}${stateToSearch(state, YEARS, null)}${location.hash}`);
   render();
 }
 

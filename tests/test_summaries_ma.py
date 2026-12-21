@@ -48,6 +48,14 @@ def test_summaries(tmp_path):
     assert spots["method"] == "point" and [s["crashes"] for s in spots["spots"]] == [1, 1, 1, 1]
 
 
+def test_share_of_the_newest_year_that_has_passed(tmp_path):
+    counts = tmp_path / "row_counts.csv"
+    counts.write_text("year,massdot_count,rows_saved,downloaded\n2025,9,9,2026-12-18 00:34 UTC\n2026,9,9,2026-12-18 00:36 UTC\n")
+    assert summaries_ma.newest_year_share(2026, counts) == 0.962  # 351 of 365 days
+    assert summaries_ma.newest_year_share(2025, counts) == 1  # downloaded after it ended
+    assert summaries_ma.newest_year_share(2026, tmp_path / "none.csv") == 1
+
+
 def test_hexagons_count_only_located_crashes(tmp_path):
     out = tmp_path / "web"
     summaries_ma.write_all(make_parquet(tmp_path), out, census=None)

@@ -4,8 +4,10 @@
 // Everything here is about the one state the page shows (usStates.ts), except Compare's "PA vs MA".
 import type { GeoJSONSource, LngLatBoundsLike, MapLibreMap, PaddingOptions } from "maplibre-gl";
 import type { Codes } from "./card";
+import { SPOT_FEET, SPOT_MILES, changeText, changeWindows } from "./change";
 import { bars, clock, columns } from "./charts";
 import { spotPlace, spotRule, type Hotspots, type Spot } from "./hotspots";
+import { withinSql } from "./near";
 import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, roundRate, statePeople, type People, type PlacesFile } from "./rates";
 import { colorBreaks, noTotals, sumTable, toCsv, type Table, type Totals } from "./stats";
 import { MEASURES, MEASURE_ONE, isFiltered, parseState, whereSql, yearRange, type Measure, type State } from "./state";
@@ -25,6 +27,9 @@ export type Ctx = {
   hotspots: Hotspots;
   /** Flies the map to a hot spot (keeping it clear of the panels) and opens its card. */
   goToSpot: (spot: Spot, padding: number | PaddingOptions) => void;
+  /** Draws (or, with null, removes) the circle around the Before / after spot. */
+  drawSpot: (at: [number, number] | null) => void;
+  unfinishedYear: { year: number; share: number }; // the newest year, and how much of it the data covers (0 to 1)
 };
 type Code = number | string; // PennDOT codes are numbers, MassDOT's are names
 const data = (file: string, us: UsState = US) => `${us.dataDir}/${file}`;
@@ -119,16 +124,18 @@ export function initInsights(ctx: Ctx) {
   /** Why there's no rate per mile driven for these years (US.miles false: none for this state yet). */
   const noMilesText = US.miles ? `Rates per mile driven need years in ${milesSpan}.` : `No rates per mile driven for ${US.name} yet.`;
   /** Rate per 10,000 people a year (NaN if the place has no population number). */
-  const peopleRate = (n: number, p: People | null, s: { from: number; to: number }) => (p ? perPeople(n, personYears(p, s.from, s.to)) : NaN);
+  const peopleRate = (n: number, p: People | null, s: { from: number; to: number }) => (p ? perPeople(n, personYears(p, s.from, s.to, ctx.unfinishedYear)) : NaN);
   /** Rate per 100 million miles driven, or null when PennDOT has no miles for one of the years. */
   const milesRate = (n: number, daily: Map<number, number> | undefined, s: { from: number; to: number }) => {
     const m = daily ? milesDriven(daily, s.from, s.to) : null;
     return m === null ? null : perMiles(n, m);
   };
-  const RATE_SOURCES = US.miles
-    ? "Population: U.S. Census Bureau (the April 2020 count, then its yearly estimates; years before 2020 use the " +
-      `2020 count). Miles driven: PennDOT Highway Statistics, all public roads in each county, ${milesSpan}.`
-    : "Population: U.S. Census Bureau, the April 2020 count, used for every year.";
+  const { year: newest, share } = ctx.unfinishedYear;
+  const RATE_SOURCES = "Population: U.S. Census Bureau (the April 2020 count, then its yearly estimates; years before 2020 " +
+    "use the 2020 count, years after the last estimate use that one)." +
+    (US.miles ? ` Miles driven: PennDOT Highway Statistics, all public roads in each county, ${milesSpan}.` : "") +
+    (share < 1 ? ` ${newest} isn't over: rates count ${Math.round(share * 100)}% of that year, the part that had passed when the ` +
+      "data was downloaded. Its latest crashes may still be missing, so its rate can still be a little low." : "");
 
   // ----- tabs -----
   for (const t of tabs) {
@@ -145,6 +152,8 @@ export function initInsights(ctx: Ctx) {
       $(`tab-${t}`).hidden = t !== tab;
     }
     $("tab-place-button").hidden = !place;
+    const spotShown = panel.open && tab === "compare" && compare.mode === "change" ? changeSpot : null;
+    if (spotShown !== spotDrawn) ctx.drawSpot((spotDrawn = spotShown)?.at ?? null);
     if (!panel.open) return;
     const box = $(`tab-${tab}`);
     const status = $("insights-status");
@@ -332,8 +341,8 @@ export function initInsights(ctx: Ctx) {
   }
 
   // ----- compare: two counties, two towns, two years, or Pennsylvania vs Massachusetts -----
-  type Mode = "county" | "town" | "year" | "states";
-  const MODE_WORDS: Record<Mode, string> = { county: "Two counties", town: "Two towns", year: "Two years", states: "PA vs MA" };
+  type Mode = "county" | "town" | "year" | "states" | "change";
+  const MODE_WORDS: Record<Mode, string> = { county: "Counties", town: "Towns", year: "Years", states: "PA vs MA", change: "Before/after" };
   const compare: { mode: Mode; county: Code[]; town: Code[]; year: number[] } = {
     mode: "county", county: [...US.compareCounties], town: biggestTowns.slice(0, 2).map((t) => t.code), year: [],
   };
@@ -357,7 +366,68 @@ export function initInsights(ctx: Ctx) {
       people: statePeople(p), from, to, has: us.measures, daily: us === US && US.miles ? paMiles : undefined };
   }
 
+  // ----- before / after a road change at one spot (decision 86) -----
+  type ChangeSpot = { name: string; at: [number, number] };
+  let changeSpot: ChangeSpot | null = null, spotDrawn: ChangeSpot | null = null;
+  const complete = ctx.years.filter((y) => !ctx.unfinished.includes(y));
+  let changeYear = complete[Math.max(0, complete.length - 6)]; // the newest year with 5 complete years after it
+
+  async function changeTab(): Promise<HTMLElement[]> {
+    const pick = el("button", { type: "button", className: "chip", textContent: "Use the middle of the map" });
+    const hint = el("p", { className: "muted", textContent: "Pick a spot: move the map until an intersection is in the middle, " +
+      "then press the button. A hot spot's card has a button for this too." });
+    hint.setAttribute("aria-live", "polite");
+    pick.onclick = () => {
+      if (map.getZoom() < 15) { hint.textContent = "Zoom in closer first, until you can see the intersection."; return; }
+      const { lng, lat } = map.getCenter();
+      changeSpot = { name: `The spot at ${lat.toFixed(4)}, ${lng.toFixed(4)}`, at: [lng, lat] };
+      void update();
+    };
+    if (!changeSpot) return [modeButtons(), hint, pick];
+    const year: HTMLSelectElement = document.createElement("select");
+    for (const y of complete.filter((y) => changeWindows(y, complete))) year.add(new Option(String(y), String(y), false, y === changeYear));
+    year.onchange = () => { changeYear = Number(year.value); void update(); };
+    year.setAttribute("aria-label", "Year of the road change");
+    const w = changeWindows(changeYear, complete)!;
+    const [rows, all] = await Promise.all([
+      query(range(w.before[0], w.after[1]), `select year, ${measureSql()} from crashes
+        where location_status = 'ok' and ${withinSql(changeSpot.at, SPOT_MILES)} group by year`),
+      loadOnce<Table>(data("by_year.json"))]);
+    const here = new Map(rows.map((r) => [String(r.year), { ...noTotals(), ...r } as Totals]));
+    const sum = ([from, to]: [number, number]) => total(new Map(range(from, to).map((y) => [String(y), here.get(String(y)) ?? noTotals()])));
+    const [b, a] = [sum(w.before), sum(w.after)];
+    const [allB, allA] = [w.before, w.after].map(([from, to]) => sumTable(all, from, to, []).get("")!.crashes / w.years);
+    const each = (n: number) => (n / w.years).toFixed(1);
+    const span = ([from, to]: [number, number]) => yearsText({ from, to });
+    const row = (label: string, x: string, y: string) => el("tr", {}, el("th", { scope: "row", textContent: label }),
+      el("td", { textContent: x }), el("td", { textContent: y }));
+    const table = el("table", { className: "compare" },
+      el("thead", {}, el("tr", {}, el("th"), el("th", { scope: "col", textContent: `Before: ${span(w.before)}` }),
+        el("th", { scope: "col", textContent: `After: ${span(w.after)}` }))),
+      el("tbody", {}, row("Crashes a year", each(b.crashes), each(a.crashes)), row("Crashes", fmt(b.crashes), fmt(a.crashes)),
+        row("Deaths", fmt(b.deaths), fmt(a.deaths)), row(ctx.measureWords[INJURY], fmt(b[INJURY]), fmt(a[INJURY]))));
+    const [hereChange, allChange] = [changeText(b.crashes, a.crashes), changeText(allB, allA)];
+    return [
+      modeButtons(),
+      el("h3", { className: "place-name", textContent: changeSpot.name }),
+      el("label", { className: "field" }, el("span", { className: "field-label", textContent: "Year of the road change (you need to know it)" }), year),
+      table,
+      el("p", { textContent: `Crashes here after ${changeYear}: ${hereChange ?? "nothing to compare, because there were none before"}. ` +
+        `All of ${US.name}, same years: ${allChange}.` }),
+      columns(`Crashes within ${SPOT_FEET} feet, per year`, range(w.before[0], w.after[1]).map((y) =>
+        ({ label: `’${String(y).slice(2)}`, value: here.get(String(y))?.crashes ?? 0 })), "crashes"),
+      el("p", { className: "muted", textContent: "This can't show that a road change caused the difference. This site has no data about road " +
+        "work or how many cars pass. One spot's numbers also move a lot by chance, and a spot picked because it had many " +
+        "crashes often has fewer later even if nothing changed." }),
+      el("p", { className: "muted", textContent: `Counts every crash ${US.agency} mapped within ${SPOT_FEET} feet of the spot (the dashed circle), so ` +
+        `numbers can differ from a hot spot's card. ${changeYear} itself and years still getting reports are left out of the ` +
+        "comparison. Your filters aren't used here." }),
+      hint, pick,
+    ];
+  }
+
   async function compareTab(): Promise<HTMLElement[]> {
+    if (compare.mode === "change") return changeTab();
     const s = ctx.getState();
     if (!compare.year.length) compare.year = [s.from, s.to];
     const mode = compare.mode;
@@ -514,6 +584,14 @@ export function initInsights(ctx: Ctx) {
       tab = "tours";
       panel.open = true;
       go({ t, step: 0 });
+    },
+    /** Opens Before / after for a spot (the button on a hot spot card). */
+    openChange: (spot: ChangeSpot) => {
+      changeSpot = spot;
+      compare.mode = "change";
+      tab = "compare";
+      panel.open = true;
+      void update();
     },
     /** Search picked a place: "county:2" or "town:2301" (Massachusetts: "town:WEST SPRINGFIELD"). */
     openByKey: (key: string) => {
