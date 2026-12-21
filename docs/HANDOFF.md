@@ -24,6 +24,8 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   (class `.compare`) instead of number cards. "Deaths" there became "Fatal crashes", which filters the dots too.
 - **The state buttons are gone** (decision 99). `#state-picker` holds one button (`.state-button`) that opens a small clickable map
   (`#state-menu`, class `.state-menu`). `.state-switch` no longer exists. The states' outlines are the map layers `state-border*`.
+- **The picker has region tabs** (decision 101): `#state-menu` now holds "All states together", a `.segmented` row (Northeast, South,
+  Midwest, West), and the region's map and list. New rules sit in the `.state-menu` block of `style.css`. `outlines.ts` is generated: don't edit it.
 - `web/public/share.png` was remade with all four states. The site is now at https://keystone-crash-map.pages.dev/ (decision 95).
 - `style.css`: `.kpi-card` has 6px side padding and `.kpi-label` a 3px gap, so "Serious inj." fits next to a scrollbar.
 
