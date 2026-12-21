@@ -40,6 +40,7 @@ python -m pipeline.summaries_ma  # only web/public/data/ma/*; pipeline.tiles_ma 
 python -m pipeline.download_ny ; python -m pipeline.build_ny   # New York (all-states map only)
 python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut
 python -m pipeline.borders     # the states' outlines, and hexagons cut to fit them (borders.geojson, hexcuts/); only when a state is added
+python -m pipeline.outlines    # the state picker's drawing (web/src/outlines.ts); already holds all 50 states
 pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py
 ```
 

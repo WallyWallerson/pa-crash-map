@@ -251,3 +251,7 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     rule stays: a cut hexagon keeps its whole count, and the few that lie completely outside (12 of Pennsylvania's 20,171 smallest
     ones, with 19 crashes in 20 years) aren't drawn but still count in the totals. The cuts come from the outlines alone, so new
     crash data doesn't change them. An empty hexagon inside the outline has no recorded crashes: it is not filled in.
+101. The state picker shows one region of the country at a time: Northeast, South, Midwest or West, the Census Bureau's own four
+    (Delaware, Maryland and Washington, D.C. are in its South). It opens on the region of the state on screen. States without data
+    are drawn as empty outlines and can't be clicked. All 50 outlines are made once by pipeline/outlines.py, so a new state only
+    needs its entry in usStates.ts to appear (replaces decision 99's hand-made outlines).
