@@ -10,8 +10,9 @@ if (!existsSync("dist/_headers")) throw new Error("No Cloudflare build in web/di
 const check = (need) => {
   if (!existsSync(need)) throw new Error(`${need} is missing, so this would publish a site with missing data. Stopped; nothing was uploaded.`);
 };
-for (const need of ["towns.geojson", "hexcuts.json", "by_year.json", "labels.json"]) check(`dist/data/ny/${need}`); // New York: only on the all-states map
+for (const need of ["towns.geojson", "by_year.json", "labels.json"]) check(`dist/data/ny/${need}`); // New York: only on the all-states map
 check("dist/data/borders.geojson");
+for (const dir of ["hexcuts", "ct/hexcuts", "ma/hexcuts", "hexcuts_all"]) for (const res of [5, 6, 7]) check(`dist/data/${dir}/r${res}.json`);
 for (const us of ["", "ny/", "ct/", "ma/"]) {
   check(`dist/data/${us}meta.json`);
   for (const year of JSON.parse(readFileSync(`dist/data/${us}meta.json`, "utf8")).years) { // every year the site offers

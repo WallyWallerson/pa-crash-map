@@ -245,3 +245,9 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     its own on a state's page. The background map's own borders were tried first, but they also cover Canada and every other state.
 99. The row of state buttons became one button next to the site's name, which opens a small clickable map with the names under it
     (`statePicker()` in look.ts). A new state needs its outline in `outlines.ts` and its number in pipeline/borders.py.
+100. Hexagons never stick out past the states' outlines, over a neighbor or the water (pipeline/borders.py, `hexcuts/`). On a state's
+    own page they are cut at that state's outline. On the all-states map they stay whole between two states that both have hexagons,
+    and are cut everywhere else: at the coast, at New York, and at states the site doesn't have. This replaces decision 96's file; its
+    rule stays: a cut hexagon keeps its whole count, and the few that lie completely outside (12 of Pennsylvania's 20,171 smallest
+    ones, with 19 crashes in 20 years) aren't drawn but still count in the totals. The cuts come from the outlines alone, so new
+    crash data doesn't change them. An empty hexagon inside the outline has no recorded crashes: it is not filled in.

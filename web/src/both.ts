@@ -1,8 +1,8 @@
 // The "all states" page (both.html), which the site opens on: every state in usStates.ts on one map. Map only:
 // hexagons, crash dots and crash cards, with each state's totals kept apart. The only filter is "fatal crashes", because
 // it means the same in every state (decision 93). The other filters, charts and stories stay on each state's own page.
-// New York has no hexagons: its towns are shaded instead, on the same color scale, and other states' hexagons stop at its
-// border (decision 92).
+// New York has no hexagons: its towns are shaded instead, on the same color scale (decision 92). Hexagons stop at its border
+// and at the outer edge of the states, and stay whole between two states that both have them (decision 100).
 //
 // The states share the hexagon grid (hexgrid.ts), so their hexagons can sit on one map. A hexagon on a border that
 // two states share adds up both states' crashes in it.
@@ -11,7 +11,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { wordsAsCodes, type Codes } from "./card";
 import { hexFlatKm2 } from "./hexgrid";
-import { addStateBorders, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards, statePicker, unfinishedNote } from "./look";
+import { addStateBorders, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards, statePicker, unfinishedNote, type HexCuts } from "./look";
 import { defaultState, parseState, stateToSearch, yearRange, type State } from "./state";
 import { colorBreaks, noTotals, type Totals, type Table } from "./stats";
 import { tileUrl } from "./tiles";
@@ -117,9 +117,9 @@ async function updateHexes() {
   }
   if (!res) return updateLegend();
   if (hexKey[res] !== key) {
-    const [totals, cuts] = await Promise.all([hexTotals(res), loadOnce<Record<number, Record<string, GeoJSON.Geometry | null>>>(data(NY.us, "hexcuts.json"))]);
+    const [totals, cuts] = await Promise.all([hexTotals(res), loadOnce<HexCuts>(`data/hexcuts_all/r${res}.json`)]);
     if (run !== hexRun) return; // a newer change won
-    map.getSource<GeoJSONSource>(`hex${res}`)!.setData(hexShapes(res, totals, cuts[res]));
+    map.getSource<GeoJSONSource>(`hex${res}`)!.setData(hexShapes(res, totals, cuts));
     hexKey[res] = key;
     hexSums[res] = totals;
   }

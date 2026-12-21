@@ -227,13 +227,16 @@ New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 python -m pipeline.download_ny
 python -m pipeline.build_ny
 ```
-Connecticut (`docs/ct/DATA_NOTES.md`). Run these before New York's `build_ny`, which cuts its hexagons at the border:
+Connecticut (`docs/ct/DATA_NOTES.md`):
 ```
 python -m pipeline.download_ct
 python -m pipeline.build_ct
 python -m pipeline.summaries_ct
-python -m pipeline.borders
 python -m pipeline.tiles_ct
+```
+The states' outlines, and the hexagons cut to fit inside them (once, and again when a state is added):
+```
+python -m pipeline.borders
 ```
 
 ## Polish (Stage 7)

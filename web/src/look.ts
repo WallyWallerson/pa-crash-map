@@ -47,8 +47,11 @@ export function hexColor(measure: Measure | ExpressionSpecification, breaks: num
   return ["case", ["==", value, 0], "rgba(0,0,0,0)", step] as ExpressionSpecification;
 }
 
-/** cuts: the hexagons to draw in another shape, or not at all (null). See hex_cuts() in pipeline/build_ny.py. */
-export const hexShapes = (res: number, totals: Map<string, Record<Measure, number>>, cuts: Record<string, GeoJSON.Geometry | null> = {}): GeoJSON.FeatureCollection => ({
+/** The hexagons to draw in another shape, or not at all (null), so none sticks out over a neighbor or the water (decision 100).
+ *  See hex_cuts() in pipeline/borders.py. */
+export type HexCuts = Record<string, GeoJSON.Geometry | null>;
+
+export const hexShapes = (res: number, totals: Map<string, Record<Measure, number>>, cuts: HexCuts): GeoJSON.FeatureCollection => ({
   type: "FeatureCollection",
   features: [...totals].filter(([hex]) => cuts[hex] !== null).map(([hex, t]) =>
     ({ type: "Feature", properties: t, geometry: cuts[hex] ?? { type: "Polygon", coordinates: [hexBoundary(hex, res)] } })),

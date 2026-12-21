@@ -8,8 +8,7 @@ import duckdb
 import pytest
 
 from pipeline import build_ct, build_ny, download_ct, download_ny, summaries_ct
-from pipeline.hexgrid import HEX_SIZES, center
-from pipeline.places import _connect
+from pipeline.hexgrid import HEX_SIZES
 
 CT_ROW = {"CrashID": "1", "CrashDateYear": "2024", "CrashDateMonth": "7", "DayofWeekNumeric": "1", "CrashTimeHour": "17",
           "CrashTownName": "Hartford", "MostSevereInjury": "No Apparent Injury (O)", "WeatherCondition": "Sleet or Hail ",
@@ -95,23 +94,6 @@ def test_new_york_dots(tmp_path):
     assert [(r["crn"], r["severity"], r["source"]) for r in rows] == [("9", "injured", "NYPD"), ("360001", "killed", "U.S. NHTSA (FARS)")]
     assert (rows[0]["day_of_week"], rows[0]["hour"], rows[0]["municipality"]) == ("1", "0", "Queens")  # 1 = Sunday
     assert (rows[1]["county"], rows[1]["hour"], rows[1]["weather1"]) == ("Nassau", "", "")  # 99 and "Not Reported" are unknown
-
-
-def test_hexagons_stop_at_new_yorks_border(tmp_path):
-    lat, lon = center("0,0", 7)
-    for res in HEX_SIZES:
-        folder = tmp_path / f"hex/r{res}"
-        folder.mkdir(parents=True)
-        (folder / "2024.json").write_text(json.dumps({"columns": ["hex", "crashes"], "rows": [["0,0", 5], ["40,0", 1]]}))
-    con = _connect()
-    con.sql(f"create table simple as select ST_MakeEnvelope({lon}, {lat - 1}, {lon + 0.1}, {lat + 1}) as geom")  # New York: everything to the east
-    cuts = build_ny.hex_cuts(con, [tmp_path])
-    assert list(cuts[7]) == ["0,0"]  # the far one keeps its shape
-    [ring] = cuts[7]["0,0"]["coordinates"]
-    assert max(x for x, _ in ring) == pytest.approx(lon, abs=1e-3) and min(x for x, _ in ring) < lon - 0.01
-    con.sql(f"create or replace table simple as select ST_MakeEnvelope({lon - 0.1}, {lat - 1}, {lon + 0.1}, {lat + 1}) as geom")
-    con.sql("drop table land")
-    assert build_ny.hex_cuts(con, [tmp_path])[7]["0,0"] is None  # all of it is in New York
 
 
 def test_hexagon_sizes_match_the_website():

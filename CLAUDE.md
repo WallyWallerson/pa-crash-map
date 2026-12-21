@@ -38,8 +38,8 @@ python -m pipeline.download_ma # MassDOT crashes from its ArcGIS REST service (n
                                # already there, so name the open years to refresh them: ... download_ma 2024 2025 2026
 python -m pipeline.summaries_ma  # only web/public/data/ma/*; pipeline.tiles_ma for web/public/tiles/ma
 python -m pipeline.download_ny ; python -m pipeline.build_ny   # New York (all-states map only)
-python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut. Run build_ny after it: it cuts hexagons at the border
-python -m pipeline.borders     # the states' outlines on the map (web/public/data/borders.geojson); only when a state is added
+python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut
+python -m pipeline.borders     # the states' outlines, and hexagons cut to fit them (borders.geojson, hexcuts/); only when a state is added
 pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py
 ```
 
@@ -88,6 +88,7 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 - **Connecticut (`ct`)** counts crashes, not people (`words` in `usStates.ts`): never write "deaths" for it (decisions 91, 95).
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
+- A new state needs its number in `borders.STATES` and `borders.CUTS`, or its hexagons don't load (decision 100).
 - Tile addresses go through `tileUrl()` (`tiles.ts`), so the Cloudflare build can read them in parts.
 - `web/src/usStates.ts` (`US`) holds each state's config: data and tiles folders, measures, flags, severity rules,
   agency name, `hotspots`/`miles` switches, and the map box used by `inState()` (Near me). A new filter or measure

@@ -12,7 +12,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { findAddress } from "./address";
 import { BORDER_LAYERS, addStateBorders, setBorderTheme,
   DOTS, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards,
-  statePicker, swatch, unfinishedNote,
+  statePicker, swatch, unfinishedNote, type HexCuts,
 } from "./look";
 import { NEAR_MILES, circle, nearestSpot, withinSql } from "./near";
 import { matchingStories, wordsAsCodes, type Codes, type Story } from "./card";
@@ -210,9 +210,9 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
   const id = `hex${res}`;
   if (hexData[res]?.key !== key || !map.getSource(id)) {
     const build = (hexBuild[res] = (hexBuild[res] ?? 0) + 1);
-    let totals: HexTotals;
+    let totals: HexTotals, cuts: HexCuts;
     try {
-      totals = await hexTotals(res, s);
+      [totals, cuts] = await Promise.all([hexTotals(res, s), loadOnce<HexCuts>(data(`hexcuts/r${res}.json`))]);
     } catch (err) {
       // the download failed (say, a phone lost signal): rather no hexagons than old numbers under the new legend
       if (isCurrent() && build === hexBuild[res] && hexData[shownRes]?.key !== key) showOnly(0);
@@ -221,9 +221,9 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
     if (!isCurrent() || build !== hexBuild[res]) return;
     hexData[res] = { key, totals };
     const source = map.getSource<GeoJSONSource>(id);
-    if (source) source.setData(hexShapes(res, totals));
+    if (source) source.setData(hexShapes(res, totals, cuts));
     else {
-      map.addSource(id, { type: "geojson", data: hexShapes(res, totals) });
+      map.addSource(id, { type: "geojson", data: hexShapes(res, totals, cuts) });
       // No minzoom/maxzoom per size: showOnly() switches sizes once the next one is ready. All sizes stop at
       // HEX_FADE_OUT, where the dots have taken over.
       map.addLayer({
