@@ -1,26 +1,29 @@
 // The "all states" page (both.html), which the site opens on: every state in usStates.ts on one map. Map only:
-// hexagons, crash dots and crash cards, with each state's totals kept apart. Filters, charts and stories stay on each
-// state's own page, because the states record crashes differently (usStates.ts).
+// hexagons, crash dots and crash cards, with each state's totals kept apart. The only filter is "fatal crashes", because
+// it means the same in every state (decision 93). The other filters, charts and stories stay on each state's own page.
+// New York has no hexagons: its towns are shaded instead, on the same color scale (decision 92).
 //
 // The states share the hexagon grid (hexgrid.ts), so their hexagons can sit on one map. A hexagon on a border that
 // two states share adds up both states' crashes in it.
-import { LngLatBounds, MapLibreMap, NavigationControl, Popup, addProtocol, setWorkerUrl, type GeoJSONSource, type LngLat, type MapGeoJSONFeature } from "maplibre-gl";
+import { LngLatBounds, MapLibreMap, NavigationControl, Popup, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type LngLat, type MapGeoJSONFeature } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Protocol } from "pmtiles";
 import { wordsAsCodes, type Codes } from "./card";
-import { DOT_ZOOM, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards, stateButtons, unfinishedNote } from "./look";
-import { parseState, stateToSearch, yearRange, type State } from "./state";
-import { colorBreaks, noTotals, sumTable, type Totals, type Table } from "./stats";
-import { STATES, sharedYears, type UsState } from "./usStates";
+import { hexFlatKm2 } from "./hexgrid";
+import { DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards, stateButtons, unfinishedNote } from "./look";
+import { defaultState, parseState, stateToSearch, yearRange, type State } from "./state";
+import { colorBreaks, noTotals, type Totals, type Table } from "./stats";
+import { tileUrl } from "./tiles";
+import { SHOWN, STATES, sharedYears, type UsState } from "./usStates";
 import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, shareView, yearsText } from "./ui";
 import "./style.css";
 
-addProtocol("pmtiles", new Protocol().tile);
 setWorkerUrl(workerUrl);
 
-// Only these two: the third measure means something different in each state (serious injuries vs all injured).
-const MEASURE_WORDS = { crashes: "Crashes", deaths: "Deaths" } as const;
+// Only these two: injuries mean something different in each state. On this page "deaths" (its name in links) counts fatal
+// CRASHES, not people: Connecticut and New York State only say whether a crash was fatal.
+const MEASURE_WORDS = { crashes: "All crashes", deaths: "Fatal crashes" } as const;
+const COLUMNS = { crashes: "crashes", deaths: "fatal_crashes" } as const; // their names in the data files
 type Shown = keyof typeof MEASURE_WORDS;
 
 // ---------- every state's small files ----------
@@ -32,12 +35,17 @@ async function loadSide(us: UsState): Promise<Side> {
   const [meta, byYear] = await Promise.all([loadJson<Meta>(data(us, "meta.json")), loadJson<Table>(data(us, "by_year.json"))]);
   // PennDOT's files hold number codes; MassDOT's hold the words themselves (see main.ts)
   const codes = us.key === "pa" ? await loadJson<Codes>(data(us, "codes.json"))
-    : wordsAsCodes(await loadJson<Record<string, string[]>>(data(us, "labels.json")), await loadJson<Table>(data(us, "places.json")));
+    : wordsAsCodes(await loadJson<Record<string, string[]>>(data(us, "labels.json")), us.mapOnly ? undefined : await loadJson<Table>(data(us, "places.json")));
   return { us, meta, codes, byYear, unfinished: meta.open_years ?? [meta.preliminary_year] };
 }
-const SIDES = await Promise.all(Object.values(STATES).map(loadSide)).catch(cantStart);
-const YEARS = sharedYears(...SIDES.map((s) => s.meta.years));
-let state: State = parseState(location.search, YEARS, STATES.pa);
+const SIDES = await Promise.all(SHOWN.map(loadSide)).catch(cantStart);
+const YEARS = sharedYears(SIDES.map((s) => s.meta.years), 2);
+// It opens on years that every state has, so at first a color never means "fewer years of data".
+const START = defaultState(sharedYears(SIDES.map((s) => s.meta.years)));
+let state: State = parseState(location.search, YEARS, STATES.pa, START);
+/** The chosen years that this state has data for. */
+const yearsOf = (side: Side) => yearRange(state).filter((y) => side.meta.years.includes(y));
+const NY = SIDES.find((s) => s.us.key === "ny")!;
 const shown = (): Shown => (state.show === "deaths" ? "deaths" : "crashes");
 
 stateButtons(null);
@@ -53,21 +61,22 @@ const map = new MapLibreMap({
 plainMapIfDown(map);
 map.addControl(new NavigationControl(), "top-right");
 
-// ---------- hexagons: one layer per size, both states' totals in it ----------
+// ---------- hexagons: one layer per size, every state's totals in it ----------
 type HexTotals = Map<string, Totals>;
 const hexKey: Record<number, string> = {}; // what each size was last built for
 const hexSums: Record<number, HexTotals> = {};
 const hexBreaks: Record<number, number[]> = {};
 const hexRes = () => hexSizeAt(map.getZoom());
 
-async function hexTotals(res: number, s: State): Promise<HexTotals> {
+async function hexTotals(res: number): Promise<HexTotals> {
   const totals: HexTotals = new Map();
-  const files = SIDES.flatMap((side) => yearRange(s).map((y) => loadOnce<Table>(data(side.us, `hex/r${res}/${y}.json`))));
+  const files = SIDES.filter((side) => side !== NY).flatMap((side) => yearsOf(side).map((y) => loadOnce<Table>(data(side.us, `hex/r${res}/${y}.json`))));
   for (const t of await Promise.all(files)) {
-    for (const [hex, c, d] of t.rows) {
-      const sum = totals.get(hex as string) ?? noTotals();
-      sum.crashes += c as number; sum.deaths += d as number;
-      totals.set(hex as string, sum);
+    const [crashes, fatal] = [t.columns.indexOf(COLUMNS.crashes), t.columns.indexOf(COLUMNS.deaths)];
+    for (const row of t.rows) {
+      const sum = totals.get(row[0] as string) ?? noTotals();
+      sum.crashes += row[crashes] as number; sum.deaths += row[fatal] as number;
+      totals.set(row[0] as string, sum);
     }
   }
   return totals;
@@ -75,12 +84,25 @@ async function hexTotals(res: number, s: State): Promise<HexTotals> {
 
 // The panel fills in at once; the map's own layers wait until the background map has loaded.
 const mapReady = map.once("load").then(() => {
+  map.addSource("ny", { type: "geojson", data: new URL(fresh(data(NY.us, "towns.geojson")), document.baseURI).href });
+  map.addLayer({ id: "ny", type: "fill", source: "ny", maxzoom: HEX_FADE_OUT,
+    paint: { "fill-color": "rgba(0,0,0,0)", "fill-opacity": hexOpacity(), "fill-outline-color": "rgba(0,0,0,0.35)" } });
   for (const [res, [lo, hi]] of Object.entries(HEX_ZOOMS)) {
     map.addSource(`hex${res}`, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({ id: `hex${res}`, type: "fill", source: `hex${res}`, minzoom: lo, maxzoom: hi,
       paint: { "fill-opacity": hexOpacity(), "fill-outline-color": "rgba(0,0,0,0.35)" } });
   }
 });
+
+// shortcut: on the border, hexagons lie half see-through over New York's towns, so the two colors mix in a narrow strip;
+// cut the towns along the hexagons if that ever confuses people.
+/** A New York town's color: the crashes one hexagon would hold if the town's crashes were spread evenly over it.
+ *  So a color means the same number of crashes per area in a town and in a hexagon. */
+function colorTowns(res: number) {
+  const counts = yearsOf(NY).map((y) => ["get", `${shown() === "deaths" ? "f" : "c"}${y}`] as ExpressionSpecification);
+  const perHexagon = ["*", hexFlatKm2(res), ["/", ["+", 0, ...counts], ["get", "flat_km2"]]] as ExpressionSpecification;
+  map.setPaintProperty("ny", "fill-color", hexColor(perHexagon, hexBreaks[res]));
+}
 
 let hexRun = 0;
 /** Builds the hexagon size for the current zoom (only that one, like main.ts), then colors it. */
@@ -95,15 +117,16 @@ async function updateHexes() {
   }
   if (!res) return updateLegend();
   if (hexKey[res] !== key) {
-    const totals = await hexTotals(res, state);
+    const totals = await hexTotals(res);
     if (run !== hexRun) return; // a newer change won
     map.getSource<GeoJSONSource>(`hex${res}`)!.setData(hexShapes(res, totals));
     hexKey[res] = key;
     hexSums[res] = totals;
   }
-  // one color scale for both states, so a color means the same number in each
+  // one color scale for every state, so a color means the same number in each
   hexBreaks[res] = colorBreaks([...hexSums[res].values()].map((t) => t[shown()]));
   map.setPaintProperty(`hex${res}`, "fill-color", hexColor(shown(), hexBreaks[res]));
+  colorTowns(res);
   updateLegend();
 }
 
@@ -118,12 +141,14 @@ function updateDots() {
     dotLayers.delete(id);
   }
   for (const side of SIDES) {
-    for (const year of yearRange(state)) {
+    for (const year of yearsOf(side)) {
       const id = `dots-${side.us.key}${year}`;
-      if (dotLayers.has(id)) continue;
-      map.addSource(id, { type: "vector", url: `pmtiles://${new URL(fresh(`${side.us.tilesDir}/${year}.pmtiles`), document.baseURI).href}` });
-      map.addLayer(dotLayer(side.us, id));
-      dotLayers.set(id, { side, year });
+      if (!dotLayers.has(id)) {
+        map.addSource(id, { type: "vector", url: tileUrl(`${side.us.tilesDir}/${year}.pmtiles`) });
+        map.addLayer(dotLayer(side.us, id));
+        dotLayers.set(id, { side, year });
+      }
+      map.setFilter(id, shown() === "deaths" ? ["in", ["get", "severity"], ["literal", side.us.severityGroups.killed!.values]] : null);
     }
   }
 }
@@ -137,7 +162,15 @@ const dotsNear = (x: number, y: number, slop: number) => map.getZoom() < DOT_ZOO
   : map.queryRenderedFeatures([[x - slop, y - slop], [x + slop, y + slop]], { layers: [...dotLayers.keys()] });
 map.on("click", (e) => {
   const hits = dotsNear(e.point.x, e.point.y, 6);
-  if (hits.length) showCards(hits, e.lngLat);
+  if (hits.length) return showCards(hits, e.lngLat);
+  // a New York town: its real numbers, because its color is a calculated one
+  const top = map.getZoom() < DOT_ZOOM ? map.queryRenderedFeatures(e.point, { layers: ["ny", ...Object.keys(HEX_ZOOMS).map((r) => `hex${r}`)].filter((id) => map.getLayer(id)) })[0] : undefined;
+  if (top?.layer.id !== "ny") return;
+  const sum = (letter: string) => yearsOf(NY).reduce((n, y) => n + (top.properties[`${letter}${y}`] as number), 0);
+  const { name, county } = top.properties as Record<string, string>, years = yearsOf(NY);
+  popup.setDOMContent(el("div", { className: "card" }, el("h3", { textContent: name === county ? name : `${name}, ${county} County` }),
+    el("p", { textContent: years.length ? `${yearsText({ from: years[0], to: years[years.length - 1] })}: ${fmt(sum("c"))} crashes, ${fmt(sum("f"))} of them fatal (NYS DMV).`
+      : "New York has no data for these years." }))).setLngLat(e.lngLat).addTo(map);
 });
 map.on("mousemove", (e) => { map.getCanvas().style.cursor = dotsNear(e.point.x, e.point.y, 0).length ? "pointer" : ""; });
 // Keyboard, as in main.ts: with the map focused, Enter reads the crashes in the middle of the screen.
@@ -169,28 +202,40 @@ for (const m of Object.keys(MEASURE_WORDS) as Shown[]) {
 
 $("share-view").onclick = () => void shareView($("share-status"));
 
-/** Each state's totals on its own row: never added together. */
+/** Each state's totals on its own row: never added together. Under it, what is different about these years. */
 function updateTotals() {
-  $("totals").replaceChildren(...SIDES.map((side) => {
-    const t = sumTable(side.byYear, state.from, state.to, []).get("");
-    const kpi = (value: number, label: string) => el("div", { className: "kpi-card" },
-      el("div", { className: "kpi-value", textContent: fmt(value) }), el("div", { className: "kpi-label", textContent: label }));
-    return el("div", {}, el("div", { className: "kpi-grid" }, kpi(t?.crashes ?? 0, "Crashes"), kpi(t?.deaths ?? 0, "Deaths")),
-      el("div", { className: "kpi-note", textContent: `${side.us.name} (${side.us.agency}), ${yearsText(state)}.${unfinishedNote(side.us, side.unfinished, state)}` }));
-  }));
+  const cell = (side: Side, m: Shown) => {
+    const { columns, rows } = side.byYear, years = yearsOf(side), column = columns.indexOf(COLUMNS[m]);
+    return el("td", { textContent: years.length ? fmt(rows.filter((r) => years.includes(r[0] as number)).reduce((n, r) => n + (r[column] as number), 0)) : "–" });
+  };
+  const notes = SIDES.map((side) => {
+    const years = yearsOf(side), all = side.meta.years;
+    const missing = years.length === yearRange(state).length ? ""
+      : ` ${side.us.name} only has ${yearsText({ from: all[0], to: all[all.length - 1] })}${years.length ? ", so it counts fewer years here" : ""}.`;
+    const open = unfinishedNote(side.us, side.unfinished, state);
+    return missing + (open && ` ${side.us.name}:${open}`);
+  }).join("").trim();
+  $("totals").replaceChildren(
+    el("table", { className: "compare" },
+      el("thead", {}, el("tr", {}, el("th", { textContent: yearsText(state) }), el("th", { scope: "col", textContent: "Crashes" }), el("th", { scope: "col", textContent: "Fatal" }))),
+      el("tbody", {}, ...SIDES.map((side) => el("tr", {}, el("th", { scope: "row", textContent: side.us.name }), cell(side, "crashes"), cell(side, "deaths"))))),
+    ...(notes ? [el("div", { className: "kpi-note", textContent: notes })] : []));
 }
 
 function updateLegend() {
-  if (map.getZoom() >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(STATES.pa)); // Pennsylvania has every dot color
+  const hint = (text: string) => el("div", { className: "legend-hint", textContent: text });
+  if (map.getZoom() >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(STATES.pa), // Pennsylvania has every dot color
+    hint("In New York, only crashes in New York City and fatal crashes have dots. The state doesn't publish where the others happened."));
   const res = hexRes() || 5;
   $("legend").replaceChildren(
     ...hexLegend(MEASURE_WORDS[shown()], res, hexBreaks[res] ?? [], yearsText(state)),
-    el("div", { className: "legend-hint", textContent: "Zoom in to see each crash." }));
+    hint("Zoom in to see each crash. New York is colored by town, because the state only publishes each crash's town: the color " +
+      "is what a hexagon would show if the town's crashes were spread evenly. Click a town for its numbers."));
 }
 
 function setState(change: Partial<State>) {
   state = { ...state, ...change };
-  history.replaceState(null, "", `${location.pathname}${stateToSearch(state, YEARS, null)}${location.hash}`);
+  history.replaceState(null, "", `${location.pathname}${stateToSearch(state, YEARS, null, START)}${location.hash}`);
   render();
 }
 

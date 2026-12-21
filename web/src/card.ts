@@ -7,22 +7,27 @@ export type Codes = Record<string, Record<string, string>>;
 export type CrashProps = Record<string, string | number>;
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-// Plain words for MassDOT's crash severity, like PennDOT's severity_plain in codes.json.
-const MA_PLAIN: Record<string, string> = {
+// Plain words for the other states' crash severity, like PennDOT's severity_plain in codes.json.
+const PLAIN: Record<string, string> = {
   "Fatal injury": "Someone was killed", "Non-fatal injury": "Someone was hurt",
   "Property damage only (none injured)": "No one was hurt",
+  // Connecticut
+  "Fatal Injury (K)": "Someone was killed", "Suspected Serious Injury (A)": "Someone was seriously hurt",
+  "Suspected Minor Injury (B)": "Someone was hurt", "Possible Injury (C)": "Someone may have been hurt",
+  "No Apparent Injury (O)": "No one appeared hurt",
+  // New York (our own words: pipeline/build_ny.py)
+  killed: "Someone was killed", injured: "Someone was hurt", none: "No one was hurt",
 };
 
 /** Massachusetts: MassDOT's files already hold words, not codes. This makes a Codes table where each word
  *  "looks up" itself, so the same card, chart and CSV code works for both states. County and town names come out
  *  in the Census spelling from places.json ("WEST SPRINGFIELD" -> "West Springfield"). */
-export function wordsAsCodes(labels: Record<string, string[]>, places: { rows: (number | string | null)[][] }): Codes {
+export function wordsAsCodes(labels: Record<string, string[]>, places?: { rows: (number | string | null)[][] }): Codes {
   const codes: Codes = Object.fromEntries(Object.entries(labels).map(([field, words]) => [field, Object.fromEntries(words.map((w) => [w, w]))]));
-  codes.county = {};
-  codes.municipality = {};
-  for (const [kind, code, name] of places.rows) codes[kind === "county" ? "county" : "municipality"][String(code)] = String(name);
+  if (places) { codes.county = {}; codes.municipality = {}; }
+  for (const [kind, code, name] of places?.rows ?? []) codes[kind === "county" ? "county" : "municipality"][String(code)] = String(name);
   codes.day_of_week = Object.fromEntries(DAYS.map((d, i) => [String(i + 1), d])); // 1 = Sunday, like PennDOT
-  codes.severity_plain = MA_PLAIN;
+  codes.severity_plain = PLAIN;
   return codes;
 }
 
@@ -34,7 +39,7 @@ const num = (v: string | number | undefined): number | null => (typeof v === "nu
 /** The agency's word for a code, or null if it's missing or just says "unknown"/"other"/"not reported". */
 export function label(codes: Codes, table: string, code: string | number | undefined): string | null {
   const text = codes[table]?.[String(code)];
-  return text && !/^(unknown|other|not reported|reported but invalid)/i.test(text) ? text : null;
+  return text && !/^(unknown|other|not reported|not applicable|reported but invalid)/i.test(text) ? text : null;
 }
 
 /** Hour 17 means "between 5:00 and 5:59 PM", so "around 5 PM". */
@@ -108,7 +113,7 @@ export function crashCard(codes: Codes, p: CrashProps, year: number, unfinished:
   ].filter(Boolean);
   if (conditions.length) lines.push(conditions.join(" · "));
 
-  const footer = [`${agency} crash number ${p.crn}`];
+  const footer = [`${p.source ?? agency} crash number ${p.crn}`]; // New York's dots have more than one source
   if ([unfinished].flat().includes(year)) footer.push(`${year} data is preliminary: ${agency} is still receiving reports.`);
   return { title: severityText(codes, typeof p.severity === "string" && p.severity ? p.severity : num(p.severity)), lines, footer };
 }

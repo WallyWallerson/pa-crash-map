@@ -7,7 +7,8 @@ import { STATES, inState, sharedYears, sqlValue, stateFromSearch } from "./usSta
 import { colorBreaks, findPlace, legendLabels, sumTable, toCsv } from "./stats";
 import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
-import { hexBoundary } from "./hexgrid";
+import { PART_BYTES, readParts } from "./tiles";
+import { hexBoundary, hexFlatKm2 } from "./hexgrid";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
 import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, statePeople, type People } from "./rates";
 import { spotCard, spotShapes, type Hotspots, type Spot } from "./hotspots";
@@ -399,15 +400,46 @@ describe("before and after a road change", () => {
   });
 });
 
-describe("all states on one map (both.html)", () => {
-  test("only the years both states have", () => {
-    const pa = [2006, 2007, 2024, 2025], ma = [2002, 2003, 2006, 2007, 2024, 2025, 2026];
-    expect(sharedYears(pa, ma)).toEqual([2006, 2007, 2024, 2025]);
-    expect(sharedYears([2020], [2021])).toEqual([]);
+describe("map tiles in parts (Cloudflare)", () => {
+  test("a read inside one part, over a border, and past the end", async () => {
+    const file = Uint8Array.from({ length: PART_BYTES * 2 + 10 }, (_, i) => (i * 7 + (i >> 8)) % 251);
+    const getPart = async (n: number) => file.subarray(n * PART_BYTES, (n + 1) * PART_BYTES);
+    const read = async (offset: number, length: number) => [...new Uint8Array(await readParts(getPart, offset, length))];
+    for (const [offset, length] of [[0, 100], [500, 7], [PART_BYTES - 3, 6], [5, PART_BYTES * 2], [PART_BYTES, PART_BYTES]]) {
+      expect(await read(offset, length)).toEqual([...file.subarray(offset, offset + length)]);
+    }
+    expect(await read(PART_BYTES * 2, 500)).toEqual([...file.subarray(PART_BYTES * 2)]);
   });
-  test("the two states' hexagons never share an id, so their totals can't mix", async () => {
-    // Pennsylvania's east edge and Massachusetts' west edge are about 200 km apart (New York is between),
-    // wider than the biggest hexagon (about 26 km across), so no hexagon covers both.
-    expect(STATES.ma.bounds[0][0] - STATES.pa.bounds[1][0]).toBeGreaterThan(1);
+});
+
+describe("all states on one map (both.html)", () => {
+  test("only the years that enough states have", () => {
+    const pa = [2006, 2007, 2024, 2025], ma = [2002, 2003, 2006, 2007, 2024, 2025, 2026];
+    expect(sharedYears([pa, ma])).toEqual([2006, 2007, 2024, 2025]);
+    expect(sharedYears([[2020], [2021]])).toEqual([]);
+    expect(sharedYears([pa, ma, [2024]])).toEqual([2024]);
+    expect(sharedYears([ma, pa, [2024, 2026]], 2)).toEqual([2006, 2007, 2024, 2025, 2026]);
+  });
+  test("a link leaves out the years the page opens on, and brings back any others", () => {
+    const years = [2021, 2022, 2023, 2024, 2025], start = defaultState([2021, 2022, 2023, 2024]);
+    expect(parseState("", years, STATES.pa, start)).toMatchObject({ from: 2021, to: 2024 });
+    expect(stateToSearch({ ...start, to: 2025 }, years, null, start)).toBe("?to=2025");
+    expect(parseState("?to=2025&show=deaths", years, STATES.pa, start)).toMatchObject({ from: 2021, to: 2025, show: "deaths" });
+    expect(start.to).toBe(2024); // reading a link doesn't change what the page opens on
+  });
+  test("a town and a hexagon with the same crashes per area get the same number", () => {
+    // on the flat map a hexagon of size 5 covers 3√3/2 × 13² km²
+    expect(hexFlatKm2(5)).toBeCloseTo(439.07, 1);
+    expect(hexFlatKm2(5) * Math.cos((40.5 * Math.PI) / 180) ** 2).toBeCloseTo(254, 0); // "about 250 km²" on the ground
+  });
+  test("a New York dot names its own source", () => {
+    const codes = wordsAsCodes({ municipality: ["Queens"] });
+    const card = crashCard(codes, { crn: "ab1", severity: "injured", municipality: "Queens", nonfatal_injury_count: 1, source: "NYPD" }, 2023, [], "NYS DMV");
+    expect([card.title, card.lines[1], card.footer]).toEqual(["Someone was hurt", "Queens", ["NYPD crash number ab1"]]);
+  });
+  test("Connecticut has its own page here, but New York doesn't", () => {
+    expect(stateFromSearch("?state=ct").key).toBe("ct");
+    expect(stateFromSearch("?state=ny").key).toBe("pa");
+    expect(STATES.ct.offline).toBe(true); // take this line out only when UConn has said yes (decision 91)
   });
 });

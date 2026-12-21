@@ -136,9 +136,11 @@ def write_crash_files(con, out: Path, years: list[int]) -> None:
         raise SystemExit(f"Every crash file must be one row group (Near me privacy), but these aren't: {groups}")
 
 
-def _write_hexes(con, out: Path, years: list[int], measures: str = MEASURES, injury: str = "serious_injury_count") -> None:
-    """Hexagon totals per size and year. `measures` and `injury`: what the state counts (summaries_ma.py passes its own)."""
-    located = con.sql(f"""select crn, year, lat, lon, fatal_count, {injury}
+def _write_hexes(con, out: Path, years: list[int], measures: str = MEASURES, injury: str = "serious_injury_count",
+                 fatal: str = "severity = 1") -> None:
+    """Hexagon totals per size and year. `measures` and `injury`: what the state counts (summaries_ma.py passes its own).
+    `fatal`: SQL for "someone died in this crash", which every state has (the all-states map counts it)."""
+    located = con.sql(f"""select crn, year, lat, lon, fatal_count, {injury}, ({fatal})::int as fatal
                           from crashes where location_status = 'ok'""").df()
     # Each size is computed straight from the point: a small hexagon isn't fully inside one big hexagon,
     # so adding up small ones into big ones would put edge crashes in the wrong cell.
@@ -148,7 +150,7 @@ def _write_hexes(con, out: Path, years: list[int], measures: str = MEASURES, inj
     for res in HEX_RESOLUTIONS:
         for year in years:
             _write(out / "hex" / f"r{res}" / f"{year}.json", _table(con, f"""
-                select r{res} as hex, {measures} from located where year = {year}
+                select r{res} as hex, {measures}, sum(fatal) as fatal_crashes from located where year = {year}
                 group by r{res} order by r{res}"""))
 
 

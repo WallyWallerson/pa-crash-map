@@ -3,13 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Keystone Crash Map: Pennsylvania and Massachusetts</title>
-    <meta name="description" content="A free map of traffic crashes in Pennsylvania and Massachusetts, from PennDOT and MassDOT public data. A student project." />
+    <title>Keystone Crash Map: Pennsylvania to Massachusetts</title>
+    <meta name="description" content="A free map of traffic crashes in Pennsylvania, New York and Massachusetts, from public data. A student project." />
     <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
     <link rel="canonical" href="https://wallywallerson.github.io/pa-crash-map/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Keystone Crash Map: Pennsylvania and Massachusetts" />
-    <meta property="og:description" content="A free map of traffic crashes in Pennsylvania and Massachusetts, from PennDOT and MassDOT public data." />
+    <meta property="og:title" content="Keystone Crash Map: Pennsylvania to Massachusetts" />
+    <meta property="og:description" content="A free map of traffic crashes in Pennsylvania, New York and Massachusetts, from public data." />
     <meta property="og:url" content="https://wallywallerson.github.io/pa-crash-map/" />
     <meta property="og:image" content="https://wallywallerson.github.io/pa-crash-map/share.png" />
     <meta property="og:image:width" content="1200" />
@@ -19,7 +19,7 @@
   </head>
   <body>
     <!-- All states on one map (src/both.ts): the page the site opens on. Map only: filters, charts and stories are on each state's own page. -->
-    <div id="map" role="region" aria-label="Map of Pennsylvania and Massachusetts crashes"></div>
+    <div id="map" role="region" aria-label="Map of crashes from Pennsylvania to Massachusetts"></div>
 
     <header class="topbar">
       <div class="brand-row">
@@ -36,10 +36,10 @@
     </header>
 
     <details class="panel glass" id="panel" open>
-      <summary><h2>Pennsylvania and Massachusetts</h2></summary>
+      <summary><h2>All states on one map</h2></summary>
 
       <div class="field">
-        <span class="field-label" id="years-label">Years (both states have these)</span>
+        <span class="field-label" id="years-label">Years</span>
         <div class="years" role="group" aria-labelledby="years-label">
           <select id="from" aria-label="From year"></select>
           <span aria-hidden="true">to</span>
@@ -48,14 +48,17 @@
       </div>
 
       <div class="field">
-        <span class="field-label" id="show-label">Hexagons count</span>
+        <span class="field-label" id="show-label">Show</span>
         <div class="segmented" id="show" role="group" aria-labelledby="show-label"></div>
       </div>
 
       <div class="totals" id="totals" aria-live="polite"></div>
       <p class="muted">
-        Each state counts crashes its own way (PennDOT: reportable crashes; MassDOT: every crash in its data), so the
-        two states' numbers aren't added together. For filters, charts, report cards and stories, open one state.
+        Each state counts crashes its own way, so their numbers aren't added together. For more filters, charts, report
+        cards and stories, open one state. New York: totals from the state DMV (<a href="https://data.ny.gov/d/e8ky-4vqe" target="_blank" rel="noopener">data.ny.gov</a>);
+        dots from the NYPD (<a href="https://data.cityofnewyork.us/d/h9gi-nx95" target="_blank" rel="noopener">NYC Open Data</a>) and, for fatal
+        crashes outside the city, the U.S. NHTSA (<a href="https://www.nhtsa.gov/research-data/fatality-analysis-reporting-system-fars" target="_blank" rel="noopener">FARS</a>). These
+        count differently, so New York's dots don't add up to its totals.
       </p>
 
       <button type="button" class="chip" id="share-view">Share this view</button>

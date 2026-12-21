@@ -7,6 +7,8 @@
     "dev": "vite",
     "prebuild": "node scripts/gzip-duckdb.mjs",
     "build": "tsc --noEmit && vite build",
+    "prebuild:cloudflare": "node scripts/gzip-duckdb.mjs",
+    "build:cloudflare": "tsc --noEmit && vite build --mode cloudflare && node scripts/split.mjs",
     "test": "vitest run",
     "preview": "vite preview",
     "deploy": "npm run build && node scripts/deploy.mjs"

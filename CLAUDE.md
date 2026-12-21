@@ -37,7 +37,9 @@ python -m pipeline.miles       # re-read PennDOT miles-driven PDFs into pipeline
 python -m pipeline.download_ma # MassDOT crashes from its ArcGIS REST service (no account) into data/raw/ma; skips years
                                # already there, so name the open years to refresh them: ... download_ma 2024 2025 2026
 python -m pipeline.summaries_ma  # only web/public/data/ma/*; pipeline.tiles_ma for web/public/tiles/ma
-pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py
+python -m pipeline.download_ny ; python -m pipeline.build_ny   # New York (all-states map only)
+python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut (offline, decision 91)
+pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py
 ```
 
 Website (from `web/`, or use `npm --prefix web ...` from the root):
@@ -48,6 +50,7 @@ npm test                       # vitest (all tests are in src/logic.test.ts)
 npx vitest run -t "near me"    # tests whose name matches
 npm run build                  # tsc --noEmit + vite build -> web/dist (~710 MB, mostly tiles)
 npm run preview -- --base /pa-crash-map/   # the built site as GitHub Pages serves it
+npm run build:cloudflare       # the same site for Cloudflare Pages: tiles cut into parts (decision 94); not used live yet
 npm run deploy                 # build, then force-push web/dist to the gh-pages branch (= publish the live site)
 ```
 
@@ -79,11 +82,16 @@ Data on the site is loaded through `loadJson`/`loadOnce` in `ui.ts`. Every data,
 through `fresh()`, which adds a `?v=<build tag>`. Without it, a browser can run new code on a cached old data file
 after a publish. Keep using `fresh()` for any new file the site loads.
 
-**Two states.** The plain address forwards to `both.html` (all states, map only, decision 84). `index.html` shows one state:
-`?state=pa` or `?state=ma`. The next state is planned in `docs/NEXT_STATE_PLAN.md`.
+**States.** The plain address forwards to `both.html` (all states, map only, decision 84). `index.html` shows one state:
+`?state=pa` or `?state=ma`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
+- **Connecticut (`ct`) must not go online** until UConn agrees (decision 91): `offline` in `usStates.ts`, `leaveOut` in
+  `vite.config.ts` and a check in `deploy.mjs` keep it out. It counts crashes, not people (`words` in `usStates.ts`): never write "deaths" for it.
+- **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
+- On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
+- Tile addresses go through `tileUrl()` (`tiles.ts`), so the Cloudflare build can read them in parts.
 - `web/src/usStates.ts` (`US`) holds each state's config: data and tiles folders, measures, flags, severity rules,
   agency name, `hotspots`/`miles` switches, and the map box used by `inState()` (Near me). A new filter or measure
-  must be added there for both states. A `SeverityRule` reads `severity` unless its `column` names another one
+  must be added there for every state. A `SeverityRule` reads `severity` unless its `column` names another one
   (MA "Serious injury" = the `max_injury` column, decision 79).
 - PA values are numeric codes. MA values are MassDOT's own words, turned into codes on the site by `wordsAsCodes()`
   (`card.ts`). Build SQL with `sqlValue`/`measureSql` instead of quoting by hand.

@@ -1,10 +1,10 @@
 # Keystone Crash Map
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
-built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on both states
-together; `?state=pa` and `?state=ma` open one state with its filters, charts and stories.
+built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
+together, joined by New York (towns, and dots where a public map point exists); `?state=pa` and `?state=ma` open one state with its filters, charts and stories.
 
-> Status: live at https://wallywallerson.github.io/pa-crash-map/ (Stages 0-12 done, plus Massachusetts).
+> Status: live at https://wallywallerson.github.io/pa-crash-map/ (Stages 0-12 done, plus Massachusetts and New York).
 
 ## Where the data comes from (free, no account)
 
@@ -142,6 +142,7 @@ tar -xf gh-pages.tar -C web/public
 
 How it fits together:
 - `web/src/look.ts`: how crashes look (colors, legend, crash card), shared by both pages; `web/src/both.ts`: the all-states page
+- `web/src/tiles.ts`: where the dots' tiles are read from (GitHub Pages or Cloudflare)
 - `web/src/main.ts`: the map (MapLibre), hexagons, dots, the left panel, search, light/dark, time-lapse, CSV of the screen
 - `web/src/insights.ts`: the right panel (Stage 6): charts, town/county report card, compare, guided tours, CSV download
 - `web/src/charts.ts`: bar charts and the crash clock, each with "Show as table"
@@ -198,7 +199,7 @@ those links, changing which crashes a story matches needs the tiles rebuilt: `py
 
 ## Massachusetts
 
-The **Pennsylvania / Massachusetts** switch at the top loads the other state (`?state=ma` in the address). Each
+The state buttons at the top load another state (`?state=ma` in the address). Each
 state's differences live in `web/src/usStates.ts`. To rebuild only Massachusetts:
 ```
 python -m pipeline.download_ma
@@ -219,6 +220,21 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
+## New York and Connecticut
+
+New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
+```
+python -m pipeline.download_ny
+python -m pipeline.build_ny
+```
+Connecticut works on your computer but is **not published** until the University of Connecticut agrees (`docs/ct/DATA_NOTES.md`):
+```
+python -m pipeline.download_ct
+python -m pipeline.build_ct
+python -m pipeline.summaries_ct
+python -m pipeline.tiles_ct
+```
+
 ## Polish (Stage 7)
 
 - **About the data** (button next to the title): where the data comes from, what "reportable" means, crashes with
@@ -237,7 +253,7 @@ left out (decision 81).
 ## Put the site online (Stage 8)
 
 The site is hosted for free on **GitHub Pages** at https://wallywallerson.github.io/pa-crash-map/
-(decision 61 explains why not Cloudflare Pages; `docs/NEXT_STATE_PLAN.md` says when and how to move). The code lives on the `main` branch; the finished site
+(`docs/NEXT_STATE_PLAN.md` says when and how to move to Cloudflare Pages). The code lives on the `main` branch; the finished site
 lives on the `gh-pages` branch, which GitHub Pages serves. To publish the current site:
 ```
 cd web
@@ -251,8 +267,8 @@ npm run preview -- --base /pa-crash-map/
 ```
 and open http://localhost:4173/pa-crash-map/.
 
-Limits to know (GitHub Pages, free): the site must stay under 1 GB (with both states it's about 715 MB, so about
-290 MB is left: each new year adds roughly 15-20 MB for Pennsylvania and 10-13 MB for Massachusetts), no single
+Limits to know (GitHub Pages, free): the site must stay under 1 GB (with New York it's about 745 MB, so about
+255 MB is left: each new year adds roughly 15-20 MB for Pennsylvania and 10-13 MB for Massachusetts), no single
 file over 100 MB (the biggest is about 15 MB), and about 100 GB of downloads a month (a first visit is about
 2.4 MB, so roughly 40,000 visits). `npm run deploy` checks both sizes, and that every year's files are there,
 before it uploads anything.
@@ -287,9 +303,9 @@ GitHub also runs them on every push (the **Actions** tab of the repo; `.github/w
 ## Project layout
 
 ```
-data/raw/         PennDOT zips, data/raw/census and data/raw/ma (not in git)
+data/raw/         PennDOT zips, data/raw/census, ma, ny and ct (not in git)
 data/processed/   cleaned data we build (not in git)
-docs/             data dictionary PDF + our notes (docs/ma: Massachusetts)
+docs/             data dictionary PDF + our notes (docs/ma, docs/ny, docs/ct: the other states)
 pipeline/         Python data steps
 tests/            pytest tests
 web/              the website (Stage 5)

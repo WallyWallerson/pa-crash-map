@@ -1,7 +1,7 @@
 // Keystone Crash Map: the map page. Reads the files the Python pipeline made (web/public/data and /tiles) for ONE
-// state, Pennsylvania or Massachusetts (usStates.ts says which, from the address).
+// state (usStates.ts says which, from the address).
 import {
-  GeolocateControl, MapLibreMap, NavigationControl, Popup, addProtocol, setWorkerUrl,
+  GeolocateControl, MapLibreMap, NavigationControl, Popup, setWorkerUrl,
   type FilterSpecification, type GeoJSONSource, type IControl, type LngLat,
   type MapGeoJSONFeature, type PaddingOptions,
 } from "maplibre-gl";
@@ -9,7 +9,6 @@ import {
 // that file from MapLibre, so we tell it where the file is ("?url" = give me its web address).
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Protocol } from "pmtiles";
 import { findAddress } from "./address";
 import {
   DOTS, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards,
@@ -22,11 +21,12 @@ import { hourName } from "./charts";
 import { HOTSPOT_LAYERS, addHotspotLayers, setHotspotTheme, spotCard, spotPlace, type Hotspots, type Spot } from "./hotspots";
 import { downloadCsv, initInsights } from "./insights";
 import {
-  CODE_FILTERS, FLAG_GROUPS, MEASURE_ONE, isFiltered, parseState, stateToSearch, whereSql, yearRange, type Measure, type SeverityGroup, type State,
+  CODE_FILTERS, FLAG_GROUPS, MEASURE_ONE, MEASURE_WORDS, isFiltered, parseState, stateToSearch, whereSql, yearRange, type Measure, type SeverityGroup, type State,
 } from "./state";
 import { US, inState, measureSql } from "./usStates";
 import { colorBreaks, findPlace, sumTable, type Table } from "./stats";
-import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, query, shareView, yearsText } from "./ui";
+import { tileUrl } from "./tiles";
+import { $, cantStart, el, fmt, loadJson, loadOnce, plainMapIfDown, query, shareView, yearsText } from "./ui";
 import "./style.css";
 
 // A page opened before a new deploy asks for code files the deploy replaced ("Failed to fetch dynamically imported
@@ -39,13 +39,10 @@ window.addEventListener("vite:preloadError", (e) => {
   location.reload();
 });
 
-// Lets MapLibre read our .pmtiles files (it asks for small parts of the file, not the whole thing).
-addProtocol("pmtiles", new Protocol().tile);
 setWorkerUrl(workerUrl);
 
 const BASEMAPS = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
 const HEX_SWAP_MS = 350; // how long one size takes to fade into the next (decision 69)
-const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "Deaths", serious_injuries: "Serious injuries", injuries: "People injured" };
 /** "1 death", "12 deaths". */
 const counted = (n: number, m: Measure) => `${fmt(n)} ${n === 1 ? MEASURE_ONE[m] : MEASURE_WORDS[m].toLowerCase()}`;
 const INJURY = US.measures[2]; // this state's injury measure
@@ -76,6 +73,9 @@ document.title = `${brand}: every reported crash in ${US.name}`;
 $("map").setAttribute("aria-label", `Map of ${US.name} crashes`);
 $("panel").querySelector("h2")!.textContent = `Explore ${US.name}`;
 stateButtons(US.key);
+$("tab-hotspots-button").hidden = !US.hotspots;
+$("tab-tours-button").hidden = !stories.length;
+if (!US.hotspots) $("insights").querySelector("h2")!.textContent = "Charts";
 
 // ---------- the map ----------
 const map = new MapLibreMap({
@@ -252,7 +252,7 @@ function updateDotLayers(s: State) {
   }
   for (const year of yearRange(s)) {
     if (dotLayers.has(year)) continue;
-    map.addSource(`dots${year}`, { type: "vector", url: `pmtiles://${new URL(fresh(`${US.tilesDir}/${year}.pmtiles`), document.baseURI).href}` });
+    map.addSource(`dots${year}`, { type: "vector", url: tileUrl(`${US.tilesDir}/${year}.pmtiles`) });
     map.addLayer(dotLayer(US, `dots${year}`, isLight()));
     if (isFiltered(s)) map.setFilter(`dots${year}`, ["boolean", false]); // hidden until updateDotFilter knows which ones match
     dotLayers.add(year);
@@ -457,7 +457,7 @@ map.on("mousemove", (e) => {
   if (!props || !props[state.show]) return hideHexTip();
   const mainVal = props[state.show] ?? 0;
   const sub = state.show === "crashes"
-    ? `${counted(props.deaths ?? 0, "deaths")} · ${fmt(props[INJURY] ?? 0)} ${INJURY === "serious_injuries" ? "serious" : "injured"}`
+    ? `${counted(props.deaths ?? 0, "deaths")} · ${US.words ? counted(props[INJURY] ?? 0, INJURY) : `${fmt(props[INJURY] ?? 0)} ${INJURY === "serious_injuries" ? "serious" : "injured"}`}`
     : `${fmt(props.crashes ?? 0)} total ${props.crashes === 1 ? "crash" : "crashes"}`;
   hexTip.replaceChildren(
     el("div", { className: "hex-tip-main", textContent: counted(mainVal, state.show) }),
@@ -545,11 +545,11 @@ async function updateTotals(s: State, isCurrent: () => boolean) {
   const kpi = (value: number, label: string, dotColor?: string) => el("div", { className: "kpi-card" },
     el("div", { className: "kpi-value", textContent: fmt(value) }),
     el("div", { className: "kpi-label" }, ...(dotColor ? [swatch("kpi-dot", `background:${dotColor}`)] : []), label));
-  const injuryShort = INJURY === "serious_injuries" ? "Serious inj." : "Injured";
+  const injuryShort = INJURY === "serious_injuries" ? "Serious inj." : US.words ? "Injury" : "Injured";
   $("totals").replaceChildren(
     el("div", { className: "kpi-grid" },
       kpi(crashes, isFiltered(s) ? "Matching" : "Crashes", DOTS.other.color),
-      kpi(deaths, "Deaths", DOTS.killed.color),
+      kpi(deaths, US.words ? "Fatal" : "Deaths", DOTS.killed.color),
       kpi(injured, injuryShort, DOTS.serious.color),
     ),
     el("div", { className: "kpi-note", textContent: `${US.name}, ${yearsText(s)}.${unfinishedNote(US, unfinished, s)}` }),
@@ -557,23 +557,24 @@ async function updateTotals(s: State, isCurrent: () => boolean) {
 }
 
 /** The hot spot line under the legend: what the glow (or ring) means and what to do with it. */
-function hotspotLegend(zoomedIn: boolean) {
+function hotspotLegend(zoomedIn: boolean): HTMLElement[] {
+  if (!US.hotspots) return [];
   const what = `one of the ${hotspots.spots.length} intersections with the most crashes in ${hotspots.from}–${hotspots.to}`;
   const list = el("button", { type: "button", className: "link", textContent: "See the list",
     onclick: () => $("tab-hotspots-button").click() }); // the tab button also opens the side panel
-  return el("div", { className: "legend-row" }, swatch(`swatch ${zoomedIn ? "ring" : "glow"}`, ""),
-    el("span", {}, zoomedIn ? `Hot spot: ${what}. Click inside the ring for its numbers. ` : `Hot spot: ${what}. Click one to zoom in. `, list));
+  return [el("div", { className: "legend-row" }, swatch(`swatch ${zoomedIn ? "ring" : "glow"}`, ""),
+    el("span", {}, zoomedIn ? `Hot spot: ${what}. Click inside the ring for its numbers. ` : `Hot spot: ${what}. Click one to zoom in. `, list))];
 }
 
 function updateLegend() {
   const zoom = map.getZoom();
   $("show-label").textContent = zoom >= DOT_ZOOM ? "Map metric (zoom out for hexes)" : "Hexagons count";
-  if (zoom >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(US), hotspotLegend(true));
+  if (zoom >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(US), ...hotspotLegend(true));
   const res = shownRes || hexRes() || 5; // describe the hexagons on screen, even if the next size is still loading
   $("legend").replaceChildren(
     ...hexLegend(MEASURE_WORDS[state.show], res, hexBreaks[res] ?? [], yearsText(state), isLight()),
     el("div", { className: "legend-hint", textContent: "Hover a hexagon for counts, or zoom in to see each crash." }),
-    hotspotLegend(false),
+    ...hotspotLegend(false),
   );
 }
 
@@ -611,8 +612,8 @@ $("open-about").onclick = async () => {
   for (const span of document.querySelectorAll(".about-years")) span.textContent = `${first} to ${last} (${fmt(all)} crashes)`;
   $("about-missing").textContent = `${fmt(off)} crashes (${pct(off, all)}) have no usable location, so they are in the ` +
     `totals and charts but not on the map. ${worst[0]} has the most: ${pct(worst[col("not_on_map")] as number, worst[col("crashes")] as number)}.`;
-  $("about-prelim").textContent = US.key === "pa"
-    ? `${meta.preliminary_year} is preliminary: PennDOT is still adding crash reports to it, so its numbers may still go up. ` +
+  $("about-prelim").textContent = !meta.open_years
+    ? `${meta.preliminary_year} is preliminary: ${US.agency} ${US.key === "pa" ? "is" : "may"} still ${US.key === "pa" ? "adding" : "add"} crash reports to it, so its numbers may still go up. ` +
       `It's marked with a * in the year lists.`
     : `${yearsText({ from: unfinished[0], to: unfinished[unfinished.length - 1] })} are "open" years: MassDOT is still ` +
       `updating them and says they are not final. They're marked with a * in the year lists.`;

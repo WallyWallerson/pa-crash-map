@@ -6,7 +6,7 @@ import { hexBoundary } from "./hexgrid";
 import type { Measure } from "./state";
 import { legendLabels } from "./stats";
 import { el, yearsText } from "./ui";
-import { STATES, type UsState } from "./usStates";
+import { SHOWN, type UsState } from "./usStates";
 
 export const DOT_ZOOM = 13; // dots from here (Stage 4 tiles start at zoom 13); hexagons below
 // Each hexagon size covers a range of zoom levels: big ones zoomed out, small ones zoomed in.
@@ -38,10 +38,12 @@ export const hexSizeAt = (zoom: number) => Number(Object.entries(HEX_ZOOMS).find
 /** The colors in use, one more than there are breaks. Busiest = brightest on the dark map, darkest on the light one. */
 const hexColors = (breaks: number[], light: boolean) => (light ? [...HEX_COLORS].reverse() : HEX_COLORS).slice(HEX_COLORS.length - 1 - breaks.length);
 
-export function hexColor(measure: Measure, breaks: number[], light = false): ExpressionSpecification {
+/** A fill color by number: a hexagon's measure, or a formula. */
+export function hexColor(measure: Measure | ExpressionSpecification, breaks: number[], light = false): ExpressionSpecification {
+  const value = typeof measure === "string" ? ["get", measure] : measure;
   const [first, ...rest] = hexColors(breaks, light);
-  const step = breaks.length ? ["step", ["get", measure], first, ...breaks.flatMap((b, i) => [b, rest[i]])] : first;
-  return ["case", ["==", ["get", measure], 0], "rgba(0,0,0,0)", step] as ExpressionSpecification;
+  const step = breaks.length ? ["step", value, first, ...breaks.flatMap((b, i) => [b, rest[i]])] : first;
+  return ["case", ["==", value, 0], "rgba(0,0,0,0)", step] as ExpressionSpecification;
 }
 
 export const hexShapes = (res: number, totals: Map<string, Record<Measure, number>>): GeoJSON.FeatureCollection => ({
@@ -163,5 +165,7 @@ export function stateButtons(current: UsState["key"] | null) {
     return b;
   };
   document.getElementById("state-switch")!.append(button(null, "All states", "All", "./both.html"),
-    ...Object.values(STATES).map((us) => button(us.key, us.name, us.key.toUpperCase(), `./?state=${us.key}`)));
+    ...SHOWN.map((us) => button(us.key, us.name, us.key.toUpperCase(),
+      // a state with no page of its own: show it on the all-states map
+      us.mapOnly ? `${current ? "./both.html" : ""}#6.2/42.9/-75.8` : `./?state=${us.key}`)));
 }

@@ -5,6 +5,9 @@ const EARTH_RADIUS = 6378137; // meters, the Web Mercator number every web map u
 /** Middle-to-corner size of each hexagon size in flat-map meters (5 = biggest, 7 = smallest). */
 export const HEX_SIZES: Record<number, number> = { 5: 13000, 6: 4900, 7: 1850 };
 
+/** A hexagon's area on the flat map, in km² (the same everywhere; on the ground it covers less, the further north the less). */
+export const hexFlatKm2 = (res: number) => (1.5 * Math.sqrt(3) * HEX_SIZES[res] ** 2) / 1e6;
+
 /** The 6 corners of hexagon "q,r", plus the first one again to close the shape, as [longitude, latitude]. */
 export function hexBoundary(id: string, res: number): [number, number][] {
   const [q, r] = id.split(",").map(Number);

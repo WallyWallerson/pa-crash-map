@@ -22,7 +22,7 @@ def test_summaries_add_up(tmp_path):
     # Hexagons only hold crashes on the map (A and D, both at the same point), at every size.
     for res in summaries.HEX_RESOLUTIONS:
         rows = load(out, f"hex/r{res}/2024.json")["rows"]
-        assert len(rows) == 1 and rows[0][1:] == [2, 2, 0]
+        assert len(rows) == 1 and rows[0][1:] == [2, 2, 0, 1]
 
     # The crash clock keeps the unknown hour (crash D, hour 99) as null instead of dropping it.
     clock = load(out, "by_hour_day.json")["rows"]

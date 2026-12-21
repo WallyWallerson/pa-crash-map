@@ -15,6 +15,10 @@ if (!existsSync("dist/index.html")) throw new Error("No web/dist yet: run `npm r
 const check = (need) => {
   if (!existsSync(need)) throw new Error(`${need} is missing, so this would publish a site with missing data. Stopped; nothing was uploaded.`);
 };
+// vite.config.ts leaves Connecticut out until its data owner agrees (decision 91)
+if (existsSync("dist/data/ct") || existsSync("dist/tiles/ct")) throw new Error("Connecticut's data is in web/dist, but it isn't allowed online yet. Stopped.");
+check("dist/data/ny/towns.geojson"); // New York is only on the all-states map: shaded towns and dots
+for (const year of JSON.parse(readFileSync("dist/data/ny/meta.json", "utf8")).years) check(`dist/tiles/ny/${year}.pmtiles`);
 for (const us of ["", "ma/"]) { // Pennsylvania, then Massachusetts
   check(`dist/data/${us}meta.json`);
   for (const year of JSON.parse(readFileSync(`dist/data/${us}meta.json`, "utf8")).years) { // every year the site offers

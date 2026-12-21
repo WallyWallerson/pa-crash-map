@@ -8,8 +8,11 @@ export type { SeverityGroup };
 export const MEASURES = ["crashes", "deaths", "serious_injuries", "injuries"] as const;
 export type Measure = (typeof MEASURES)[number];
 
-/** Each measure's words for exactly 1 ("1 death", not "1 deaths"). */
-export const MEASURE_ONE: Record<Measure, string> = { crashes: "crash", deaths: "death", serious_injuries: "serious injury", injuries: "person injured" };
+/** Each measure's words, and for exactly 1 ("1 death", not "1 deaths"). Some states have their own (usStates.ts). */
+export const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "Deaths", serious_injuries: "Serious injuries",
+  injuries: "People injured", ...US.words?.many };
+export const MEASURE_ONE: Record<Measure, string> = { crashes: "crash", deaths: "death", serious_injuries: "serious injury",
+  injuries: "person injured", ...US.words?.one };
 
 /** Flag filters: short labels here; the website shows PennDOT's full definition as a tooltip.
  *  Each state only shows the ones its data has (UsState.flags). */
@@ -51,10 +54,10 @@ export function defaultState(years: number[]): State {
 }
 
 /** Reads ?from=2021&to=2025&show=deaths&sev=killed,serious&flags=pedestrian&hour=17. Anything invalid, or that this
- *  state's data doesn't have, is ignored. (?state=ma is read by usStates.ts.) */
-export function parseState(search: string, years: number[], us: UsState = US): State {
+ *  state's data doesn't have, is ignored. (?state=ma is read by usStates.ts.) `start`: what a plain address shows. */
+export function parseState(search: string, years: number[], us: UsState = US, start = defaultState(years)): State {
   const q = new URLSearchParams(search);
-  const s = defaultState(years);
+  const s = { ...start };
   const year = (v: string | null) => (v !== null && years.includes(Number(v)) ? Number(v) : null);
   s.from = year(q.get("from")) ?? s.from;
   s.to = year(q.get("to")) ?? s.to;
@@ -71,8 +74,7 @@ export function parseState(search: string, years: number[], us: UsState = US): S
 
 /** The opposite of parseState. Leaves out settings that are the default, so plain links stay short. The state is
  *  always there, because an address without one opens all states (decision 84). us null: the all-states page. */
-export function stateToSearch(s: State, years: number[], us: UsState | null = US): string {
-  const d = defaultState(years);
+export function stateToSearch(s: State, years: number[], us: UsState | null = US, d = defaultState(years)): string {
   const q = new URLSearchParams();
   if (us) q.set("state", us.key);
   if (s.from !== d.from) q.set("from", String(s.from));

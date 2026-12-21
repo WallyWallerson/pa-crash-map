@@ -180,7 +180,7 @@ export function initInsights(ctx: Ctx) {
     const keys = byMonth ? range(1, 12) : range(s.from, s.to);
     const items = (measure: Measure) => keys.map((k) => ({ label: byMonth ? MONTHS[k - 1] : `’${String(k).slice(2)}`, value: m.get(String(k))?.[measure] ?? 0 }));
     const per = byMonth ? `per month, ${s.from}` : "per year";
-    return [columns(`Crashes ${per}`, items("crashes"), "crashes"), columns(`Deaths ${per}`, items("deaths"), "deaths")];
+    return [columns(`Crashes ${per}`, items("crashes"), "crashes"), columns(`${ctx.measureWords.deaths} ${per}`, items("deaths"), "deaths")];
   }
 
   /** The crash clock, with a line saying how many crashes it leaves out because their hour wasn't recorded. */
@@ -303,12 +303,13 @@ export function initInsights(ctx: Ctx) {
     ]);
     const t = total(here), pa = total(state); // pa = the whole state
     const injuryWords = t[INJURY] === 1 ? MEASURE_ONE[INJURY] : ctx.measureWords[INJURY].toLowerCase();
+    const deathWords = ctx.measureWords.deaths.toLowerCase();
     const isCounty = place.kind === "county";
     const placeMiles = isCounty ? milesOf.get(Number(place.code)) : undefined;
     const [hereMiles, paMilesRate] = [milesRate(t.crashes, placeMiles, s), milesRate(pa.crashes, paMiles, s)];
     const rateFacts = [
       info.people && el("li", { textContent: `${rateText(peopleRate(t.crashes, info.people, s))} crashes and ` +
-        `${rateText(peopleRate(t.deaths, info.people, s))} deaths a year per 10,000 people (${US.name}: ` +
+        `${rateText(peopleRate(t.deaths, info.people, s))} ${deathWords} a year per 10,000 people (${US.name}: ` +
         `${rateText(peopleRate(pa.crashes, paPeople, s))} and ${rateText(peopleRate(pa.deaths, paPeople, s))}).` }),
       !US.miles ? el("li", { textContent: noMilesText })
         : !isCounty ? el("li", { textContent: "No rate per mile driven: PennDOT counts miles driven for whole counties, not towns." })
@@ -318,7 +319,7 @@ export function initInsights(ctx: Ctx) {
     ].filter((x) => !!x) as HTMLElement[];
     const facts = el("ul", { className: "facts" },
       el("li", {}, el("strong", { textContent: fmt(t.crashes) }), t.crashes === 1 ? " crash, " : " crashes, ",
-        el("strong", { textContent: fmt(t.deaths) }), t.deaths === 1 ? " death and " : " deaths and ",
+        el("strong", { textContent: fmt(t.deaths) }), ` ${t.deaths === 1 ? MEASURE_ONE.deaths : deathWords} and `,
         el("strong", { textContent: fmt(t[INJURY]) }), ` ${injuryWords} in ${yearsText(s)}${filteredNote(s)}.`),
       ...rateFacts,
     );
@@ -405,7 +406,7 @@ export function initInsights(ctx: Ctx) {
       el("thead", {}, el("tr", {}, el("th"), el("th", { scope: "col", textContent: `Before: ${span(w.before)}` }),
         el("th", { scope: "col", textContent: `After: ${span(w.after)}` }))),
       el("tbody", {}, row("Crashes a year", each(b.crashes), each(a.crashes)), row("Crashes", fmt(b.crashes), fmt(a.crashes)),
-        row("Deaths", fmt(b.deaths), fmt(a.deaths)), row(ctx.measureWords[INJURY], fmt(b[INJURY]), fmt(a[INJURY]))));
+        row(ctx.measureWords.deaths, fmt(b.deaths), fmt(a.deaths)), row(ctx.measureWords[INJURY], fmt(b[INJURY]), fmt(a[INJURY]))));
     const [hereChange, allChange] = [changeText(b.crashes, a.crashes), changeText(allB, allA)];
     return [
       modeButtons(),
@@ -479,12 +480,12 @@ export function initInsights(ctx: Ctx) {
     const table = el("table", { className: "compare" },
       el("thead", {}, el("tr", {}, el("th"), el("th", { scope: "col", textContent: A.name }), el("th", { scope: "col", textContent: B.name }))),
       el("tbody", {},
-        row("Crashes", (x) => fmt(x.t.crashes)), row("Deaths", (x) => fmt(x.t.deaths)),
+        row("Crashes", (x) => fmt(x.t.crashes)), row(ctx.measureWords.deaths, (x) => fmt(x.t.deaths)),
         ...(["serious_injuries", "injuries"] as const).filter(both).map((m) => row(ctx.measureWords[m], (x) => value(x, m))),
-        row("Deaths per 1,000 crashes", (x) => (x.t.crashes ? ((x.t.deaths / x.t.crashes) * 1000).toFixed(1) : "–")),
+        row(`${ctx.measureWords.deaths} per 1,000 crashes`, (x) => (x.t.crashes ? ((x.t.deaths / x.t.crashes) * 1000).toFixed(1) : "–")),
         ...(mode !== "year" ? [
           row("Crashes a year per 10,000 people", (x) => rateText(peopleRate(x.t.crashes, x.people, x))),
-          row("Deaths a year per 10,000 people", (x) => rateText(peopleRate(x.t.deaths, x.people, x))),
+          row(`${ctx.measureWords.deaths} a year per 10,000 people`, (x) => rateText(peopleRate(x.t.deaths, x.people, x))),
           ...(A.daily && B.daily ? [
             row("Crashes per 100 million miles driven", (x) => rateText(milesRate(x.t.crashes, x.daily, x) ?? NaN)),
             row("Deaths per 100 million miles driven", (x) => rateText(milesRate(x.t.deaths, x.daily, x) ?? NaN)),
@@ -504,7 +505,7 @@ export function initInsights(ctx: Ctx) {
     ];
   }
   function modeButtons() {
-    return el("div", { className: "segmented" }, ...(Object.keys(MODE_WORDS) as Mode[]).map((m) => {
+    return el("div", { className: "segmented" }, ...(Object.keys(MODE_WORDS) as Mode[]).filter((m) => m !== "states" || !US.words).map((m) => {
       const b = el("button", { type: "button", textContent: MODE_WORDS[m], onclick: () => { compare.mode = m; void update(); } });
       b.setAttribute("aria-pressed", String(compare.mode === m));
       return b;
@@ -608,9 +609,9 @@ const CSV_LIMIT = 100_000;
 const CSV_COLUMNS: [string, string, string?][] = [ // [column in the file, CSV heading, code table for words]
   ["crn", US.crnHeading], ["year", "year"], ["month", "month"], ["day_of_week", "day_of_week", "day_of_week"],
   ["hour", "hour"], ["county", "county", "county"], ["municipality", "municipality", "municipality"], ["street", "street"],
-  ["severity", "worst_injury", "severity"], ["fatal_count", "people_killed"],
-  US.key === "pa" ? ["serious_injury_count", "people_seriously_injured"] : ["nonfatal_injury_count", "people_injured"],
-  ["vehicle_count", "vehicles"], ["collision_type", "collision_type", "collision_type"], ["weather1", "weather", "weather"],
+  ["severity", "worst_injury", "severity"], ["fatal_count", US.words ? "fatal_crash" : "people_killed"],
+  US.words ? ["nonfatal_injury_count", "injury_crash"] : US.key === "pa" ? ["serious_injury_count", "people_seriously_injured"] : ["nonfatal_injury_count", "people_injured"],
+  ...(US.words ? [] : [["vehicle_count", "vehicles"] as [string, string]]), ["collision_type", "collision_type", "collision_type"], ["weather1", "weather", "weather"],
   ["illumination", "lighting", "illumination"], ["road_condition", "road_surface", "road_condition"], ["lat", "latitude"], ["lon", "longitude"],
 ];
 

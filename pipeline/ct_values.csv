@@ -1,0 +1,106 @@
+field,ct_column,ct_value
+severity,MostSevereInjury,Fatal Injury (K)
+severity,MostSevereInjury,No Apparent Injury (O)
+severity,MostSevereInjury,Possible Injury (C)
+severity,MostSevereInjury,Suspected Minor Injury (B)
+severity,MostSevereInjury,Suspected Serious Injury (A)
+weather1,WeatherCondition,"Blowing Sand, Soil, Dirt"
+weather1,WeatherCondition,Blowing Snow
+weather1,WeatherCondition,Clear
+weather1,WeatherCondition,Cloudy
+weather1,WeatherCondition,"Fog, Smog, Smoke"
+weather1,WeatherCondition,Freezing Rain or Freezing Drizzle
+weather1,WeatherCondition,Not Applicable
+weather1,WeatherCondition,Other
+weather1,WeatherCondition,Rain
+weather1,WeatherCondition,Severe Crosswinds
+weather1,WeatherCondition,Sleet or Hail
+weather1,WeatherCondition,Snow
+weather1,WeatherCondition,Unknown
+illumination,LightCondition,Dark-Lighted
+illumination,LightCondition,Dark-Not Lighted
+illumination,LightCondition,Dark-Unknown Lighting
+illumination,LightCondition,Dawn
+illumination,LightCondition,Daylight
+illumination,LightCondition,Dusk
+illumination,LightCondition,Other
+illumination,LightCondition,Unknown
+road_condition,TrafficSurfaceCondition,Dry
+road_condition,TrafficSurfaceCondition,Ice / Frost
+road_condition,TrafficSurfaceCondition,Moving Water
+road_condition,TrafficSurfaceCondition,"Mud, Dirt, Gravel"
+road_condition,TrafficSurfaceCondition,Oil
+road_condition,TrafficSurfaceCondition,Other
+road_condition,TrafficSurfaceCondition,Sand
+road_condition,TrafficSurfaceCondition,Slush
+road_condition,TrafficSurfaceCondition,Snow
+road_condition,TrafficSurfaceCondition,Standing Water
+road_condition,TrafficSurfaceCondition,Unknown
+road_condition,TrafficSurfaceCondition,Wet
+collision_type,MannerOfCrashCollisionImpact,Angle
+collision_type,MannerOfCrashCollisionImpact,Front to front
+collision_type,MannerOfCrashCollisionImpact,Front to rear
+collision_type,MannerOfCrashCollisionImpact,Not Applicable
+collision_type,MannerOfCrashCollisionImpact,Other
+collision_type,MannerOfCrashCollisionImpact,Rear to rear
+collision_type,MannerOfCrashCollisionImpact,Rear to side
+collision_type,MannerOfCrashCollisionImpact,"Sideswipe, opposite direction"
+collision_type,MannerOfCrashCollisionImpact,"Sideswipe, same direction"
+collision_type,MannerOfCrashCollisionImpact,Unknown
+intersect_type,TypeOfIntersection,"Five-Point, or More"
+intersect_type,TypeOfIntersection,Four-Way Intersection
+intersect_type,TypeOfIntersection,L-Intersection
+intersect_type,TypeOfIntersection,Not at Intersection
+intersect_type,TypeOfIntersection,Roundabout
+intersect_type,TypeOfIntersection,T-Intersection
+intersect_type,TypeOfIntersection,Traffic Circle
+intersect_type,TypeOfIntersection,Unknown
+intersect_type,TypeOfIntersection,Y-Intersection
+first_event,FirstHarmfulEvent,Animal Other Than Deer (live)
+first_event,FirstHarmfulEvent,Bridge Overhead Structure
+first_event,FirstHarmfulEvent,Bridge Pier or Support
+first_event,FirstHarmfulEvent,Bridge Rail
+first_event,FirstHarmfulEvent,Cable Barrier
+first_event,FirstHarmfulEvent,Cargo/Equipment Loss or Shift
+first_event,FirstHarmfulEvent,Concrete Traffic Barrier
+first_event,FirstHarmfulEvent,Culvert
+first_event,FirstHarmfulEvent,Curb
+first_event,FirstHarmfulEvent,Deer
+first_event,FirstHarmfulEvent,Ditch
+first_event,FirstHarmfulEvent,Embankment
+first_event,FirstHarmfulEvent,Fell/Jumped from Vehicle
+first_event,FirstHarmfulEvent,Fence
+first_event,FirstHarmfulEvent,Fire / Explosion
+first_event,FirstHarmfulEvent,Guardrail End
+first_event,FirstHarmfulEvent,Guardrail Face
+first_event,FirstHarmfulEvent,"Immersion, Full or Partial"
+first_event,FirstHarmfulEvent,Impact Attenuator/Crash Cushion
+first_event,FirstHarmfulEvent,Jackknife
+first_event,FirstHarmfulEvent,Mailbox
+first_event,FirstHarmfulEvent,Motor Vehicle in Operation
+first_event,FirstHarmfulEvent,"Other Fixed Object (wall, building, tunnel, etc.)"
+first_event,FirstHarmfulEvent,Other Non-Collision
+first_event,FirstHarmfulEvent,Other Non-Fixed Object
+first_event,FirstHarmfulEvent,Other Non-motorist
+first_event,FirstHarmfulEvent,"Other Post, Pole or Support"
+first_event,FirstHarmfulEvent,Other Traffic Barrier
+first_event,FirstHarmfulEvent,Overturn/Rollover
+first_event,FirstHarmfulEvent,Parked Motor Vehicle
+first_event,FirstHarmfulEvent,Pedalcycle/Pedalcyclist
+first_event,FirstHarmfulEvent,Pedestrian
+first_event,FirstHarmfulEvent,"Railway Vehicle (train, engine)"
+first_event,FirstHarmfulEvent,"Struck by Falling, Shifting Cargo or Anything Set in Motion by Motor Vehicle"
+first_event,FirstHarmfulEvent,Thrown or Falling Object
+first_event,FirstHarmfulEvent,Traffic Sign Support
+first_event,FirstHarmfulEvent,Traffic Signal Support
+first_event,FirstHarmfulEvent,Tree (standing)
+first_event,FirstHarmfulEvent,Unknown
+first_event,FirstHarmfulEvent,Utility Pole/Light Support
+first_event,FirstHarmfulEvent,Work Zone/Maintenance Equipment
+school_bus,SchoolBusRelated,No
+school_bus,SchoolBusRelated,Unknown
+school_bus,SchoolBusRelated,"Yes, School Bus Directly Involved"
+school_bus,SchoolBusRelated,"Yes, School Bus Indirectly Involved"
+work_zone,IsCrashRelatedToAWorkZone,No
+work_zone,IsCrashRelatedToAWorkZone,Unknown
+work_zone,IsCrashRelatedToAWorkZone,Yes

@@ -217,3 +217,15 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 89. The next state is Connecticut, and it fits on GitHub Pages (docs/NEXT_STATE_PLAN.md).
 90. The owner looked at four new designs and kept the current look. Both pages now share one file for how crashes look
     (web/src/look.ts), so they can't drift apart. Time-lapse and the CSV download sit in a closed "More" section.
+91. Connecticut is built but offline (`offline` in web/src/usStates.ts): the data has no clear license, so it waits for the
+    University of Connecticut's answer. The site and its data leave it out of every published build. Connecticut counts fatal
+    crashes and injury crashes, not people, because the number of people is only in a table with personal details (docs/ct/DATA_NOTES.md).
+92. New York connects the states on the all-states map only. The state publishes each crash's town, not its place, so towns are
+    shaded on the hexagons' color scale (same color = same number of crashes per area). Dots: New York City (NYPD), and fatal
+    crashes elsewhere (U.S. NHTSA). No page of its own, because the three sources can't be mixed in charts (docs/ny/DATA_NOTES.md).
+93. The all-states map has one filter, "Fatal crashes", for hexagons, towns and dots: the only one that means the same in every
+    state. It replaces "Deaths" there. It opens on the years every state has (2021-2024 now), so a color doesn't mean "fewer years of
+    data"; other years can be picked, and the page says which state has fewer.
+94. The site can run on Cloudflare Pages for free: `npm run build:cloudflare` cuts the tile files into 128 KB parts, because Cloudflare
+    doesn't send part of a file (decision 61). Tested here on a server that never sends parts of files, not on Cloudflare itself. The live
+    site stays on GitHub Pages until the owner decides to move.

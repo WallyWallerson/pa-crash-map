@@ -1,6 +1,5 @@
-// The two states the site can show (Stage MA-4). Everything that differs between Pennsylvania and
-// Massachusetts lives here, so the rest of the code asks "what does this state have?" instead of
-// knowing about either state.
+// The states the site can show (Stage MA-4). Everything that differs between them lives here, so the rest of the
+// code asks "what does this state have?" instead of knowing about any state.
 //
 // The site opens on both.html (both.ts): every state at once, map only, each state's numbers kept apart.
 // index.html loads only ONE state: the address says which (?state=ma), and switching states loads the page again.
@@ -13,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "ma";
+  key: "pa" | "ny" | "ct" | "ma";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -29,6 +28,10 @@ export type UsState = {
   crnHeading: string; // the crash number's heading in CSV downloads
   hotspots: boolean; // has hotspots.json (pipeline/hotspots.py, Stage 9)
   miles: boolean; // has miles.json, miles driven by county (pipeline/miles.py, Stage 11)
+  /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
+  words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
+  mapOnly?: boolean; // only on the all-states map, no page of its own
+  offline?: boolean; // only in `npm run dev`, never on the published site (web/scripts/deploy.mjs leaves its data out)
 };
 
 export const STATES: Record<UsState["key"], UsState> = {
@@ -53,6 +56,42 @@ export const STATES: Record<UsState["key"], UsState> = {
     compareCounties: [67, 2], // Philadelphia, Allegheny
     crnHeading: "penndot_crash_number",
     hotspots: true, miles: true,
+  },
+  // Only on the all-states map: New York State doesn't publish where each crash happened (pipeline/build_ny.py, decision 92).
+  ny: {
+    key: "ny", name: "New York", agency: "NYS DMV", agencyLong: "New York State Department of Motor Vehicles",
+    dataDir: "data/ny", tilesDir: "tiles/ny",
+    bounds: [[-79.77, 40.49], [-71.85, 45.02]],
+    measures: ["crashes", "deaths", "injuries"],
+    injurySql: "nonfatal_injury_count",
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["killed"] },
+      injury: { label: "Someone injured", values: ["injured"] },
+      none: { label: "No one hurt", values: ["none"] },
+    },
+    flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: false,
+    mapOnly: true,
+  },
+  ct: {
+    key: "ct", name: "Connecticut", agency: "CTDOT", agencyLong: "Connecticut Department of Transportation (CTDOT) and University of Connecticut",
+    dataDir: "data/ct", tilesDir: "tiles/ct",
+    bounds: [[-73.73, 40.98], [-71.78, 42.06]],
+    measures: ["crashes", "deaths", "injuries"],
+    injurySql: "nonfatal_injury_count",
+    words: { many: { deaths: "Fatal crashes", injuries: "Injury crashes" }, one: { deaths: "fatal crash", injuries: "injury crash" } },
+    // the worst injury in the crash (pipeline/ct_values.csv)
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatal Injury (K)"] },
+      serious: { label: "Serious injury", values: ["Suspected Serious Injury (A)"] },
+      injury: { label: "Other injury", values: ["Suspected Minor Injury (B)", "Possible Injury (C)"] },
+      none: { label: "No one hurt", values: ["No Apparent Injury (O)"] },
+      unknown: { label: "Unknown", values: ["Not recorded"] },
+    },
+    flags: ["pedestrian", "bicycle", "school_bus", "deer_related", "overturned", "work_zone", "wet_road", "icy_road", "snow_slush_road"],
+    compareCounties: ["Fairfield", "Hartford"],
+    crnHeading: "connecticut_crash_number",
+    hotspots: false, miles: false,
+    offline: true, // the University of Connecticut hasn't said yet whether this site may show its data (decision 91)
   },
   ma: {
     key: "ma", name: "Massachusetts", agency: "MassDOT", agencyLong: "Massachusetts Department of Transportation (MassDOT)",
@@ -81,8 +120,12 @@ export const STATES: Record<UsState["key"], UsState> = {
   },
 };
 
+/** The states on this copy of the site, west to east. */
+export const SHOWN = Object.values(STATES).filter((us) => !us.offline || import.meta.env.DEV);
+
 /** Which state the address asks for. Anything else (or nothing) means Pennsylvania, so old links keep working. */
-export const stateFromSearch = (search: string): UsState => (new URLSearchParams(search).get("state") === "ma" ? STATES.ma : STATES.pa);
+export const stateFromSearch = (search: string): UsState =>
+  SHOWN.find((us) => us.key === new URLSearchParams(search).get("state") && !us.mapOnly) ?? STATES.pa;
 
 /** The state this page shows. (Tests run without a page, so they get Pennsylvania.) */
 export const US: UsState = stateFromSearch(typeof location === "undefined" ? "" : location.search);
@@ -94,8 +137,9 @@ export const sqlValue = (v: number | string) => (typeof v === "number" ? String(
 export const measureSql = (us: UsState = US) => `count(*)::int as crashes, coalesce(sum(fatal_count), 0)::int as deaths,
   coalesce(sum(${us.injurySql}), 0)::int as ${us.measures[2]}`;
 
-/** The years every one of these year lists has, oldest first (both.html shows only years both states have). */
-export const sharedYears = (...lists: number[][]) => lists[0].filter((y) => lists.every((l) => l.includes(y)));
+/** The years that at least this many of the lists have (all of them, if not said), oldest first. */
+export const sharedYears = (lists: number[][], atLeast = lists.length) =>
+  [...new Set(lists.flat())].filter((y) => lists.filter((l) => l.includes(y)).length >= atLeast).sort((a, b) => a - b);
 
 /** Is a [lon, lat] point inside a state's outer box? (Near me looks nothing up outside it.) */
 export const inState = (us: UsState, [lon, lat]: [number, number]) =>

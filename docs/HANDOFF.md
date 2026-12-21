@@ -19,6 +19,12 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site is about 712 MB of GitHub Pages' 1,000 MB.
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
+### New York and Connecticut, 2026-12-21 (decisions 91-94): for the visual lane
+- `both.html` shows New York's towns (map layer `ny`) on the hexagons' color scale, and its totals are now one small table
+  (class `.compare`) instead of number cards. "Deaths" there became "Fatal crashes", which filters the dots too.
+- Five state buttons on your computer (four online): they must fit at 375 px (`All PA NY CT MA`).
+- `web/public/share.png` still shows Pennsylvania and Massachusetts only. Remake it with New York.
+
 ### New on 2026-12-21 (decisions 84-88): for the visual lane
 - **The owner chose to keep the current look** (decision 90): small polish only, no new design.
 - `web/src/look.ts` now holds the hexagon and dot colors and sizes, the legend, the crash card and the state buttons for

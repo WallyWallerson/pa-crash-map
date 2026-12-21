@@ -89,7 +89,7 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
     })
 
     # Hexagons: each size computed straight from the point (see summaries.py for why).
-    _write_hexes(con, out, years, MEASURES, "nonfatal_injury_count")
+    _write_hexes(con, out, years, MEASURES, "nonfatal_injury_count", "severity = 'Fatal injury'")
 
     if census:
         used = {t for (t,) in con.sql("select distinct municipality from crashes").fetchall()}
