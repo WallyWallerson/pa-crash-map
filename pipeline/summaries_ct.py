@@ -2,7 +2,7 @@
 
 Run from the project folder:   python -m pipeline.summaries_ct
 
-"deaths" and "injuries" count CRASHES here, not people (see build_ct.py). No hot spots or stories yet.
+"deaths" and "injuries" count CRASHES here, not people (see build_ct.py). No hot spots yet.
 """
 
 from datetime import date
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import duckdb
 
-from pipeline import build_ct, places, places_ct
+from pipeline import build_ct, places, places_ct, tours_ct
 from pipeline.summaries import CONDITIONS, _table, _write, _write_hexes, write_crash_files
 
 WEB_DATA = Path("web/public/data/ct")
@@ -37,7 +37,7 @@ def write_all(parquet: Path = build_ct.PROCESSED, out: Path = WEB_DATA, census: 
         _write(out / "places.json", {"columns": ["kind", "code", "name", "population", "west", "south", "east", "north", "county",
                                                  "population_by_year"], "population_years": list(places.POP_YEARS), "rows": rows})
         _write(out / "towns.geojson", towns)
-    _write(out / "tours.json", [])
+        _write(out / "tours.json", tours_ct.tours(con, years[-6], years[-2]))  # the 5 newest years before the preliminary one
     write_crash_files(con, out, years)
 
 

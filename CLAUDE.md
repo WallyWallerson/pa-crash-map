@@ -39,6 +39,7 @@ python -m pipeline.download_ma # MassDOT crashes from its ArcGIS REST service (n
 python -m pipeline.summaries_ma  # only web/public/data/ma/*; pipeline.tiles_ma for web/public/tiles/ma
 python -m pipeline.download_ny ; python -m pipeline.build_ny   # New York (all-states map only)
 python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut. Run build_ny after it: it cuts hexagons at the border
+python -m pipeline.borders     # the states' outlines on the map (web/public/data/borders.geojson); only when a state is added
 pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py
 ```
 
@@ -71,7 +72,7 @@ folder whose data was rebuilt from the same code. The README shows how to copy t
 3. `tiles.py` writes one PMTiles file per year for the crash dots (zoom 13–14). Each dot carries the fields its
    crash card needs, including a `stories` column.
 
-**Site (`web/src/`)**: `look.ts` (hexagon and dot styles, legend, crash card, state buttons: shared by both pages), `both.ts`
+**Site (`web/src/`)**: `look.ts` (hexagon and dot styles, legend, crash card, state borders, state picker: shared by both pages), `both.ts`
 (all states), `main.ts` (one state: map, hexagons, dots, left panel, Near me) and `insights.ts` (right panel:
 charts, hot spots, place report card with rates, compare, stories). Pure logic lives in `stats.ts`, `state.ts`,
 `card.ts`, `rates.ts`, `near.ts` and `hotspots.ts`, so Vitest can test it. `state.ts` keeps years, filters and

@@ -10,9 +10,9 @@ import {
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { findAddress } from "./address";
-import {
+import { BORDER_LAYERS, addStateBorders, setBorderTheme,
   DOTS, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards,
-  stateButtons, swatch, unfinishedNote,
+  statePicker, swatch, unfinishedNote,
 } from "./look";
 import { NEAR_MILES, circle, nearestSpot, withinSql } from "./near";
 import { matchingStories, wordsAsCodes, type Codes, type Story } from "./card";
@@ -21,7 +21,7 @@ import { hourName } from "./charts";
 import { HOTSPOT_LAYERS, addHotspotLayers, setHotspotTheme, spotCard, spotPlace, type Hotspots, type Spot } from "./hotspots";
 import { downloadCsv, initInsights } from "./insights";
 import {
-  CODE_FILTERS, FLAG_GROUPS, MEASURE_ONE, MEASURE_WORDS, isFiltered, parseState, stateToSearch, whereSql, yearRange, type Measure, type SeverityGroup, type State,
+  FLAG_GROUPS, MEASURE_ONE, MEASURE_WORDS, isFiltered, parseState, stateToSearch, whereSql, yearRange, type Measure, type SeverityGroup, type State,
 } from "./state";
 import { US, inState, measureSql } from "./usStates";
 import { colorBreaks, findPlace, sumTable, type Table } from "./stats";
@@ -72,10 +72,10 @@ const brand = $("brand").textContent ?? "";
 document.title = `${brand}: every reported crash in ${US.name}`;
 $("map").setAttribute("aria-label", `Map of ${US.name} crashes`);
 $("panel").querySelector("h2")!.textContent = `Explore ${US.name}`;
-stateButtons(US.key);
+statePicker(US.key);
 $("tab-hotspots-button").hidden = !US.hotspots;
 $("tab-tours-button").hidden = !stories.length;
-if (!US.hotspots) $("insights").querySelector("h2")!.textContent = "Charts";
+if (!US.hotspots) $("insights").querySelector("h2")!.textContent = "Charts & stories";
 
 // ---------- the map ----------
 const map = new MapLibreMap({
@@ -107,7 +107,7 @@ class ThemeToggle implements IControl {
 }
 map.addControl(new ThemeToggle(), "top-right");
 
-const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots") || id === "place" || id === "hotspots" || id === "near" || id === "spot";
+const ourSource = (id: string) => id.startsWith("hex") || id.startsWith("dots") || id === "borders" || id === "place" || id === "hotspots" || id === "near" || id === "spot";
 function setLight(light: boolean) {
   document.documentElement.classList.toggle("light", light);
   if (themeButton) themeButton.innerHTML = light ? MOON_SVG : SUN_SVG;
@@ -229,7 +229,7 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
       map.addLayer({
         id, type: "fill", source: id, maxzoom: HEX_FADE_OUT, layout: { visibility: "none" },
         paint: { "fill-opacity": hexOpacity(0), "fill-outline-color": "rgba(0,0,0,0.35)" }, // showOnly() fades it in
-      }, lowestOf(["place-casing", ...HOTSPOT_LAYERS, ...dotLayerIds()])); // under the dots, hot spots and a town border
+      }, lowestOf([...BORDER_LAYERS, "place-casing", ...HOTSPOT_LAYERS, ...dotLayerIds()])); // under the state borders, dots, hot spots and a town border
     }
   }
   hexBreaks[res] = colorBreaks([...hexData[res].totals.values()].map((t) => t[s.show]));
@@ -511,7 +511,7 @@ for (const [group, all] of Object.entries(FLAG_GROUPS)) {
   if (!flags.length) continue;
   groups.append(el("h3", { textContent: group }), el("div", { className: "chips" },
     // the tooltip is the agency's own definition from its data dictionary (none yet for Massachusetts)
-    ...flags.map(([flag, text]) => chip(text, codes.flags?.[flag] ?? CODE_FILTERS[flag]?.title ?? "",
+    ...flags.map(([flag, text]) => chip(text, codes.flags?.[flag] ?? US.codeFilters?.[flag]?.title ?? "",
       () => state.flags.includes(flag), () => setState({ flags: toggled(state.flags, flag) })))));
 }
 const hourSelect = $<HTMLSelectElement>("hour");
@@ -681,7 +681,8 @@ async function render() {
   const s = state;
   updatePanel(s);
   updateDotLayers(s);
-  setHotspotTheme(map, isLight()); // after a light/dark swap
+  setBorderTheme(map, isLight()); // after a light/dark swap
+  setHotspotTheme(map, isLight());
   const status = $("status");
   const slow = isFiltered(s) ? setTimeout(() => { if (isCurrent()) status.textContent = "Loading the filter engine (8 MB, first time only)…"; }, 400) : 0;
   try {
@@ -704,7 +705,11 @@ for (const p of panels) p.addEventListener("toggle", () => {
 });
 updatePanel(state); // fill in the panel right away, before the map has finished loading
 if (!isFiltered(state)) void updateTotals(state, () => !renderId); // (with filters on, the first render counts them)
-map.on("load", () => { addHotspotLayers(map, hotspots); void render(); });
+map.on("load", () => {
+  addStateBorders(map, US.key, isLight(), lowestOf(["place-casing", ...dotLayerIds()]));
+  addHotspotLayers(map, hotspots);
+  void render();
+});
 map.on("style.load", () => { if (renderId) void render(); }); // after a light/dark swap
 map.on("zoomend", updateLegend);
 // Crossing into another hexagon size while zooming: build that size now, not when the zoom ends.

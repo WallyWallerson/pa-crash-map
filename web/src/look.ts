@@ -5,7 +5,8 @@ import { crashCard, type Codes, type CrashProps } from "./card";
 import { hexBoundary } from "./hexgrid";
 import type { Measure } from "./state";
 import { legendLabels } from "./stats";
-import { el, yearsText } from "./ui";
+import { OUTLINE_BOX, OUTLINES } from "./outlines";
+import { $, el, fresh, yearsText } from "./ui";
 import { STATES, type UsState } from "./usStates";
 
 export const DOT_ZOOM = 13; // dots from here (Stage 4 tiles start at zoom 13); hexagons below
@@ -154,19 +155,67 @@ export function showCrashCards(map: MapLibreMap, popup: Popup, features: MapGeoJ
   popup.setLngLat(at).addTo(map);
 }
 
-/** The state buttons at the top: all states on one map (both.html), then each state's own page. `current` is the
- *  one on screen, null for all states. A fresh page each time: filters and years mean different things per state. */
-export function stateButtons(current: UsState["key"] | null) {
-  const button = (key: UsState["key"] | null, name: string, short: string, href: string) => {
-    const b = el("button", { type: "button", title: `Show ${key ? name : "all states on one map"}`,
-      onclick: () => { if (key !== current) location.assign(href); } },
-    el("span", { className: "long", textContent: name }), el("span", { className: "short", textContent: short }));
-    b.setAttribute("aria-label", name);
-    b.setAttribute("aria-pressed", String(key === current));
-    return b;
+// ---------- borders between states ----------
+export const BORDER_LAYERS = ["state-border-casing", "state-border"];
+const borderColors = (light: boolean) => (light ? ["#fff", "#1c2230"] : ["#000", "#fff"]);
+
+/** The states' outlines over the hexagons (pipeline/borders.py): a thin bright line on a soft dark edge, so it shows on every
+ *  hexagon color. On the light map it's the other way around. only: one state's outline instead of all of them. */
+export function addStateBorders(map: MapLibreMap, only?: UsState["key"], light = false, under?: string) {
+  map.addSource("borders", { type: "geojson", data: new URL(fresh("data/borders.geojson"), document.baseURI).href });
+  const [edge, line] = borderColors(light), layout = { "line-cap": "round", "line-join": "round" } as const;
+  const filter = (only ? ["in", only, ["get", "states"]] : true) as ExpressionSpecification; // "ct,ma" = the border between those two
+  map.addLayer({ id: BORDER_LAYERS[0], type: "line", source: "borders", filter, layout, paint: { "line-color": edge, "line-opacity": 0.6, "line-blur": 2,
+    "line-width": ["interpolate", ["linear"], ["zoom"], 5, 3.5, 12, 7] } }, under);
+  map.addLayer({ id: BORDER_LAYERS[1], type: "line", source: "borders", filter, layout, paint: { "line-color": line, "line-opacity": 0.9,
+    "line-width": ["interpolate", ["linear"], ["zoom"], 5, 1.1, 12, 2.4] } }, under);
+}
+
+export function setBorderTheme(map: MapLibreMap, light: boolean) {
+  BORDER_LAYERS.forEach((id, i) => { if (map.getLayer(id)) map.setPaintProperty(id, "line-color", borderColors(light)[i]); });
+}
+
+// ---------- the state picker ----------
+/** The button next to the site's name: says which state is on screen, and opens a small map to pick another one. `current`:
+ *  the state on screen, null for all of them. Each state is a fresh page: filters and years mean different things per state. */
+export function statePicker(current: UsState["key"] | null) {
+  const states = Object.values(STATES), name = current ? STATES[current].name : "All states";
+  // a state with no page of its own: show it on the all-states map
+  const href = (us: UsState) => (us.mapOnly ? `${current ? "./both.html" : ""}#6.2/42.9/-75.8` : `./?state=${us.key}`);
+  const svg = (box: number[], inside: string) => `<svg viewBox="${box.join(" ")}" aria-hidden="true">${inside}</svg>`;
+  const path = (us: UsState) => `<path d="${OUTLINES[us.key].path}"/>`;
+  const whole = [-1, -1, OUTLINE_BOX[0] + 2, OUTLINE_BOX[1] + 2];
+  let box = whole;
+  if (current) { // the button's little icon: zoom in on this state's outline
+    const n = OUTLINES[current].path.match(/[\d.]+/g)!.map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2);
+    box = [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) - Math.min(...xs) + 2, Math.max(...ys) - Math.min(...ys) + 2];
+  }
+  const button = el("button", { type: "button", className: "state-button glass pill" });
+  button.innerHTML = `${svg(box, current ? path(STATES[current]) : states.map(path).join(""))}<span></span>`;
+  button.querySelector("span")!.textContent = name;
+  button.setAttribute("aria-label", `Showing ${name}. Pick another state`);
+
+  const link = (key: string, text: string, to: string, on: boolean) => {
+    const a = el("a", { href: to, textContent: text });
+    a.dataset.state = key;
+    if (on) a.setAttribute("aria-current", "page");
+    return a;
   };
-  document.getElementById("state-switch")!.append(button(null, "All states", "All", "./both.html"),
-    ...Object.values(STATES).map((us) => button(us.key, us.name, us.key.toUpperCase(),
-      // a state with no page of its own: show it on the all-states map
-      us.mapOnly ? `${current ? "./both.html" : ""}#6.2/42.9/-75.8` : `./?state=${us.key}`)));
+  const menu = el("div", { id: "state-menu", className: "state-menu glass", popover: "auto" });
+  // the little map is for the mouse and fingers; the list under it says the same to keyboards and screen readers
+  menu.innerHTML = svg(whole, states.map((us) => `<a href="${href(us)}" data-state="${us.key}" tabindex="-1"${!current || us.key === current ? ' class="on"' : ""}>
+    ${path(us)}<text x="${OUTLINES[us.key].label[0]}" y="${OUTLINES[us.key].label[1]}">${us.key.toUpperCase()}</text></a>`).join(""));
+  menu.append(el("nav", {}, link("all", "All states together", "./both.html", !current), ...states.map((us) => link(us.key, us.name, href(us), us.key === current))));
+  // pointing at a state lights up both its shape and its name
+  const light = (key?: string) => { for (const a of menu.querySelectorAll<HTMLElement>("[data-state]")) a.classList.toggle("hot", a.dataset.state === key || key === "all"); };
+  menu.onpointerover = (e) => light((e.target as Element).closest<HTMLElement>("[data-state]")?.dataset.state);
+  menu.onpointerleave = () => light();
+  menu.onclick = (e) => { if ((e.target as Element).closest("a")) menu.hidePopover(); }; // New York only moves this page's map
+  menu.addEventListener("beforetoggle", () => {
+    const at = button.getBoundingClientRect();
+    menu.style.top = `${at.bottom + 8}px`;
+    menu.style.left = `${at.left}px`;
+  });
+  button.popoverTargetElement = menu;
+  $("state-picker").append(button, menu);
 }

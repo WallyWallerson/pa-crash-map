@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { finderUrl, readMatches } from "./address";
 import { crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
-import { STATES, inState, sharedYears, sqlValue, stateFromSearch } from "./usStates";
+import { STATES, inState, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
 import { colorBreaks, findPlace, legendLabels, sumTable, toCsv } from "./stats";
 import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
@@ -437,6 +437,13 @@ describe("all states on one map (both.html)", () => {
     const card = crashCard(codes, { crn: "ab1", severity: "injured", municipality: "Queens", nonfatal_injury_count: 1, source: "NYPD" }, 2023, [], "NYS DMV");
     expect([card.title, card.lines[1], card.footer]).toEqual(["Someone was hurt", "Queens", ["NYPD crash number ab1"]]);
   });
+  test("the Dark filter uses each state's own lighting words, and a state without it ignores it", () => {
+    const dark = (us: UsState) => whereSql(parseState("?flags=dark", YEARS, us), us);
+    expect(dark(STATES.pa)).toBe("illumination in (2, 3, 6)");
+    expect(dark(STATES.ct)).toContain("'Dark-Not Lighted'");
+    expect(dark(STATES.ma)).toBe("true");
+  });
+
   test("Connecticut has its own page, but New York doesn't", () => {
     expect(stateFromSearch("?state=ct").key).toBe("ct");
     expect(stateFromSearch("?state=ny").key).toBe("pa");

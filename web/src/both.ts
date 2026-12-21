@@ -11,7 +11,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { wordsAsCodes, type Codes } from "./card";
 import { hexFlatKm2 } from "./hexgrid";
-import { DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards, stateButtons, unfinishedNote } from "./look";
+import { addStateBorders, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards, statePicker, unfinishedNote } from "./look";
 import { defaultState, parseState, stateToSearch, yearRange, type State } from "./state";
 import { colorBreaks, noTotals, type Totals, type Table } from "./stats";
 import { tileUrl } from "./tiles";
@@ -49,7 +49,7 @@ const yearsOf = (side: Side) => yearRange(state).filter((y) => side.meta.years.i
 const NY = SIDES.find((s) => s.us.key === "ny")!;
 const shown = (): Shown => (state.show === "deaths" ? "deaths" : "crashes");
 
-stateButtons(null);
+statePicker(null);
 
 // ---------- the map ----------
 const map = new MapLibreMap({
@@ -93,6 +93,7 @@ const mapReady = map.once("load").then(() => {
     map.addLayer({ id: `hex${res}`, type: "fill", source: `hex${res}`, minzoom: lo, maxzoom: hi,
       paint: { "fill-opacity": hexOpacity(), "fill-outline-color": "rgba(0,0,0,0.35)" } });
   }
+  addStateBorders(map);
 });
 
 /** A New York town's color: the crashes one hexagon would hold if the town's crashes were spread evenly over it.

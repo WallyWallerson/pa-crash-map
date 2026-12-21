@@ -24,6 +24,8 @@ export type UsState = {
   injurySql: string; // the crash-file column the injury measure adds up
   severityGroups: Partial<Record<SeverityGroup, SeverityRule>>;
   flags: string[]; // which yes/no filters this state's data has (see FLAG_GROUPS in state.ts)
+  /** Filters in `flags` that aren't a yes/no column in the data: the SQL to use, and the tooltip words. */
+  codeFilters?: Record<string, { sql: string; title: string }>;
   compareCounties: [number | string, number | string]; // what "Compare" starts with
   crnHeading: string; // the crash number's heading in CSV downloads
   hotspots: boolean; // has hotspots.json (pipeline/hotspots.py, Stage 9)
@@ -52,6 +54,8 @@ export const STATES: Record<UsState["key"], UsState> = {
       "speeding_related", "alcohol_related", "drug_related", "distracted", "hit_run", "deer_related", "lane_departure",
       "overturned", "intersection", "work_zone", "school_zone", "interstate", "turnpike", "curved_road", "wet_road", "icy_road",
       "snow_slush_road", "dark"],
+    codeFilters: { dark: { sql: "illumination in (2, 3, 6)",
+      title: "Lighting was dark: with streetlights, without streetlights, or unknown roadway lighting (PennDOT's lighting codes)" } },
     compareCounties: [67, 2], // Philadelphia, Allegheny
     crnHeading: "penndot_crash_number",
     hotspots: true, miles: true,
@@ -86,7 +90,9 @@ export const STATES: Record<UsState["key"], UsState> = {
       none: { label: "No one hurt", values: ["No Apparent Injury (O)"] },
       unknown: { label: "Unknown", values: ["Not recorded"] },
     },
-    flags: ["pedestrian", "bicycle", "school_bus", "deer_related", "overturned", "work_zone", "wet_road", "icy_road", "snow_slush_road"],
+    flags: ["pedestrian", "bicycle", "school_bus", "deer_related", "overturned", "work_zone", "wet_road", "icy_road", "snow_slush_road", "dark"],
+    codeFilters: { dark: { sql: "illumination in ('Dark-Lighted', 'Dark-Not Lighted', 'Dark-Unknown Lighting')", // same as pipeline/tours_ct.py
+      title: "Lighting was dark: with streetlights, without streetlights, or unknown lighting" } },
     compareCounties: ["Fairfield", "Hartford"],
     crnHeading: "connecticut_crash_number",
     hotspots: false, miles: false,

@@ -2,7 +2,7 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, with Connecticut, joined by New York (towns, and dots where a public map point exists); `?state=pa` and `?state=ma` open one state with its filters, charts and stories.
+together, with Connecticut, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=ct` and `?state=ma` open one state with its filters, charts and stories.
 
 > Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut and New York).
 
@@ -232,6 +232,7 @@ Connecticut (`docs/ct/DATA_NOTES.md`). Run these before New York's `build_ny`, w
 python -m pipeline.download_ct
 python -m pipeline.build_ct
 python -m pipeline.summaries_ct
+python -m pipeline.borders
 python -m pipeline.tiles_ct
 ```
 

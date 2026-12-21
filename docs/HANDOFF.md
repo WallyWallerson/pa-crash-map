@@ -22,7 +22,8 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 ### New York and Connecticut, 2026-12-21 (decisions 91-94): for the visual lane
 - `both.html` shows New York's towns (map layer `ny`) on the hexagons' color scale, and its totals are now one small table
   (class `.compare`) instead of number cards. "Deaths" there became "Fatal crashes", which filters the dots too.
-- Five state buttons: they must fit at 375 px (`All PA NY CT MA`).
+- **The state buttons are gone** (decision 99). `#state-picker` holds one button (`.state-button`) that opens a small clickable map
+  (`#state-menu`, class `.state-menu`). `.state-switch` no longer exists. The states' outlines are the map layers `state-border*`.
 - `web/public/share.png` was remade with all four states. The site is now at https://keystone-crash-map.pages.dev/ (decision 95).
 - `style.css`: `.kpi-card` has 6px side padding and `.kpi-label` a 3px gap, so "Serious inj." fits next to a scrollbar.
 

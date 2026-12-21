@@ -238,3 +238,10 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     A cut hexagon keeps its whole count: it's the same hexagon, only drawn smaller.
     One or two hexagons per size lie completely in New York (a few wrongly placed or border crashes). They aren't drawn, but
     their crashes stay in the totals and on each state's own page.
+97. Connecticut has five stories (pipeline/tours_ct.py): deer, after dark, on foot, snowy roads, and 2020. They say "fatal crashes",
+    never "deaths" (decision 91), and use the 5 newest years before the preliminary one. Connecticut also gets the "Dark" filter.
+    Its crash cards don't link to the stories: that would need the map tiles rebuilt with a `stories` column.
+98. The states' outlines are drawn over the hexagons (pipeline/borders.py, Census shapes): all of them on the all-states map, only
+    its own on a state's page. The background map's own borders were tried first, but they also cover Canada and every other state.
+99. The row of state buttons became one button next to the site's name, which opens a small clickable map with the names under it
+    (`statePicker()` in look.ts). A new state needs its outline in `outlines.ts` and its number in pipeline/borders.py.

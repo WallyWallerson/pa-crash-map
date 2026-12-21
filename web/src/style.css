@@ -87,7 +87,7 @@ button { transition: background-color 140ms ease, border-color 140ms ease, color
 }
 .pill { border-radius: 999px; }
 
-/* Top bar: unified glass brand lockup on the left, state switch in the middle, search on the right */
+/* Top bar: unified glass brand lockup on the left, state picker next to it, search on the right */
 .topbar {
   position: absolute; top: 12px; left: 16px; right: 64px; z-index: 3;
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -111,10 +111,36 @@ button { transition: background-color 140ms ease, border-color 140ms ease, color
 }
 .about-button:hover { color: var(--text); border-color: var(--glass-line-strong); }
 
-/* PA / MA switch: full state names, or PA / MA on phones */
-.state-switch { flex: none; padding: 3px; height: 34px; align-items: center; }
-.state-switch button { padding: 4px 11px; font-size: 12.5px; }
-.state-switch .short { display: none; }
+/* State picker: a button with the state's outline, which opens a small clickable map */
+.state-picker { margin-right: auto; }
+.state-button {
+  display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
+  font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.state-button:hover { border-color: var(--glass-line-strong); }
+.state-button svg { height: 16px; width: 22px; fill: currentColor; opacity: 0.9; }
+.state-button::after { /* the little arrow */
+  content: ""; width: 6px; height: 6px; margin: -3px 1px 0 1px; opacity: 0.6;
+  border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg);
+}
+.state-menu {
+  position: fixed; inset: auto; margin: 0; width: min(300px, calc(100vw - 16px)); padding: 14px;
+  border-radius: 16px; color: var(--text); background: var(--glass-elevated);
+}
+.state-menu svg { display: block; width: 100%; }
+.state-menu path { fill: var(--active-bg); stroke: var(--glass-line-strong); stroke-width: 0.7; stroke-linejoin: round; transition: fill 140ms ease; }
+.state-menu text { font-size: 8px; font-weight: 650; text-anchor: middle; fill: var(--text); pointer-events: none; }
+.state-menu .on path { fill: var(--accent); stroke: var(--glass-elevated); }
+.state-menu .on text { fill: var(--on-accent); }
+.state-menu .hot path { fill: var(--series); stroke: var(--glass-elevated); }
+.state-menu .hot text { fill: #fff; }
+.state-menu nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 12px; }
+.state-menu nav a {
+  padding: 7px 10px; border-radius: 9px; font-size: 13px; font-weight: 500; color: var(--text); text-decoration: none;
+}
+.state-menu nav a:first-child { grid-column: 1 / -1; }
+.state-menu nav a.hot { background: var(--hover); }
+.state-menu nav a[aria-current] { background: var(--active-bg); font-weight: 650; }
 
 /* Search pill with inline magnifying glass */
 .search {
@@ -563,9 +589,7 @@ button.bar-row:hover { background: var(--hover); }
   .brand-pill { height: 32px; padding: 4px 11px 4px 9px; }
   .brand { font-size: 14px; }
   .about-button { height: 32px; white-space: nowrap; }
-  .state-switch { height: 32px; }
-  .state-switch .long { display: none; }
-  .state-switch .short { display: inline; }
+  .state-button { height: 32px; }
   .search { width: auto; flex: 1; min-width: 0; height: 32px; }
   /* bottom: 72px keeps the map credits (which must stay visible) uncovered */
   .panel { top: auto; bottom: 72px; left: 8px; right: 8px; width: auto; max-height: calc(100% - 400px); }

@@ -31,13 +31,6 @@ export const FLAG_GROUPS: Record<string, Record<string, string>> = {
     snow_slush_road: "Snowy road", dark: "Dark",
   },
 };
-/** Filters that aren't one of PennDOT's yes/no flags: the SQL to use, and the tooltip words (Stage 10). */
-export const CODE_FILTERS: Record<string, { sql: string; title: string }> = {
-  dark: {
-    sql: "illumination in (2, 3, 6)",
-    title: "Lighting was dark: with streetlights, without streetlights, or unknown roadway lighting (PennDOT's lighting codes)",
-  },
-};
 
 export type State = {
   from: number;
@@ -100,7 +93,7 @@ export function whereSql(s: State, us: UsState = US): string {
   }
   const sev = [...byColumn].map(([column, values]) => `${column} in (${values.map(sqlValue).join(", ")})`);
   if (sev.length) parts.push(sev.length === 1 ? sev[0] : `(${sev.join(" or ")})`);
-  for (const f of s.flags) if (us.flags.includes(f)) parts.push(CODE_FILTERS[f]?.sql ?? `${f} = 1`);
+  for (const f of s.flags) if (us.flags.includes(f)) parts.push(us.codeFilters?.[f]?.sql ?? `${f} = 1`);
   if (s.hour !== null) parts.push(`hour = ${Math.trunc(s.hour)}`);
   return parts.length ? parts.join(" and ") : "true";
 }
