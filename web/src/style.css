@@ -81,7 +81,6 @@ button { transition: background-color 140ms ease, border-color 140ms ease, color
 .glass {
   background: var(--glass);
   backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid var(--glass-line);
   box-shadow: var(--shadow);
 }
@@ -364,7 +363,6 @@ select option { background: #181a20; color: #f5f7fa; }
 .maplibregl-ctrl-group {
   background: var(--glass) !important;
   backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid var(--glass-line) !important;
   box-shadow: var(--shadow) !important;
   border-radius: 14px !important; overflow: hidden;
@@ -386,7 +384,6 @@ select option { background: #181a20; color: #f5f7fa; }
 .maplibregl-popup-content {
   background: var(--glass-elevated);
   backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
   color: var(--text);
   border: 1px solid var(--glass-line-strong);
   box-shadow: var(--shadow);
