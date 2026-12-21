@@ -1,0 +1,932 @@
+year,county,daily_miles
+2019,Accomack County,1187937
+2019,Albemarle County,3923328
+2019,Alleghany County,694912
+2019,Amelia County,514561
+2019,Amherst County,1065531
+2019,Appomattox County,469330
+2019,Arlington County,4483581
+2019,Augusta County,3749804
+2019,Bath County,128606
+2019,Bedford County,1856335
+2019,Bland County,737791
+2019,Botetourt County,2039148
+2019,Brunswick County,1008214
+2019,Buchanan County,535019
+2019,Buckingham County,460536
+2019,Campbell County,1753401
+2019,Caroline County,2832473
+2019,Carroll County,1606898
+2019,Charles City County,194059
+2019,Charlotte County,407189
+2019,Chesterfield County,8595615
+2019,City of Alexandria,2214518
+2019,City of Bristol,655657
+2019,City of Buena Vista,54289
+2019,City of Charlottesville,631315
+2019,City of Chesapeake,6733749
+2019,City of Colonial Heights,648178
+2019,City of Covington,92230
+2019,City of Danville,984803
+2019,City of Emporia,216859
+2019,City of Fairfax,479820
+2019,City of Falls Church,137672
+2019,City of Franklin,88545
+2019,City of Fredericksburg,1023643
+2019,City of Galax,142471
+2019,City of Hampton,3856093
+2019,City of Harrisonburg,949661
+2019,City of Hopewell,251748
+2019,City of Lexington,53849
+2019,City of Lynchburg,1699151
+2019,City of Manassas,465393
+2019,City of Manassas Park,71890
+2019,City of Martinsville,236304
+2019,City of Newport News,4569195
+2019,City of Norfolk,5821929
+2019,City of Norton,126877
+2019,City of Petersburg,1063968
+2019,City of Poquoson,117473
+2019,City of Portsmouth,1694553
+2019,City of Radford,194226
+2019,City of Richmond,5389569
+2019,City of Roanoke,2070619
+2019,City of Salem,433039
+2019,City of Staunton,331245
+2019,City of Suffolk,3240500
+2019,City of Virginia Beach,7806322
+2019,City of Waynesboro,419643
+2019,City of Williamsburg,255652
+2019,City of Winchester,359107
+2019,Clarke County,817107
+2019,Craig County,94276
+2019,Culpeper County,1636605
+2019,Cumberland County,219497
+2019,Dickenson County,308270
+2019,Dinwiddie County,1381078
+2019,Essex County,425824
+2019,Fairfax County,27911192
+2019,Fauquier County,3721995
+2019,Floyd County,338703
+2019,Fluvanna County,505429
+2019,Franklin County,1588738
+2019,Frederick County,3347457
+2019,Giles County,590373
+2019,Gloucester County,1012348
+2019,Goochland County,2112542
+2019,Grayson County,320299
+2019,Greene County,461582
+2019,Greensville County,893419
+2019,Halifax County,993251
+2019,Hanover County,3889861
+2019,Henrico County,7862678
+2019,Henry County,1488641
+2019,Highland County,71501
+2019,Isle of Wight County,1180332
+2019,James City County,2035752
+2019,King & Queen County,310743
+2019,King George County,880735
+2019,King William County,428640
+2019,Lancaster County,299853
+2019,Lee County,527793
+2019,Loudoun County,7835298
+2019,Louisa County,1638944
+2019,Lunenburg County,257787
+2019,Madison County,525978
+2019,Mathews County,179277
+2019,Mecklenburg County,1525188
+2019,Middlesex County,345527
+2019,Montgomery County,3126995
+2019,Nelson County,718283
+2019,New Kent County,1882829
+2019,Northampton County,769061
+2019,Northumberland County,298509
+2019,Nottoway County,583720
+2019,Orange County,821335
+2019,Page County,458198
+2019,Patrick County,410741
+2019,Pittsylvania County,1906753
+2019,Powhatan County,1064935
+2019,Prince Edward County,725500
+2019,Prince George County,1406340
+2019,Prince William County,10339392
+2019,Pulaski County,1450095
+2019,Rappahannock County,243621
+2019,Richmond County,308522
+2019,Roanoke County,2570835
+2019,Rockbridge County,2068020
+2019,Rockingham County,2853751
+2019,Russell County,822251
+2019,Scott County,721127
+2019,Shenandoah County,2373979
+2019,Smyth County,1167442
+2019,Southampton County,1068664
+2019,Spotsylvania County,3884257
+2019,Stafford County,4679781
+2019,Surry County,179655
+2019,Sussex County,1064486
+2019,Tazewell County,1006687
+2019,Warren County,1299023
+2019,Washington County,2231280
+2019,Westmoreland County,397272
+2019,Wise County,1002194
+2019,Wythe County,2171709
+2019,York County,2193748
+2020,Accomack County,1135111
+2020,Albemarle County,3392791
+2020,Alleghany County,594185
+2020,Amelia County,494679
+2020,Amherst County,1068172
+2020,Appomattox County,443185
+2020,Arlington County,3315426
+2020,Augusta County,3446505
+2020,Bath County,130714
+2020,Bedford County,1758702
+2020,Bland County,654065
+2020,Botetourt County,1780320
+2020,Brunswick County,943354
+2020,Buchanan County,468402
+2020,Buckingham County,456913
+2020,Campbell County,1755381
+2020,Caroline County,2450321
+2020,Carroll County,1386150
+2020,Charles City County,223682
+2020,Charlotte County,381932
+2020,Chesterfield County,9477898
+2020,City of Alexandria,2056235
+2020,City of Bristol,555959
+2020,City of Buena Vista,44311
+2020,City of Charlottesville,510951
+2020,City of Chesapeake,6104849
+2020,City of Colonial Heights,528961
+2020,City of Covington,87113
+2020,City of Danville,915506
+2020,City of Emporia,204830
+2020,City of Fairfax,370610
+2020,City of Falls Church,104664
+2020,City of Franklin,79223
+2020,City of Fredericksburg,893673
+2020,City of Galax,133969
+2020,City of Hampton,3319430
+2020,City of Harrisonburg,784636
+2020,City of Hopewell,220573
+2020,City of Lexington,45966
+2020,City of Lynchburg,1698660
+2020,City of Manassas,371553
+2020,City of Manassas Park,182036
+2020,City of Martinsville,214546
+2020,City of Newport News,4098104
+2020,City of Norfolk,4728556
+2020,City of Norton,113772
+2020,City of Petersburg,970981
+2020,City of Poquoson,107329
+2020,City of Portsmouth,1569307
+2020,City of Radford,172244
+2020,City of Richmond,4994848
+2020,City of Roanoke,2076242
+2020,City of Salem,384136
+2020,City of Staunton,299857
+2020,City of Suffolk,2860566
+2020,City of Virginia Beach,6813719
+2020,City of Waynesboro,335978
+2020,City of Williamsburg,223313
+2020,City of Winchester,320177
+2020,Clarke County,751237
+2020,Craig County,102075
+2020,Culpeper County,1167470
+2020,Cumberland County,249656
+2020,Dickenson County,293068
+2020,Dinwiddie County,1229821
+2020,Essex County,407114
+2020,Fairfax County,21214239
+2020,Fauquier County,3268952
+2020,Floyd County,385281
+2020,Fluvanna County,410395
+2020,Franklin County,1570925
+2020,Frederick County,2890746
+2020,Giles County,564048
+2020,Gloucester County,944778
+2020,Goochland County,1722119
+2020,Grayson County,303279
+2020,Greene County,390485
+2020,Greensville County,839518
+2020,Halifax County,985112
+2020,Hanover County,4286509
+2020,Henrico County,7916329
+2020,Henry County,1126623
+2020,Highland County,70823
+2020,Isle of Wight County,1126763
+2020,James City County,1815023
+2020,King & Queen County,224904
+2020,King George County,681447
+2020,King William County,385873
+2020,Lancaster County,321528
+2020,Lee County,525343
+2020,Loudoun County,6054008
+2020,Louisa County,1407851
+2020,Lunenburg County,256938
+2020,Madison County,484227
+2020,Mathews County,151884
+2020,Mecklenburg County,1450942
+2020,Middlesex County,322941
+2020,Montgomery County,2839034
+2020,Nelson County,654872
+2020,New Kent County,1629612
+2020,Northampton County,705880
+2020,Northumberland County,317100
+2020,Nottoway County,566566
+2020,Orange County,690445
+2020,Page County,463355
+2020,Patrick County,426181
+2020,Pittsylvania County,1731233
+2020,Powhatan County,925543
+2020,Prince Edward County,690739
+2020,Prince George County,1635260
+2020,Prince William County,7563176
+2020,Pulaski County,1300697
+2020,Rappahannock County,224609
+2020,Richmond County,282620
+2020,Roanoke County,2291496
+2020,Rockbridge County,1853943
+2020,Rockingham County,2601757
+2020,Russell County,687871
+2020,Scott County,673701
+2020,Shenandoah County,2132764
+2020,Smyth County,1042935
+2020,Southampton County,785091
+2020,Spotsylvania County,3445049
+2020,Stafford County,3908868
+2020,Surry County,187176
+2020,Sussex County,1064905
+2020,Tazewell County,2476177
+2020,Warren County,1338638
+2020,Washington County,2018744
+2020,Westmoreland County,348805
+2020,Wise County,922015
+2020,Wythe County,1928221
+2020,York County,2032226
+2021,Accomack County,1223865
+2021,Albemarle County,3558490
+2021,Alleghany County,671303
+2021,Amelia County,546555
+2021,Amherst County,956471
+2021,Appomattox County,478290
+2021,Arlington County,3384194
+2021,Augusta County,3712493
+2021,Bath County,123575
+2021,Bedford County,1812157
+2021,Bland County,743952
+2021,Botetourt County,2010862
+2021,Brunswick County,1073498
+2021,Buchanan County,553242
+2021,Buckingham County,508603
+2021,Campbell County,1887294
+2021,Caroline County,2768608
+2021,Carroll County,1621630
+2021,Charles City County,241648
+2021,Charlotte County,408193
+2021,Chesterfield County,8565536
+2021,City of Alexandria,2196255
+2021,City of Bristol,605166
+2021,City of Buena Vista,52665
+2021,City of Charlottesville,528652
+2021,City of Chesapeake,6224207
+2021,City of Colonial Heights,593605
+2021,City of Covington,90878
+2021,City of Danville,888520
+2021,City of Emporia,200474
+2021,City of Fairfax,419857
+2021,City of Falls Church,105962
+2021,City of Franklin,78965
+2021,City of Fredericksburg,932603
+2021,City of Galax,129413
+2021,City of Hampton,3364448
+2021,City of Harrisonburg,859906
+2021,City of Hopewell,228507
+2021,City of Lexington,47637
+2021,City of Lynchburg,1524872
+2021,City of Manassas,418469
+2021,City of Manassas Park,57431
+2021,City of Martinsville,229019
+2021,City of Newport News,4212155
+2021,City of Norfolk,5150677
+2021,City of Norton,125104
+2021,City of Petersburg,1082403
+2021,City of Poquoson,105719
+2021,City of Portsmouth,1562851
+2021,City of Radford,200180
+2021,City of Richmond,4895683
+2021,City of Roanoke,1892860
+2021,City of Salem,391197
+2021,City of Staunton,308652
+2021,City of Suffolk,2967680
+2021,City of Virginia Beach,7072627
+2021,City of Waynesboro,416198
+2021,City of Williamsburg,241943
+2021,City of Winchester,343480
+2021,Clarke County,807983
+2021,Craig County,112635
+2021,Culpeper County,2032034
+2021,Cumberland County,261383
+2021,Dickenson County,300602
+2021,Dinwiddie County,1368616
+2021,Essex County,442737
+2021,Fairfax County,23271099
+2021,Fauquier County,3757881
+2021,Floyd County,416914
+2021,Fluvanna County,515128
+2021,Franklin County,1672477
+2021,Frederick County,2992968
+2021,Giles County,650588
+2021,Gloucester County,1080027
+2021,Goochland County,1900934
+2021,Grayson County,371773
+2021,Greene County,419768
+2021,Greensville County,959600
+2021,Halifax County,1019392
+2021,Hanover County,4659494
+2021,Henrico County,8077117
+2021,Henry County,1402888
+2021,Highland County,71262
+2021,Isle of Wight County,1169278
+2021,James City County,1824337
+2021,King & Queen County,314529
+2021,King George County,794778
+2021,King William County,441096
+2021,Lancaster County,359420
+2021,Lee County,571643
+2021,Loudoun County,7266041
+2021,Louisa County,1623771
+2021,Lunenburg County,276142
+2021,Madison County,535207
+2021,Mathews County,188880
+2021,Mecklenburg County,1630609
+2021,Middlesex County,382388
+2021,Montgomery County,3055207
+2021,Nelson County,780430
+2021,New Kent County,1961727
+2021,Northampton County,807678
+2021,Northumberland County,355635
+2021,Nottoway County,615325
+2021,Orange County,752559
+2021,Page County,489226
+2021,Patrick County,475497
+2021,Pittsylvania County,1827308
+2021,Powhatan County,1039989
+2021,Prince Edward County,796917
+2021,Prince George County,1764216
+2021,Prince William County,8672783
+2021,Pulaski County,1471389
+2021,Rappahannock County,241702
+2021,Richmond County,314757
+2021,Roanoke County,2383908
+2021,Rockbridge County,2089455
+2021,Rockingham County,3080047
+2021,Russell County,755325
+2021,Scott County,704934
+2021,Shenandoah County,2477200
+2021,Smyth County,1195678
+2021,Southampton County,1073757
+2021,Spotsylvania County,3857183
+2021,Stafford County,4645473
+2021,Surry County,189009
+2021,Sussex County,1258834
+2021,Tazewell County,2304810
+2021,Warren County,1499696
+2021,Washington County,2172738
+2021,Westmoreland County,416677
+2021,Wise County,1005941
+2021,Wythe County,2250332
+2021,York County,2057035
+2022,Accomack County,1284414
+2022,Albemarle County,3939225
+2022,Alleghany County,660268
+2022,Amelia County,524296
+2022,Amherst County,1058645
+2022,Appomattox County,506021
+2022,Arlington County,4321495
+2022,Augusta County,3833117
+2022,Bath County,118370
+2022,Bedford County,2062578
+2022,Bland County,744804
+2022,Botetourt County,1971457
+2022,Brunswick County,1021856
+2022,Buchanan County,504848
+2022,Buckingham County,499968
+2022,Campbell County,1714789
+2022,Caroline County,3153958
+2022,Carroll County,1702059
+2022,Charles City County,234738
+2022,Charlotte County,401739
+2022,Chesterfield County,9852629
+2022,City of Alexandria,1966703
+2022,City of Bristol,642478
+2022,City of Buena Vista,53914
+2022,City of Charlottesville,547615
+2022,City of Chesapeake,6188263
+2022,City of Colonial Heights,623290
+2022,City of Covington,92900
+2022,City of Danville,939183
+2022,City of Emporia,210998
+2022,City of Fairfax,395674
+2022,City of Falls Church,121340
+2022,City of Franklin,84722
+2022,City of Fredericksburg,951590
+2022,City of Galax,129058
+2022,City of Hampton,3420932
+2022,City of Harrisonburg,911397
+2022,City of Hopewell,359439
+2022,City of Lexington,55735
+2022,City of Lynchburg,1616884
+2022,City of Manassas,443526
+2022,City of Manassas Park,42225
+2022,City of Martinsville,226410
+2022,City of Newport News,3837832
+2022,City of Norfolk,6055104
+2022,City of Norton,146697
+2022,City of Petersburg,1069208
+2022,City of Poquoson,115247
+2022,City of Portsmouth,1676959
+2022,City of Radford,186775
+2022,City of Richmond,5213976
+2022,City of Roanoke,1920948
+2022,City of Salem,416816
+2022,City of Staunton,314513
+2022,City of Suffolk,3123471
+2022,City of Virginia Beach,7209589
+2022,City of Waynesboro,386848
+2022,City of Williamsburg,231596
+2022,City of Winchester,351058
+2022,Clarke County,788862
+2022,Craig County,104573
+2022,Culpeper County,1509303
+2022,Cumberland County,257429
+2022,Dickenson County,312898
+2022,Dinwiddie County,1363462
+2022,Essex County,428756
+2022,Fairfax County,26789080
+2022,Fauquier County,3376436
+2022,Floyd County,430869
+2022,Fluvanna County,492654
+2022,Franklin County,1779813
+2022,Frederick County,3408850
+2022,Giles County,594615
+2022,Gloucester County,1081833
+2022,Goochland County,1867307
+2022,Grayson County,411209
+2022,Greene County,456172
+2022,Greensville County,939674
+2022,Halifax County,1048576
+2022,Hanover County,4940714
+2022,Henrico County,10032155
+2022,Henry County,1390395
+2022,Highland County,68602
+2022,Isle of Wight County,1187467
+2022,James City County,2024544
+2022,King & Queen County,314825
+2022,King George County,905706
+2022,King William County,455943
+2022,Lancaster County,354178
+2022,Lee County,583422
+2022,Loudoun County,8326994
+2022,Louisa County,1666292
+2022,Lunenburg County,246736
+2022,Madison County,597868
+2022,Mathews County,194779
+2022,Mecklenburg County,1799734
+2022,Middlesex County,372953
+2022,Montgomery County,2965722
+2022,Nelson County,667140
+2022,New Kent County,1885178
+2022,Northampton County,786658
+2022,Northumberland County,350307
+2022,Nottoway County,712075
+2022,Orange County,738573
+2022,Page County,475871
+2022,Patrick County,511698
+2022,Pittsylvania County,1843648
+2022,Powhatan County,1002660
+2022,Prince Edward County,759919
+2022,Prince George County,1610983
+2022,Prince William County,9598988
+2022,Pulaski County,1443448
+2022,Rappahannock County,288741
+2022,Richmond County,304739
+2022,Roanoke County,2499986
+2022,Rockbridge County,2011512
+2022,Rockingham County,3089145
+2022,Russell County,732838
+2022,Scott County,757631
+2022,Shenandoah County,2445473
+2022,Smyth County,1241621
+2022,Southampton County,1054329
+2022,Spotsylvania County,4102237
+2022,Stafford County,5270452
+2022,Surry County,179615
+2022,Sussex County,1156008
+2022,Tazewell County,991862
+2022,Warren County,1404926
+2022,Washington County,2164181
+2022,Westmoreland County,482206
+2022,Wise County,1018655
+2022,Wythe County,2299535
+2022,York County,2241035
+2023,Accomack County,1217323
+2023,Albemarle County,4022011
+2023,Alleghany County,646390
+2023,Amelia County,537497
+2023,Amherst County,1065664
+2023,Appomattox County,504779
+2023,Arlington County,4204795
+2023,Augusta County,3750307
+2023,Bath County,130633
+2023,Bedford County,2038832
+2023,Bland County,755605
+2023,Botetourt County,2023565
+2023,Brunswick County,1053366
+2023,Buchanan County,560401
+2023,Buckingham County,517167
+2023,Campbell County,1776143
+2023,Caroline County,2520412
+2023,Carroll County,1714325
+2023,Charles City County,193284
+2023,Charlotte County,411425
+2023,Chesterfield County,9417668
+2023,City of Alexandria,2389541
+2023,City of Bristol,814048
+2023,City of Buena Vista,62455
+2023,City of Charlottesville,627532
+2023,City of Chesapeake,7003042
+2023,City of Colonial Heights,676501
+2023,City of Covington,86116
+2023,City of Danville,1161192
+2023,City of Emporia,194904
+2023,City of Fairfax,457705
+2023,City of Falls Church,129381
+2023,City of Franklin,94003
+2023,City of Fredericksburg,1087646
+2023,City of Galax,132085
+2023,City of Hampton,3652564
+2023,City of Harrisonburg,906667
+2023,City of Hopewell,385633
+2023,City of Lexington,64777
+2023,City of Lynchburg,1834134
+2023,City of Manassas,503328
+2023,City of Manassas Park,147107
+2023,City of Martinsville,272934
+2023,City of Newport News,4879077
+2023,City of Norfolk,6006706
+2023,City of Norton,174389
+2023,City of Petersburg,1069457
+2023,City of Poquoson,119278
+2023,City of Portsmouth,1892696
+2023,City of Radford,173677
+2023,City of Richmond,5565905
+2023,City of Roanoke,2401692
+2023,City of Salem,553857
+2023,City of Staunton,349358
+2023,City of Suffolk,3153876
+2023,City of Virginia Beach,8347275
+2023,City of Waynesboro,422404
+2023,City of Williamsburg,261894
+2023,City of Winchester,376070
+2023,Clarke County,807523
+2023,Craig County,106021
+2023,Culpeper County,1520067
+2023,Cumberland County,236309
+2023,Dickenson County,278754
+2023,Dinwiddie County,1437409
+2023,Essex County,418426
+2023,Fairfax County,26171916
+2023,Fauquier County,3496773
+2023,Floyd County,385477
+2023,Fluvanna County,576714
+2023,Franklin County,1624345
+2023,Frederick County,3476383
+2023,Giles County,563088
+2023,Gloucester County,1117369
+2023,Goochland County,1953847
+2023,Grayson County,374944
+2023,Greene County,494137
+2023,Greensville County,881000
+2023,Halifax County,1034315
+2023,Hanover County,4973564
+2023,Henrico County,8903854
+2023,Henry County,1483117
+2023,Highland County,72786
+2023,Isle of Wight County,1211103
+2023,James City County,1983991
+2023,King & Queen County,328284
+2023,King George County,941581
+2023,King William County,476247
+2023,Lancaster County,340828
+2023,Lee County,555226
+2023,Loudoun County,8855466
+2023,Louisa County,1746152
+2023,Lunenburg County,252063
+2023,Madison County,551010
+2023,Mathews County,202280
+2023,Mecklenburg County,1526955
+2023,Middlesex County,387235
+2023,Montgomery County,3288200
+2023,Nelson County,736456
+2023,New Kent County,1974489
+2023,Northampton County,797541
+2023,Northumberland County,324824
+2023,Nottoway County,512255
+2023,Orange County,948433
+2023,Page County,504365
+2023,Patrick County,436903
+2023,Pittsylvania County,1906453
+2023,Powhatan County,1049457
+2023,Prince Edward County,666336
+2023,Prince George County,1586653
+2023,Prince William County,10051181
+2023,Pulaski County,1466603
+2023,Rappahannock County,268735
+2023,Richmond County,317676
+2023,Roanoke County,2515359
+2023,Rockbridge County,2058019
+2023,Rockingham County,3075313
+2023,Russell County,801207
+2023,Scott County,723874
+2023,Shenandoah County,2430330
+2023,Smyth County,1208207
+2023,Southampton County,1051865
+2023,Spotsylvania County,4074630
+2023,Stafford County,6244230
+2023,Surry County,181938
+2023,Sussex County,1137662
+2023,Tazewell County,964351
+2023,Warren County,1394520
+2023,Washington County,2225303
+2023,Westmoreland County,444241
+2023,Wise County,1064358
+2023,Wythe County,2321550
+2023,York County,2121853
+2024,Accomack County,1213057
+2024,Albemarle County,4026873
+2024,Alleghany County,655502
+2024,Amelia County,534729
+2024,Amherst County,1077282
+2024,Appomattox County,509133
+2024,Arlington County,4339261
+2024,Augusta County,3853380
+2024,Bath County,143078
+2024,Bedford County,2034246
+2024,Bland County,761346
+2024,Botetourt County,2035827
+2024,Brunswick County,1053239
+2024,Buchanan County,565553
+2024,Buckingham County,451754
+2024,Campbell County,1794623
+2024,Caroline County,2549487
+2024,Carroll County,1762502
+2024,Charles City County,193382
+2024,Charlotte County,407255
+2024,Chesterfield County,9700735
+2024,City of Alexandria,2365551
+2024,City of Bristol,814846
+2024,City of Buena Vista,63425
+2024,City of Charlottesville,635058
+2024,City of Chesapeake,6979142
+2024,City of Colonial Heights,705596
+2024,City of Covington,96976
+2024,City of Danville,1125808
+2024,City of Emporia,192112
+2024,City of Fairfax,496307
+2024,City of Falls Church,127845
+2024,City of Franklin,92195
+2024,City of Fredericksburg,1071421
+2024,City of Galax,135864
+2024,City of Hampton,3610488
+2024,City of Harrisonburg,1045674
+2024,City of Hopewell,362900
+2024,City of Lexington,65227
+2024,City of Lynchburg,1849317
+2024,City of Manassas,503659
+2024,City of Manassas Park,150905
+2024,City of Martinsville,250456
+2024,City of Newport News,4713965
+2024,City of Norfolk,5944525
+2024,City of Norton,180631
+2024,City of Petersburg,1081304
+2024,City of Poquoson,119288
+2024,City of Portsmouth,1909949
+2024,City of Radford,178838
+2024,City of Richmond,5373291
+2024,City of Roanoke,2488143
+2024,City of Salem,475753
+2024,City of Staunton,366865
+2024,City of Suffolk,3142431
+2024,City of Virginia Beach,8140242
+2024,City of Waynesboro,488606
+2024,City of Williamsburg,261098
+2024,City of Winchester,401143
+2024,Clarke County,890628
+2024,Craig County,106622
+2024,Culpeper County,1651446
+2024,Cumberland County,238474
+2024,Dickenson County,269146
+2024,Dinwiddie County,1438808
+2024,Essex County,414255
+2024,Fairfax County,26409181
+2024,Fauquier County,3846746
+2024,Floyd County,387233
+2024,Fluvanna County,570620
+2024,Franklin County,1630414
+2024,Frederick County,3509400
+2024,Giles County,566033
+2024,Gloucester County,1075608
+2024,Goochland County,2026081
+2024,Grayson County,377631
+2024,Greene County,495649
+2024,Greensville County,864741
+2024,Halifax County,1048080
+2024,Hanover County,5019895
+2024,Henrico County,9255083
+2024,Henry County,1465461
+2024,Highland County,71259
+2024,Isle of Wight County,1211799
+2024,James City County,2008828
+2024,King & Queen County,321798
+2024,King George County,930381
+2024,King William County,469833
+2024,Lancaster County,337945
+2024,Lee County,569933
+2024,Loudoun County,8521474
+2024,Louisa County,1758795
+2024,Lunenburg County,250585
+2024,Madison County,550513
+2024,Mathews County,200735
+2024,Mecklenburg County,1521099
+2024,Middlesex County,379225
+2024,Montgomery County,3303547
+2024,Nelson County,743553
+2024,New Kent County,2001073
+2024,Northampton County,795717
+2024,Northumberland County,320552
+2024,Nottoway County,510817
+2024,Orange County,956348
+2024,Page County,533685
+2024,Patrick County,439475
+2024,Pittsylvania County,1824921
+2024,Powhatan County,1063126
+2024,Prince Edward County,695137
+2024,Prince George County,1576998
+2024,Prince William County,10265765
+2024,Pulaski County,1477436
+2024,Rappahannock County,268677
+2024,Richmond County,314202
+2024,Roanoke County,2483188
+2024,Rockbridge County,2055432
+2024,Rockingham County,3047077
+2024,Russell County,791713
+2024,Scott County,710587
+2024,Shenandoah County,2242729
+2024,Smyth County,1240828
+2024,Southampton County,1055904
+2024,Spotsylvania County,4198799
+2024,Stafford County,4671408
+2024,Surry County,192711
+2024,Sussex County,1127959
+2024,Tazewell County,924818
+2024,Warren County,1417786
+2024,Washington County,2297227
+2024,Westmoreland County,439658
+2024,Wise County,919655
+2024,Wythe County,2372001
+2024,York County,2099747
+2025,Accomack County,1218150
+2025,Albemarle County,4041524
+2025,Alleghany County,673974
+2025,Amelia County,541789
+2025,Amherst County,1064807
+2025,Appomattox County,513544
+2025,Arlington County,4386235
+2025,Augusta County,3924704
+2025,Bath County,131371
+2025,Bedford County,2004095
+2025,Bland County,762509
+2025,Botetourt County,2091891
+2025,Brunswick County,1047293
+2025,Buchanan County,494709
+2025,Buckingham County,457309
+2025,Campbell County,1759985
+2025,Caroline County,2493139
+2025,Carroll County,1690008
+2025,Charles City County,198565
+2025,Charlotte County,412443
+2025,Chesterfield County,9853095
+2025,City of Alexandria,2368150
+2025,City of Bristol,797243
+2025,City of Buena Vista,59744
+2025,City of Charlottesville,645569
+2025,City of Chesapeake,7500243
+2025,City of Colonial Heights,718965
+2025,City of Covington,104000
+2025,City of Danville,1131582
+2025,City of Emporia,193920
+2025,City of Fairfax,501887
+2025,City of Falls Church,130867
+2025,City of Franklin,91290
+2025,City of Fredericksburg,1059841
+2025,City of Galax,137292
+2025,City of Hampton,3524874
+2025,City of Harrisonburg,1111894
+2025,City of Hopewell,369707
+2025,City of Lexington,62964
+2025,City of Lynchburg,1839830
+2025,City of Manassas,466288
+2025,City of Manassas Park,159377
+2025,City of Martinsville,255447
+2025,City of Newport News,4706422
+2025,City of Norfolk,5440984
+2025,City of Norton,182520
+2025,City of Petersburg,1071923
+2025,City of Poquoson,114042
+2025,City of Portsmouth,1811505
+2025,City of Radford,168018
+2025,City of Richmond,5572139
+2025,City of Roanoke,2512761
+2025,City of Salem,474121
+2025,City of Staunton,383759
+2025,City of Suffolk,3154985
+2025,City of Virginia Beach,8253297
+2025,City of Waynesboro,487363
+2025,City of Williamsburg,258284
+2025,City of Winchester,404048
+2025,Clarke County,902185
+2025,Craig County,99844
+2025,Culpeper County,1660069
+2025,Cumberland County,241400
+2025,Dickenson County,272084
+2025,Dinwiddie County,1455684
+2025,Essex County,416386
+2025,Fairfax County,26870201
+2025,Fauquier County,3895104
+2025,Floyd County,382185
+2025,Fluvanna County,578853
+2025,Franklin County,1646702
+2025,Frederick County,3654467
+2025,Giles County,556722
+2025,Gloucester County,1080750
+2025,Goochland County,2082231
+2025,Grayson County,381789
+2025,Greene County,503497
+2025,Greensville County,861468
+2025,Halifax County,1061404
+2025,Hanover County,5061511
+2025,Henrico County,9319737
+2025,Henry County,1458102
+2025,Highland County,69397
+2025,Isle of Wight County,1229191
+2025,James City County,1972714
+2025,King & Queen County,322989
+2025,King George County,978554
+2025,King William County,443661
+2025,Lancaster County,339238
+2025,Lee County,564846
+2025,Loudoun County,8712101
+2025,Louisa County,1811253
+2025,Lunenburg County,286526
+2025,Madison County,554337
+2025,Mathews County,192286
+2025,Mecklenburg County,1547612
+2025,Middlesex County,380861
+2025,Montgomery County,3380066
+2025,Nelson County,751629
+2025,New Kent County,1992871
+2025,Northampton County,826405
+2025,Northumberland County,321767
+2025,Nottoway County,519474
+2025,Orange County,932156
+2025,Page County,529545
+2025,Patrick County,425939
+2025,Pittsylvania County,1829305
+2025,Powhatan County,1093834
+2025,Prince Edward County,702223
+2025,Prince George County,1596084
+2025,Prince William County,10431771
+2025,Pulaski County,1473737
+2025,Rappahannock County,259862
+2025,Richmond County,310468
+2025,Roanoke County,2488311
+2025,Rockbridge County,2104661
+2025,Rockingham County,3158844
+2025,Russell County,795195
+2025,Scott County,720482
+2025,Shenandoah County,2466314
+2025,Smyth County,1265334
+2025,Southampton County,1064731
+2025,Spotsylvania County,4177434
+2025,Stafford County,4723793
+2025,Surry County,198841
+2025,Sussex County,1133298
+2025,Tazewell County,928971
+2025,Warren County,1474748
+2025,Washington County,2309507
+2025,Westmoreland County,417658
+2025,Wise County,913557
+2025,Wythe County,2403203
+2025,York County,2129210

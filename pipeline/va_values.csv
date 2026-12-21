@@ -1,0 +1,404 @@
+field,code,vdot_word,our_word
+severity,A,A. Severe Injury,Severe Injury
+severity,B,B. Visible Injury,Visible Injury
+severity,C,C. Nonvisible Injury,Nonvisible Injury
+severity,K,K. Fatal Injury,Fatal Injury
+severity,O,PDO. Property Damage Only,Property Damage Only
+collision_type,0,Not Provided,
+collision_type,1,1. Rear End,Rear End
+collision_type,2,2. Angle,Angle
+collision_type,3,3. Head On,Head On
+collision_type,4,4. Sideswipe - Same Direction,Sideswipe - Same Direction
+collision_type,5,5. Sideswipe - Opposite Direction,Sideswipe - Opposite Direction
+collision_type,6,6. Fixed Object in Road,Fixed Object in Road
+collision_type,7,7. Train,Train
+collision_type,8,8. Non-Collision,Non-Collision
+collision_type,9,9. Fixed Object - Off Road,Fixed Object - Off Road
+collision_type,10,10. Deer,Deer
+collision_type,11,11. Other Animal,Other Animal
+collision_type,12,12. Ped,Pedestrian
+collision_type,13,13. Bicyclist,Bicyclist
+collision_type,14,14. Motorcyclist,Motorcyclist
+collision_type,15,15. Backed Into,Backed Into
+collision_type,16,16. Other,Other
+collision_type,99,Not Applicable,
+weather1,0,Not Provided,
+weather1,1,1. No Adverse Condition (Clear/Cloudy),No Adverse Condition (Clear/Cloudy)
+weather1,3,3. Fog,Fog
+weather1,4,4. Mist,Mist
+weather1,5,5. Rain,Rain
+weather1,6,6. Snow,Snow
+weather1,7,7. Sleet/Hail,Sleet/Hail
+weather1,8,8. Smoke/Dust,Smoke/Dust
+weather1,9,9. Other,Other
+weather1,10,"10. Blowing Sand, Soil, Dirt, or Snow","Blowing Sand, Soil, Dirt, or Snow"
+weather1,11,11. Severe Crosswinds,Severe Crosswinds
+weather1,99,Not Applicable,
+illumination,0,Not Provided,
+illumination,1,1. Dawn,Dawn
+illumination,2,2. Daylight,Daylight
+illumination,3,3. Dusk,Dusk
+illumination,4,4. Darkness - Road Lighted,Darkness - Road Lighted
+illumination,5,5. Darkness - Road Not Lighted,Darkness - Road Not Lighted
+illumination,6,6. Darkness - Unknown Road Lighting,Darkness - Unknown Road Lighting
+illumination,7,7. Unknown,Unknown
+illumination,99,Not Applicable,
+road_condition,0,Not Provided,
+road_condition,1,1. Dry,Dry
+road_condition,2,2. Wet,Wet
+road_condition,3,3. Snowy,Snowy
+road_condition,4,4. Icy,Icy
+road_condition,5,5. Muddy,Muddy
+road_condition,6,6. Oil/Other Fluids,Oil/Other Fluids
+road_condition,7,7. Other,Other
+road_condition,8,8. Natural Debris,Natural Debris
+road_condition,9,"9. Water (Standing, Moving)","Water (Standing, Moving)"
+road_condition,10,10. Slush,Slush
+road_condition,11,"11. Sand, Dirt, Gravel","Sand, Dirt, Gravel"
+road_condition,99,Not Applicable,
+alignment,0,Not Provided,
+alignment,1,1. Straight - Level,Straight - Level
+alignment,2,2. Curve - Level,Curve - Level
+alignment,3,3. Grade - Straight,Grade - Straight
+alignment,4,4. Grade - Curve,Grade - Curve
+alignment,5,5. Hillcrest - Straight,Hillcrest - Straight
+alignment,6,6. Hillcrest - Curve,Hillcrest - Curve
+alignment,7,7. Dip - Straight,Dip - Straight
+alignment,8,8. Dip - Curve,Dip - Curve
+alignment,9,9. Other,Other
+alignment,10,10. On/Off Ramp,On/Off Ramp
+alignment,99,Not Applicable,
+place,0,000. Arlington County,Arlington County
+place,1,001. Accomack County,Accomack County
+place,2,002. Albemarle County,Albemarle County
+place,3,003. Alleghany County,Alleghany County
+place,4,004. Amelia County,Amelia County
+place,5,005. Amherst County,Amherst County
+place,6,006. Appomattox County,Appomattox County
+place,7,007. Augusta County,Augusta County
+place,8,008. Bath County,Bath County
+place,9,009. Bedford County,Bedford County
+place,10,010. Bland County,Bland County
+place,11,011. Botetourt County,Botetourt County
+place,12,012. Brunswick County,Brunswick County
+place,13,013. Buchanan County,Buchanan County
+place,14,014. Buckingham County,Buckingham County
+place,15,015. Campbell County,Campbell County
+place,16,016. Caroline County,Caroline County
+place,17,017. Carroll County,Carroll County
+place,18,018. Charles City County,Charles City County
+place,19,019. Charlotte County,Charlotte County
+place,20,020. Chesterfield County,Chesterfield County
+place,21,021. Clarke County,Clarke County
+place,22,022. Craig County,Craig County
+place,23,023. Culpeper County,Culpeper County
+place,24,024. Cumberland County,Cumberland County
+place,25,025. Dickenson County,Dickenson County
+place,26,026. Dinwiddie County,Dinwiddie County
+place,27,027. Elizabeth City Maintenance Area,Elizabeth City Maintenance Area
+place,28,028. Essex County,Essex County
+place,29,029. Fairfax County,Fairfax County
+place,30,030. Fauquier County,Fauquier County
+place,31,031. Floyd County,Floyd County
+place,32,032. Fluvanna County,Fluvanna County
+place,33,033. Franklin County,Franklin County
+place,34,034. Frederick County,Frederick County
+place,35,035. Giles County,Giles County
+place,36,036. Gloucester County,Gloucester County
+place,37,037. Goochland County,Goochland County
+place,38,038. Grayson County,Grayson County
+place,39,039. Greene County,Greene County
+place,40,040. Greensville County,Greensville County
+place,41,041. Halifax County,Halifax County
+place,42,042. Hanover County,Hanover County
+place,43,043. Henrico County,Henrico County
+place,44,044. Henry County,Henry County
+place,45,045. Highland County,Highland County
+place,46,046. Isle of Wight County,Isle of Wight County
+place,47,047. James City County,James City County
+place,48,048. King George County,King George County
+place,49,049. King & Queen County,King & Queen County
+place,50,050. King William County,King William County
+place,51,051. Lancaster County,Lancaster County
+place,52,052. Lee County,Lee County
+place,53,053. Loudoun County,Loudoun County
+place,54,054. Louisa County,Louisa County
+place,55,055. Lunenburg County,Lunenburg County
+place,56,056. Madison County,Madison County
+place,57,057. Mathews County,Mathews County
+place,58,058. Mecklenburg County,Mecklenburg County
+place,59,059. Middlesex County,Middlesex County
+place,60,060. Montgomery County,Montgomery County
+place,61,061. Nansemond Maintenance Area,Nansemond Maintenance Area
+place,62,062. Nelson County,Nelson County
+place,63,063. New Kent County,New Kent County
+place,64,064. Norfolk Maintenance Area,Norfolk Maintenance Area
+place,65,065. Northampton County,Northampton County
+place,66,066. Northumberland County,Northumberland County
+place,67,067. Nottoway County,Nottoway County
+place,68,068. Orange County,Orange County
+place,69,069. Page County,Page County
+place,70,070. Patrick County,Patrick County
+place,71,071. Pittsylvania County,Pittsylvania County
+place,72,072. Powhatan County,Powhatan County
+place,73,073. Prince Edward County,Prince Edward County
+place,74,074. Prince George County,Prince George County
+place,75,075. Princess Anne Maintenance Area,Princess Anne Maintenance Area
+place,76,076. Prince William County,Prince William County
+place,77,077. Pulaski County,Pulaski County
+place,78,078. Rappahannock County,Rappahannock County
+place,79,079. Richmond County,Richmond County
+place,80,080. Roanoke County,Roanoke County
+place,81,081. Rockbridge County,Rockbridge County
+place,82,082. Rockingham County,Rockingham County
+place,83,083. Russell County,Russell County
+place,84,084. Scott County,Scott County
+place,85,085. Shenandoah County,Shenandoah County
+place,86,086. Smyth County,Smyth County
+place,87,087. Southampton County,Southampton County
+place,88,088. Spotsylvania County,Spotsylvania County
+place,89,089. Stafford County,Stafford County
+place,90,090. Surry County,Surry County
+place,91,091. Sussex County,Sussex County
+place,92,092. Tazewell County,Tazewell County
+place,93,093. Warren County,Warren County
+place,94,094. Warwick Maintenance Area,Warwick Maintenance Area
+place,95,095. Washington County,Washington County
+place,96,096. Westmoreland County,Westmoreland County
+place,97,097. Wise County,Wise County
+place,98,098. Wythe County,Wythe County
+place,99,099. York County,York County
+place,100,100. City of Alexandria,Alexandria City
+place,101,101. Town of Big Stone Gap,Big Stone Gap (town)
+place,102,102. City of Bristol,Bristol City
+place,103,103. City of Buena Vista,Buena Vista City
+place,104,104. City of Charlottesville,Charlottesville City
+place,105,105. Town of Clifton Forge,Clifton Forge (town)
+place,106,106. City of Colonial Heights,Colonial Heights City
+place,107,107. City of Covington,Covington City
+place,108,108. City of Danville,Danville City
+place,109,109. City of Emporia,Emporia City
+place,110,110. City of Falls Church,Falls Church City
+place,111,111. City of Fredericksburg,Fredericksburg City
+place,112,112. Town of Front Royal,Front Royal (town)
+place,113,113. City of Galax,Galax City
+place,114,114. City of Hampton,Hampton City
+place,115,115. City of Harrisonburg,Harrisonburg City
+place,116,116. City of Hopewell,Hopewell City
+place,117,117. City of Lexington,Lexington City
+place,118,118. City of Lynchburg,Lynchburg City
+place,119,119. Town of Marion,Marion (town)
+place,120,120. City of Martinsville,Martinsville City
+place,121,121. City of Newport News,Newport News City
+place,122,122. City of Norfolk,Norfolk City
+place,123,123. City of Petersburg,Petersburg City
+place,124,124. City of Portsmouth,Portsmouth City
+place,125,125. Town of Pulaski,Pulaski (town)
+place,126,126. City of Radford,Radford City
+place,127,127. City of Richmond,Richmond City
+place,128,128. City of Roanoke,Roanoke City
+place,129,129. City of Salem,Salem City
+place,130,130. Town of South Boston,South Boston (town)
+place,131,131. City of Chesapeake,Chesapeake City
+place,132,132. City of Staunton,Staunton City
+place,133,133. City of Suffolk,Suffolk City
+place,134,134. City of Virginia Beach,Virginia Beach City
+place,136,136. City of Waynesboro,Waynesboro City
+place,137,137. City of Williamsburg,Williamsburg City
+place,138,138. City of Winchester,Winchester City
+place,139,139. Town of Wytheville,Wytheville (town)
+place,140,140. Town of Abingdon,Abingdon (town)
+place,141,141. Town of Bedford,Bedford (town)
+place,142,142. Town of Blackstone,Blackstone (town)
+place,143,143. Town of Bluefield,Bluefield (town)
+place,144,144. Town of Farmville,Farmville (town)
+place,145,145. City of Franklin,Franklin City
+place,146,146. City of Norton,Norton City
+place,147,147. City of Poquoson,Poquoson City
+place,148,148. Town of Richlands,Richlands (town)
+place,149,149. Town of Vinton,Vinton (town)
+place,150,150. Town of Blacksburg,Blacksburg (town)
+place,151,151. City of Fairfax,Fairfax City
+place,152,152. City of Manassas Park,Manassas Park City
+place,153,153. Town of Vienna,Vienna (town)
+place,154,154. Town of Christiansburg,Christiansburg (town)
+place,155,155. City of Manassas,Manassas City
+place,156,156. Town of Warrenton,Warrenton (town)
+place,157,157. Town of Rocky Mount,Rocky Mount (town)
+place,158,158. Town of Tazewell,Tazewell (town)
+place,159,159. Town of Luray,Luray (town)
+place,160,160. Town of Accomac,Accomac (town)
+place,161,161. Town of Alberta,Alberta (town)
+place,162,162. Town of Altavista,Altavista (town)
+place,163,163. Town of Amherst,Amherst (town)
+place,164,164. Town of Appalachia,Appalachia (town)
+place,165,165. Town of Appomattox,Appomattox (town)
+place,166,166. Town of Ashland,Ashland (town)
+place,167,167. Town of Belle Haven,Belle Haven (town)
+place,168,168. Town of Berryville,Berryville (town)
+place,169,169. Town of Bloxom,Bloxom (town)
+place,170,170. Town of Boones Mill,Boones Mill (town)
+place,171,171. Town of Bowling Green,Bowling Green (town)
+place,172,172. Town of Boyce,Boyce (town)
+place,173,173. Town of Boydton,Boydton (town)
+place,174,174. Town of Boykins,Boykins (town)
+place,175,175. Town of Branchville,Branchville (town)
+place,176,176. Town of Bridgewater,Bridgewater (town)
+place,177,177. Town of Broadway,Broadway (town)
+place,178,178. Town of Brodnax,Brodnax (town)
+place,179,179. Town of Brookneal,Brookneal (town)
+place,180,180. Town of Buchanan,Buchanan (town)
+place,181,181. Town of Burkeville,Burkeville (town)
+place,182,182. Town of Cape Charles,Cape Charles (town)
+place,183,183. Town of Capron,Capron (town)
+place,184,184. Town of Cedar Bluff,Cedar Bluff (town)
+place,185,185. Town of Charlotte C.H.,Charlotte C.H. (town)
+place,186,186. Town of Chase City,Chase City (town)
+place,187,187. Town of Chatham,Chatham (town)
+place,188,188. Town of Cheriton,Cheriton (town)
+place,189,189. Town of Chilhowie,Chilhowie (town)
+place,190,190. Town of Chincoteague,Chincoteague (town)
+place,191,191. Town of Claremont,Claremont (town)
+place,192,192. Town of Clarksville,Clarksville (town)
+place,193,193. Town of Cleveland,Cleveland (town)
+place,194,194. Town of Clifton,Clifton (town)
+place,195,195. Town of Clinchport,Clinchport (town)
+place,196,196. Town of Clintwood,Clintwood (town)
+place,197,197. Clover,Clover
+place,198,198. Town of Coeburn,Coeburn (town)
+place,199,199. Town of Colonial Beach,Colonial Beach (town)
+place,200,200. Town of Columbia,Columbia (town)
+place,201,201. Town of Courtland,Courtland (town)
+place,202,202. Town of Craigsville,Craigsville (town)
+place,203,203. Town of Crewe,Crewe (town)
+place,204,204. Town of Culpeper,Culpeper (town)
+place,205,205. Town of Damascus,Damascus (town)
+place,206,206. Town of Dayton,Dayton (town)
+place,207,207. Town of Dendron,Dendron (town)
+place,208,208. Town of Dillwyn,Dillwyn (town)
+place,209,209. Town of Drakes Branch,Drakes Branch (town)
+place,210,210. Town of Dublin,Dublin (town)
+place,211,211. Town of Duffield,Duffield (town)
+place,212,212. Town of Dumfries,Dumfries (town)
+place,213,213. Town of Dungannon,Dungannon (town)
+place,214,214. Town of Eastville,Eastville (town)
+place,215,215. Town of Edinburg,Edinburg (town)
+place,216,216. Town of Elkton,Elkton (town)
+place,217,217. Town of Exmore,Exmore (town)
+place,218,218. Town of Fincastle,Fincastle (town)
+place,219,219. Town of Floyd,Floyd (town)
+place,220,220. Town of Fries,Fries (town)
+place,221,221. Town of Gate City,Gate City (town)
+place,222,222. Town of Glade Spring,Glade Spring (town)
+place,223,223. Town of Glasgow,Glasgow (town)
+place,224,224. Town of Glen Lyn,Glen Lyn (town)
+place,225,225. Town of Gordonsville,Gordonsville (town)
+place,226,226. Town of Goshen,Goshen (town)
+place,227,227. Town of Gretna,Gretna (town)
+place,228,228. Town of Grottoes,Grottoes (town)
+place,229,229. Town of Grundy,Grundy (town)
+place,230,230. Town of Halifax,Halifax (town)
+place,231,231. Town of Hallwood,Hallwood (town)
+place,232,232. Town of Hamilton,Hamilton (town)
+place,233,233. Town of Haymarket,Haymarket (town)
+place,234,234. Town of Haysi,Haysi (town)
+place,235,235. Town of Herndon,Herndon (town)
+place,236,236. Town of Hillsboro,Hillsboro (town)
+place,237,237. Town of Hillsville,Hillsville (town)
+place,238,238. Holland,Holland
+place,239,239. Town of Honaker,Honaker (town)
+place,240,240. Town of Independence,Independence (town)
+place,241,241. Town of Iron Gate,Iron Gate (town)
+place,242,242. Town of Irvington,Irvington (town)
+place,243,243. Town of Ivor,Ivor (town)
+place,244,244. Town of Jarratt,Jarratt (town)
+place,245,245. Town of Jonesville,Jonesville (town)
+place,246,246. Town of Keller,Keller (town)
+place,247,247. Town of Kenbridge,Kenbridge (town)
+place,248,248. Town of Keysville,Keysville (town)
+place,249,249. Town of Kilmarnock,Kilmarnock (town)
+place,250,250. Town of LaCrosse,LaCrosse (town)
+place,251,251. Town of Lawrenceville,Lawrenceville (town)
+place,252,252. Town of Lebanon,Lebanon (town)
+place,253,253. Town of Leesburg,Leesburg (town)
+place,254,254. Town of Louisa,Louisa (town)
+place,255,255. Town of Lovettsville,Lovettsville (town)
+place,256,256. Town of Madison,Madison (town)
+place,257,257. Town of McKenney,McKenney (town)
+place,258,258. Town of Melfa,Melfa (town)
+place,259,259. Town of Middleburg,Middleburg (town)
+place,260,260. Town of Middletown,Middletown (town)
+place,261,261. Town of Mineral,Mineral (town)
+place,262,262. Town of Monterey,Monterey (town)
+place,263,263. Town of Montross,Montross (town)
+place,264,264. Town of Mount Crawford,Mount Crawford (town)
+place,265,265. Town of Mount Jackson,Mount Jackson (town)
+place,266,266. Town of Narrows,Narrows (town)
+place,267,267. Town of Nassawadox,Nassawadox (town)
+place,268,268. Town of New Castle,New Castle (town)
+place,269,269. Town of New Market,New Market (town)
+place,270,270. Town of Newsoms,Newsoms (town)
+place,271,271. Town of Nickelsville,Nickelsville (town)
+place,272,272. Town of Occoquan,Occoquan (town)
+place,273,273. Town of Onancock,Onancock (town)
+place,274,274. Town of Onley,Onley (town)
+place,275,275. Town of Orange,Orange (town)
+place,276,276. Town of Painter,Painter (town)
+place,277,277. Town of Pamplin City,Pamplin City (town)
+place,278,278. Town of Parksley,Parksley (town)
+place,279,279. Town of Pearisburg,Pearisburg (town)
+place,280,280. Town of Pembroke,Pembroke (town)
+place,281,281. Town of Pennington Gap,Pennington Gap (town)
+place,282,282. Town of Phenix,Phenix (town)
+place,283,283. Town of Pocahontas,Pocahontas (town)
+place,284,284. Town of Port Royal,Port Royal (town)
+place,285,285. Town of Pound,Pound (town)
+place,286,286. Town of Purcellville,Purcellville (town)
+place,287,287. Town of Quantico,Quantico (town)
+place,288,288. Town of Remington,Remington (town)
+place,289,289. Town of Rich Creek,Rich Creek (town)
+place,290,290. Town of Ridgeway,Ridgeway (town)
+place,291,291. Town of Round Hill,Round Hill (town)
+place,292,292. Town of Rural Retreat,Rural Retreat (town)
+place,293,293. Town of St. Charles,St. Charles (town)
+place,294,294. Town of Saint Paul,Saint Paul (town)
+place,295,295. Town of Saltville,Saltville (town)
+place,296,296. Town of Saxis,Saxis (town)
+place,297,297. Town of Scottsburg,Scottsburg (town)
+place,298,298. Town of Scottsville,Scottsville (town)
+place,299,299. Town of Shenandoah,Shenandoah (town)
+place,300,300. Town of Smithfield,Smithfield (town)
+place,301,301. Town of South Hill,South Hill (town)
+place,302,302. Town of Stanardsville,Stanardsville (town)
+place,303,303. Town of Stanley,Stanley (town)
+place,304,304. Town of Stephens City,Stephens City (town)
+place,305,305. Town of Stony Creek,Stony Creek (town)
+place,306,306. Town of Strasburg,Strasburg (town)
+place,307,307. Town of Stuart,Stuart (town)
+place,308,308. Town of Surry,Surry (town)
+place,309,309. Town of Tangier,Tangier (town)
+place,310,310. Town of Tappahannock,Tappahannock (town)
+place,311,311. Town of The Plains,The Plains (town)
+place,312,312. Town of Timberville,Timberville (town)
+place,313,313. Town of Toms Brook,Toms Brook (town)
+place,314,314. Town of Troutdale,Troutdale (town)
+place,315,315. Town of Troutville,Troutville (town)
+place,316,316. Town of Urbanna,Urbanna (town)
+place,317,317. Town of Victoria,Victoria (town)
+place,318,318. Town of Virgilina,Virgilina (town)
+place,319,319. Town of Wachapreague,Wachapreague (town)
+place,320,320. Town of Wakefield,Wakefield (town)
+place,321,321. Town of Warsaw,Warsaw (town)
+place,322,322. Town of Washington,Washington (town)
+place,323,323. Town of Waverly,Waverly (town)
+place,324,324. Town of Weber City,Weber City (town)
+place,325,325. Town of West Point,West Point (town)
+place,326,326. Whaleyville,Whaleyville
+place,327,327. Town of White Stone,White Stone (town)
+place,328,328. Town of Windsor,Windsor (town)
+place,329,329. Town of Wise,Wise (town)
+place,330,330. Town of Woodstock,Woodstock (town)
+place,331,331. Town of Hurt,Hurt (town)
+place,339,339. Town of Clinchco,Clinchco (town)
+place,340,340. Castlewood,Castlewood
+place,999,999. Unknown County,

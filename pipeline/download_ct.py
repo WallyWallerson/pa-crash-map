@@ -25,22 +25,24 @@ FIELDS = ["CrashID", "CrashDateYear", "CrashDateMonth", "DayofWeekNumeric", "Cra
           "TrafficSurfaceCondition", "IsCrashRelatedToAWorkZone"]
 
 
-def download_year(year: int, folder: Path = OUT, fetch=get_json) -> int:
-    """Saves one year and returns its number of crashes; raises if the service counts a different number."""
-    where, url = f"CrashDateYear = {year}", LAYER + "/query"
+def download_year(year: int, folder: Path = OUT, fetch=get_json, layer: str = LAYER, year_field: str = "CrashDateYear",
+                  fields: list[str] = FIELDS) -> int:
+    """Saves one year and returns its number of crashes; raises if the service counts a different number.
+    Delaware's download uses it too, with its own layer and fields."""
+    where, url = f"{year_field} = {year}", layer + "/query"
     expected = fetch({"where": where, "returnCountOnly": "true"}, url=url)["count"]
     final = folder / f"crashes_{year}.csv.gz"
     part = final.with_suffix(".part")  # a temporary name until it's complete
     saved, last = 0, -1
     with gzip.open(part, "wt", newline="", encoding="utf-8") as f:
         out = csv.writer(f)
-        out.writerow([*FIELDS, "lon", "lat"])
+        out.writerow([*fields, "lon", "lat"])
         # "the next 2,000 after the last one I got", so no row is skipped or repeated between pages
-        while page := fetch({"where": f"{where} AND OBJECTID > {last}", "outFields": ",".join(["OBJECTID", *FIELDS]),
+        while page := fetch({"where": f"{where} AND OBJECTID > {last}", "outFields": ",".join(dict.fromkeys(["OBJECTID", *fields])),
                              "orderByFields": "OBJECTID", "resultRecordCount": PAGE, "outSR": 4326}, url=url)["features"]:
             for row in page:
                 point = row.get("geometry") or {}
-                out.writerow([row["attributes"][name] for name in FIELDS] + [point.get("x"), point.get("y")])
+                out.writerow([row["attributes"][name] for name in fields] + [point.get("x"), point.get("y")])
             saved += len(page)
             last = page[-1]["attributes"]["OBJECTID"]
     if saved != expected:
