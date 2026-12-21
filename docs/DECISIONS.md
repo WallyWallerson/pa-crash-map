@@ -255,3 +255,9 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     (Delaware, Maryland and Washington, D.C. are in its South). It opens on the region of the state on screen. States without data
     are drawn as empty outlines and can't be clicked. All 50 outlines are made once by pipeline/outlines.py, so a new state only
     needs its entry in usStates.ts to appear (replaces decision 99's hand-made outlines).
+102. Delaware is added, 2010-2025 (docs/de/DATA_NOTES.md). It counts crashes, not people, like Connecticut. Its "Non-Reportable" crashes are
+    left out, and About says how many. 2009 and 2026 are left out because they are incomplete. No seat belt filter (the field misses nearly
+    all fatal crashes), no speeding or distraction filter (main cause only), no hot spots, no street names and no crash numbers. Crashes
+    outside every town are a place of their own in each county ("Outside a town").
+103. When a state changes which crashes it counts, the site says so next to everything that compares years across that date (`ruleChange` in
+    usStates.ts). Delaware's damage limit went from $1,500 to $2,000 on September 30, 2021.

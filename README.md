@@ -2,7 +2,7 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, with Connecticut, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=ct` and `?state=ma` open one state with its filters, charts and stories.
+together, with Delaware and Connecticut, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=de`, `?state=ct` and `?state=ma` open one state with its filters, charts and stories.
 
 > Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut and New York).
 
@@ -220,7 +220,7 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
-## New York and Connecticut
+## New York, Connecticut and Delaware
 
 New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 ```
@@ -233,6 +233,12 @@ python -m pipeline.download_ct
 python -m pipeline.build_ct
 python -m pipeline.summaries_ct
 python -m pipeline.tiles_ct
+```
+Delaware (`docs/de/DATA_NOTES.md`); `summaries_de` also runs `build_de`:
+```
+python -m pipeline.download_de
+python -m pipeline.summaries_de
+python -m pipeline.tiles_de
 ```
 The states' outlines, and the hexagons cut to fit inside them (once, and again when a state is added):
 ```
@@ -305,7 +311,7 @@ GitHub also runs them on every push (the **Actions** tab of the repo; `.github/w
 ## Project layout
 
 ```
-data/raw/         PennDOT zips, data/raw/census, ma, ny and ct (not in git)
+data/raw/         PennDOT zips, data/raw/census, ma, ny, ct and de (not in git)
 data/processed/   cleaned data we build (not in git)
 docs/             data dictionary PDF + our notes (docs/ma, docs/ny, docs/ct: the other states)
 pipeline/         Python data steps

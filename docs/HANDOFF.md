@@ -19,6 +19,10 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
+### Delaware, 2026-12-21 (decisions 102-103): for the visual lane
+- Delaware (`?state=de`) uses only existing classes; `style.css` wasn't touched. New: a muted note under charts and tables that compare years (`ruleChange`).
+- `web/public/share.png` shows four states and is now out of date: remake it once Delaware and Virginia are both in.
+
 ### New York and Connecticut, 2026-12-21 (decisions 91-94): for the visual lane
 - `both.html` shows New York's towns (map layer `ny`) on the hexagons' color scale, and its totals are now one small table
   (class `.compare`) instead of number cards. "Deaths" there became "Fatal crashes", which filters the dots too.

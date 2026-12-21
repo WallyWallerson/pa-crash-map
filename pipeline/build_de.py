@@ -64,7 +64,7 @@ def build(raw: Path = RAW, out: Path = PROCESSED, census: Path | None = CENSUS) 
         found = {v for (v,) in con.execute(f"select distinct {column} from counted where {column} is not null").fetchall()}
         if new := found - set(words[field]):
             raise SystemExit(f"New codes in Delaware's {column}: {sorted(new)}. Check what they mean, then add them to {VALUES}.")
-    for column in [*YES_NO.values(), "SEATBELT_USED"]:
+    for column in YES_NO.values():
         if odd := con.execute(f"select distinct {column} from counted where {column} is null or {column} not in ('Y', 'N')").fetchall():
             raise SystemExit(f"Delaware's {column} should only say Y or N, but it also has {odd}.")
     con.execute("create table word (field text, code text, word text)")
@@ -85,11 +85,12 @@ def build(raw: Path = RAW, out: Path = PROCESSED, census: Path | None = CENSUS) 
     con.execute(f"""create table crashes as select 'DE' as state, YEAR || '-' || lpad(n::text, 5, '0') as crn, YEAR::int as year,
             month(make_timestamp_ms(CRASH_DATE::bigint - 14400000))::int as month, -- saved as midnight in Delaware, which is 4 or 5 AM in UTC
             DAY_OF_WEEK::int as day_of_week, -- 1 = Sunday, like the other states
-            CRASH_TIME[1:2]::int as hour, county, coalesce(town, '{places_de.OUTSIDE} (' || county || ')') as municipality,
+            -- 0000 mostly means "no time recorded": 49% of those crashes were in daylight, against 1% of the ones from 00:01 to 00:59
+            case when CRASH_TIME <> '0000' then CRASH_TIME[1:2]::int end as hour, county, coalesce(town, '{places_de.OUTSIDE} (' || county || ')') as municipality,
             severity, weather as weather1, illumination, road_condition, collision_type,
             (severity = '{FATAL}')::int as fatal_count, (severity = '{HURT}')::int as nonfatal_injury_count,
             w.lat::double as lat, w.lon::double as lon, null::text as street, -- the data has no street names
-            {yes_no}, (SEATBELT_USED = 'N')::int as unbelted,
+            {yes_no}, -- no seat belts: SEATBELT_USED is 'N' in only 23 of 1,731 fatal crashes, so it can't be right (decision 102)
             {flag("school_bus", ["Yes, School Bus Directly Involved", "Yes, School Bus Indirectly Involved"])} as school_bus,
             {flag("cause", ["Animal in Roadway - Deer"])} as deer_related, -- only when a deer was the MAIN cause
             {flag("road_condition", ["Wet"])} as wet_road, {flag("road_condition", ["Ice/Frost"])} as icy_road,

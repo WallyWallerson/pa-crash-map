@@ -15,6 +15,8 @@ const PLAIN: Record<string, string> = {
   "Fatal Injury (K)": "Someone was killed", "Suspected Serious Injury (A)": "Someone was seriously hurt",
   "Suspected Minor Injury (B)": "Someone was hurt", "Possible Injury (C)": "Someone may have been hurt",
   "No Apparent Injury (O)": "No one appeared hurt",
+  // Delaware
+  "Fatality Crash": "Someone was killed", "Personal Injury Crash": "Someone was hurt", "Property Damage Only": "No one was hurt",
   // New York (our own words: pipeline/build_ny.py)
   killed: "Someone was killed", injured: "Someone was hurt", none: "No one was hurt",
 };
@@ -84,8 +86,9 @@ export function matchingStories(ids: string | string[] | undefined, stories: Sto
   return stories.filter((s) => wanted.includes(s.id));
 }
 
-/** `unfinished`: the years still getting reports (PennDOT: the newest; MassDOT: its "open" years). */
-export function crashCard(codes: Codes, p: CrashProps, year: number, unfinished: number | number[], agency = "PennDOT"): Card {
+/** `numbered`: false if the state doesn't publish crash numbers.
+ *  `unfinished`: the years still getting reports (PennDOT: the newest; MassDOT: its "open" years). */
+export function crashCard(codes: Codes, p: CrashProps, year: number, unfinished: number | number[], agency = "PennDOT", numbered = true): Card {
   const lines = [whenText(codes, num(p.day_of_week), num(p.month), year, num(p.hour))];
 
   const town = label(codes, "municipality", p.municipality);
@@ -113,7 +116,7 @@ export function crashCard(codes: Codes, p: CrashProps, year: number, unfinished:
   ].filter(Boolean);
   if (conditions.length) lines.push(conditions.join(" · "));
 
-  const footer = [`${p.source ?? agency} crash number ${p.crn}`]; // New York's dots have more than one source
+  const footer = [numbered ? `${p.source ?? agency} crash number ${p.crn}` : `Source: ${agency}, which publishes no crash numbers.`]; // New York's dots have more than one source
   if ([unfinished].flat().includes(year)) footer.push(`${year} data is preliminary: ${agency} is still receiving reports.`);
   return { title: severityText(codes, typeof p.severity === "string" && p.severity ? p.severity : num(p.severity)), lines, footer };
 }

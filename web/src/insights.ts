@@ -19,7 +19,7 @@ export type Ctx = {
   codes: Codes;
   years: number[];
   places: PlacesFile;
-  miles: Table; // [year, county, miles driven a day] (PennDOT)
+  miles: Table; // [year, county, miles driven a day]
   getState: () => State;
   setState: (change: Partial<State>) => void;
   measureWords: Record<Measure, string>;
@@ -108,15 +108,15 @@ export function initInsights(ctx: Ctx) {
     .map((r) => ({ code: r[1] as Code, name: placeInfo.get(`${kind}:${r[1]}`)!.name, people: r[3] as number }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const countyItems = items("county"), townItems = items("town");
-  const biggestTowns = [...townItems].sort((a, b) => b.people - a.people);
+  const biggestTowns = townItems.filter((t) => !t.name.startsWith("Outside a town")).sort((a, b) => b.people - a.people);
 
   // ----- rates (Stage 11): per 10,000 people a year, and per 100 million miles driven (counties only) -----
   const paPeople = statePeople(ctx.places); // pa = the whole state shown
-  const milesOf = new Map<number, Map<number, number>>(); // county code -> year -> miles driven a day
+  const milesOf = new Map<string, Map<number, number>>(); // county code -> year -> miles driven a day
   const paMiles = new Map<number, number>();
-  for (const [year, county, daily] of ctx.miles.rows as number[][]) {
-    if (!milesOf.has(county)) milesOf.set(county, new Map());
-    milesOf.get(county)!.set(year, daily);
+  for (const [year, county, daily] of ctx.miles.rows as [number, Code, number][]) {
+    if (!milesOf.has(String(county))) milesOf.set(String(county), new Map());
+    milesOf.get(String(county))!.set(year, daily);
     paMiles.set(year, (paMiles.get(year) ?? 0) + daily);
   }
   const milesYears = [...paMiles.keys()].sort();
@@ -125,7 +125,7 @@ export function initInsights(ctx: Ctx) {
   const noMilesText = US.miles ? `Rates per mile driven need years in ${milesSpan}.` : `No rates per mile driven for ${US.name} yet.`;
   /** Rate per 10,000 people a year (NaN if the place has no population number). */
   const peopleRate = (n: number, p: People | null, s: { from: number; to: number }) => (p ? perPeople(n, personYears(p, s.from, s.to, ctx.unfinishedYear)) : NaN);
-  /** Rate per 100 million miles driven, or null when PennDOT has no miles for one of the years. */
+  /** Rate per 100 million miles driven, or null when the state has no miles for one of the years. */
   const milesRate = (n: number, daily: Map<number, number> | undefined, s: { from: number; to: number }) => {
     const m = daily ? milesDriven(daily, s.from, s.to) : null;
     return m === null ? null : perMiles(n, m);
@@ -133,7 +133,7 @@ export function initInsights(ctx: Ctx) {
   const { year: newest, share } = ctx.unfinishedYear;
   const RATE_SOURCES = "Population: U.S. Census Bureau (the April 2020 count, then its yearly estimates; years before 2020 " +
     "use the 2020 count, years after the last estimate use that one)." +
-    (US.miles ? ` Miles driven: PennDOT Highway Statistics, all public roads in each county, ${milesSpan}.` : "") +
+    (US.miles ? ` Miles driven: ${US.milesSource}, all public roads in each county, ${milesSpan}.` : "") +
     (share < 1 ? ` ${newest} isn't over: rates count ${Math.round(share * 100)}% of that year, the part that had passed when the ` +
       "data was downloaded. Its latest crashes may still be missing, so its rate can still be a little low." : "");
 
@@ -170,6 +170,10 @@ export function initInsights(ctx: Ctx) {
     }
   }
 
+  /** What to say when these years lie on both sides of a change in which crashes the state counts, or [] if they don't. */
+  const ruleChangeNote = (from: number, to: number) => (US.ruleChange && Math.min(from, to) <= US.ruleChange.year && Math.max(from, to) >= US.ruleChange.year
+    ? [el("p", { className: "muted", textContent: US.ruleChange.text })] : []);
+
   const words = (s: State) => ctx.measureWords[s.show];
   const filteredNote = (s: State) => (isFiltered(s) ? " (matching your filters)" : "");
 
@@ -180,7 +184,8 @@ export function initInsights(ctx: Ctx) {
     const keys = byMonth ? range(1, 12) : range(s.from, s.to);
     const items = (measure: Measure) => keys.map((k) => ({ label: byMonth ? MONTHS[k - 1] : `’${String(k).slice(2)}`, value: m.get(String(k))?.[measure] ?? 0 }));
     const per = byMonth ? `per month, ${s.from}` : "per year";
-    return [columns(`Crashes ${per}`, items("crashes"), "crashes"), columns(`${ctx.measureWords.deaths} ${per}`, items("deaths"), "deaths")];
+    return [columns(`Crashes ${per}`, items("crashes"), "crashes"), columns(`${ctx.measureWords.deaths} ${per}`, items("deaths"), "deaths"),
+      ...ruleChangeNote(s.from, s.to)];
   }
 
   /** The crash clock, with a line saying how many crashes it leaves out because their hour wasn't recorded. */
@@ -218,7 +223,7 @@ export function initInsights(ctx: Ctx) {
     const leaders = [...counties].map(([code, t]) => {
       const n = t[s.show];
       const value = mode === "count" ? n : mode === "people" ? peopleRate(n, placeInfo.get(`county:${code}`)?.people ?? null, s)
-        : milesRate(n, milesOf.get(Number(code)), s)!;
+        : milesRate(n, milesOf.get(code), s)!;
       return { label: codes.county?.[code] ?? code, value: mode === "count" ? value : roundRate(value), key: code };
     }).filter((i) => i.label !== "" && Number.isFinite(i.value)) // "": MassDOT crashes with no county
       .sort((a, b) => b.value - a.value).slice(0, 10);
@@ -228,7 +233,7 @@ export function initInsights(ctx: Ctx) {
       b.setAttribute("aria-pressed", String(mode === m));
       if (m === "miles" && !milesOk) {
         b.disabled = true;
-        b.title = US.miles ? `PennDOT miles driven are here for ${milesSpan} only` : noMilesText;
+        b.title = US.miles ? `Miles driven are here for ${milesSpan} only` : noMilesText;
       }
       return b;
     }));
@@ -305,16 +310,16 @@ export function initInsights(ctx: Ctx) {
     const injuryWords = t[INJURY] === 1 ? MEASURE_ONE[INJURY] : ctx.measureWords[INJURY].toLowerCase();
     const deathWords = ctx.measureWords.deaths.toLowerCase();
     const isCounty = place.kind === "county";
-    const placeMiles = isCounty ? milesOf.get(Number(place.code)) : undefined;
+    const placeMiles = isCounty ? milesOf.get(String(place.code)) : undefined;
     const [hereMiles, paMilesRate] = [milesRate(t.crashes, placeMiles, s), milesRate(pa.crashes, paMiles, s)];
     const rateFacts = [
       info.people && el("li", { textContent: `${rateText(peopleRate(t.crashes, info.people, s))} crashes and ` +
         `${rateText(peopleRate(t.deaths, info.people, s))} ${deathWords} a year per 10,000 people (${US.name}: ` +
         `${rateText(peopleRate(pa.crashes, paPeople, s))} and ${rateText(peopleRate(pa.deaths, paPeople, s))}).` }),
       !US.miles ? el("li", { textContent: noMilesText })
-        : !isCounty ? el("li", { textContent: "No rate per mile driven: PennDOT counts miles driven for whole counties, not towns." })
+        : !isCounty ? el("li", { textContent: "No rate per mile driven: miles driven are counted for whole counties, not towns." })
         : hereMiles === null ? el("li", { textContent: noMilesText })
-        : el("li", { textContent: `${rateText(hereMiles)} crashes and ${rateText(milesRate(t.deaths, placeMiles, s)!)} deaths per ` +
+        : el("li", { textContent: `${rateText(hereMiles)} crashes and ${rateText(milesRate(t.deaths, placeMiles, s)!)} ${deathWords} per ` +
             `100 million miles driven (${US.name}: ${rateText(paMilesRate!)} and ${rateText(milesRate(pa.deaths, paMiles, s)!)}).` }),
     ].filter((x) => !!x) as HTMLElement[];
     const facts = el("ul", { className: "facts" },
@@ -356,7 +361,7 @@ export function initInsights(ctx: Ctx) {
     const [y, c] = await Promise.all([grouped(SPECS.year, s, s.from, s.to, where), grouped(SPECS.clock, s, s.from, s.to, where)]);
     const info = placeInfo.get(`${kind}:${code}`)!;
     return { name: info.name, t: total(y), grid: clockGrid(c, s.show), people: info.people, from: s.from, to: s.to, has: US.measures,
-      daily: kind === "county" ? milesOf.get(Number(code)) : undefined };
+      daily: kind === "county" ? milesOf.get(String(code)) : undefined };
   }
 
   /** A whole state from its summary files. Filters aren't used: the states' filters don't mean the same things. */
@@ -420,6 +425,7 @@ export function initInsights(ctx: Ctx) {
       el("p", { className: "muted", textContent: "This can't show that a road change caused the difference. This site has no data about road " +
         "work or how many cars pass. One spot's numbers also move a lot by chance, and a spot picked because it had many " +
         "crashes often has fewer later even if nothing changed." }),
+      ...ruleChangeNote(w.before[0], w.after[1]),
       el("p", { className: "muted", textContent: `Counts every crash ${US.agency} mapped within ${SPOT_FEET} feet of the spot (the dashed circle), so ` +
         `numbers can differ from a hot spot's card. ${changeYear} itself and years still getting reports are left out of the ` +
         "comparison. Your filters aren't used here." }),
@@ -488,7 +494,7 @@ export function initInsights(ctx: Ctx) {
           row(`${ctx.measureWords.deaths} a year per 10,000 people`, (x) => rateText(peopleRate(x.t.deaths, x.people, x))),
           ...(A.daily && B.daily ? [
             row("Crashes per 100 million miles driven", (x) => rateText(milesRate(x.t.crashes, x.daily, x) ?? NaN)),
-            row("Deaths per 100 million miles driven", (x) => rateText(milesRate(x.t.deaths, x.daily, x) ?? NaN)),
+            row(`${ctx.measureWords.deaths} per 100 million miles driven`, (x) => rateText(milesRate(x.t.deaths, x.daily, x) ?? NaN)),
           ] : []),
         ] : [])));
     const shown = mode === "states" && !(A.has.includes(s.show) && B.has.includes(s.show)) ? "crashes" : s.show;
@@ -498,7 +504,7 @@ export function initInsights(ctx: Ctx) {
       modeButtons(),
       el("div", { className: "compare-pick" }, picker(0), el("span", { textContent: "vs" }), picker(1)),
       el("p", { className: "muted", textContent: note }),
-      table,
+      table, ...(mode === "year" ? ruleChangeNote(A.from, B.from) : []),
       clock(`${A.name}: ${what} by day and hour`, A.grid, what, shared),
       clock(`${B.name}: ${what} by day and hour`, B.grid, what, shared),
       el("p", { className: "muted", textContent: "Both clocks use the same colors, so a color means the same number in either one." }),
@@ -607,7 +613,7 @@ export function initInsights(ctx: Ctx) {
 // ----- CSV download -----
 const CSV_LIMIT = 100_000;
 const CSV_COLUMNS: [string, string, string?][] = [ // [column in the file, CSV heading, code table for words]
-  ["crn", US.crnHeading], ["year", "year"], ["month", "month"], ["day_of_week", "day_of_week", "day_of_week"],
+  ...(US.crnHeading ? [["crn", US.crnHeading] as [string, string]] : []), ["year", "year"], ["month", "month"], ["day_of_week", "day_of_week", "day_of_week"],
   ["hour", "hour"], ["county", "county", "county"], ["municipality", "municipality", "municipality"], ["street", "street"],
   ["severity", "worst_injury", "severity"], ["fatal_count", US.words ? "fatal_crash" : "people_killed"],
   US.words ? ["nonfatal_injury_count", "injury_crash"] : US.key === "pa" ? ["serious_injury_count", "people_seriously_injured"] : ["nonfatal_injury_count", "people_injured"],

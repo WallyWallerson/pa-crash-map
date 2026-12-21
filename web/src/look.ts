@@ -135,7 +135,7 @@ export function showCrashCards(map: MapLibreMap, popup: Popup, features: MapGeoJ
   let index = 0;
   const render = () => {
     const f = crashes[index], from = source(f);
-    const card = crashCard(from.codes, f.properties as CrashProps, from.year, from.unfinished, from.us.agency);
+    const card = crashCard(from.codes, f.properties as CrashProps, from.year, from.unfinished, from.us.agency, from.us.mapOnly || from.us.crnHeading !== "");
     const box = el("div", { className: "card" });
     if (crashes.length > 1) {
       const arrow = (text: string, label: string, step: number) => {
