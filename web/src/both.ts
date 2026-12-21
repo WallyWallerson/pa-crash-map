@@ -213,6 +213,7 @@ map.getCanvas().addEventListener("keydown", (e) => {
 });
 
 // ---------- the panel ----------
+if (innerWidth <= 640) $<HTMLDetailsElement>("panel").open = false; // phones: start with the whole map visible
 for (const id of ["from", "to"]) {
   const select = $<HTMLSelectElement>(id);
   for (const y of YEARS) {
