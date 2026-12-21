@@ -111,7 +111,7 @@ button { transition: background-color 140ms ease, border-color 140ms ease, color
 }
 .about-button:hover { color: var(--text); border-color: var(--glass-line-strong); }
 
-/* State picker: a button with the state's outline, which opens a small clickable map */
+/* State picker: a button with the state's outline, which opens a small clickable map of one region at a time */
 .state-picker { margin-right: auto; }
 .state-button {
   display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
@@ -127,18 +127,21 @@ button { transition: background-color 140ms ease, border-color 140ms ease, color
   position: fixed; inset: auto; margin: 0; width: min(300px, calc(100vw - 16px)); padding: 14px;
   border-radius: 16px; color: var(--text); background: var(--glass-elevated);
 }
-.state-menu svg { display: block; width: 100%; }
-.state-menu path { fill: var(--active-bg); stroke: var(--glass-line-strong); stroke-width: 0.7; stroke-linejoin: round; transition: fill 140ms ease; }
-.state-menu text { font-size: 8px; font-weight: 650; text-anchor: middle; fill: var(--text); pointer-events: none; }
+.state-menu svg { display: block; width: 100%; height: min(230px, 40vh); }
+.state-menu .segmented { margin: 8px 0 12px; }
+.state-menu path { fill: none; stroke: var(--glass-line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: fill 140ms ease; }
+.state-menu a path { fill: var(--active-bg); }
+.state-menu text { font-weight: 650; text-anchor: middle; fill: var(--text); pointer-events: none; }
 .state-menu .on path { fill: var(--accent); stroke: var(--glass-elevated); }
 .state-menu .on text { fill: var(--on-accent); }
 .state-menu .hot path { fill: var(--series); stroke: var(--glass-elevated); }
 .state-menu .hot text { fill: #fff; }
-.state-menu nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 12px; }
+.state-menu nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.state-menu div nav { margin-top: 12px; }
 .state-menu nav a {
   padding: 7px 10px; border-radius: 9px; font-size: 13px; font-weight: 500; color: var(--text); text-decoration: none;
 }
-.state-menu nav a:first-child { grid-column: 1 / -1; }
+.state-menu nav a[data-state="all"] { grid-column: 1 / -1; }
 .state-menu nav a.hot { background: var(--hover); }
 .state-menu nav a[aria-current] { background: var(--active-bg); font-weight: 650; }
 

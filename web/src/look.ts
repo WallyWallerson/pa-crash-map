@@ -5,7 +5,7 @@ import { crashCard, type Codes, type CrashProps } from "./card";
 import { hexBoundary } from "./hexgrid";
 import type { Measure } from "./state";
 import { legendLabels } from "./stats";
-import { OUTLINE_BOX, OUTLINES } from "./outlines";
+import { OUTLINES, REGIONS } from "./outlines";
 import { $, el, fresh, yearsText } from "./ui";
 import { STATES, type UsState } from "./usStates";
 
@@ -181,22 +181,26 @@ export function setBorderTheme(map: MapLibreMap, light: boolean) {
 }
 
 // ---------- the state picker ----------
+/** The part of the drawing (x, y, width, height) that holds these states' outlines, with a little room around it. */
+export function outlineBox(states: string[]): number[] {
+  const n = states.flatMap((key) => OUTLINES[key].path.match(/-?\d+/g)!.map(Number)), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2);
+  const west = Math.min(...xs), north = Math.min(...ys), wide = Math.max(...xs) - west, high = Math.max(...ys) - north, room = Math.max(wide, high) * 0.02;
+  return [west - room, north - room, wide + 2 * room, high + 2 * room];
+}
+
 /** The button next to the site's name: says which state is on screen, and opens a small map to pick another one. `current`:
- *  the state on screen, null for all of them. Each state is a fresh page: filters and years mean different things per state. */
+ *  the state on screen, null for all of them. The map shows one region of the country at a time, starting with the one on screen.
+ *  Each state is a fresh page: filters and years mean different things per state. */
 export function statePicker(current: UsState["key"] | null) {
   const states = Object.values(STATES), name = current ? STATES[current].name : "All states";
+  const inRegion = (region: string) => states.filter((us) => REGIONS[region].includes(us.key));
   // a state with no page of its own: show it on the all-states map
   const href = (us: UsState) => (us.mapOnly ? `${current ? "./both.html" : ""}#6.2/42.9/-75.8` : `./?state=${us.key}`);
-  const svg = (box: number[], inside: string) => `<svg viewBox="${box.join(" ")}" aria-hidden="true">${inside}</svg>`;
-  const path = (us: UsState) => `<path d="${OUTLINES[us.key].path}"/>`;
-  const whole = [-1, -1, OUTLINE_BOX[0] + 2, OUTLINE_BOX[1] + 2];
-  let box = whole;
-  if (current) { // the button's little icon: zoom in on this state's outline
-    const n = OUTLINES[current].path.match(/[\d.]+/g)!.map(Number), xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2);
-    box = [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) - Math.min(...xs) + 2, Math.max(...ys) - Math.min(...ys) + 2];
-  }
+  const svg = (keys: string[], inside: string) => `<svg viewBox="${outlineBox(keys).join(" ")}" aria-hidden="true">${inside}</svg>`;
+  const path = (key: string) => `<path d="${OUTLINES[key].path}"/>`;
   const button = el("button", { type: "button", className: "state-button glass pill" });
-  button.innerHTML = `${svg(box, current ? path(STATES[current]) : states.map(path).join(""))}<span></span>`;
+  const onButton = current ? [current] : states.map((us) => us.key); // its little icon
+  button.innerHTML = `${svg(onButton, onButton.map(path).join(""))}<span></span>`;
   button.querySelector("span")!.textContent = name;
   button.setAttribute("aria-label", `Showing ${name}. Pick another state`);
 
@@ -207,10 +211,22 @@ export function statePicker(current: UsState["key"] | null) {
     return a;
   };
   const menu = el("div", { id: "state-menu", className: "state-menu glass", popover: "auto" });
-  // the little map is for the mouse and fingers; the list under it says the same to keyboards and screen readers
-  menu.innerHTML = svg(whole, states.map((us) => `<a href="${href(us)}" data-state="${us.key}" tabindex="-1"${!current || us.key === current ? ' class="on"' : ""}>
-    ${path(us)}<text x="${OUTLINES[us.key].label[0]}" y="${OUTLINES[us.key].label[1]}">${us.key.toUpperCase()}</text></a>`).join(""));
-  menu.append(el("nav", {}, link("all", "All states together", "./both.html", !current), ...states.map((us) => link(us.key, us.name, href(us), us.key === current))));
+  const tabs = el("div", { className: "segmented" }), region = el("div");
+  tabs.setAttribute("role", "group");
+  tabs.setAttribute("aria-label", "Region");
+  const showRegion = (shown: string) => {
+    for (const tab of tabs.querySelectorAll("button")) tab.setAttribute("aria-pressed", String(tab.textContent === shown));
+    const here = inRegion(shown), size = Math.max(...outlineBox(REGIONS[shown]).slice(2)) / 27; // letters: the same size in every region
+    // the little map is for the mouse and fingers; the list under it says the same to keyboards and screen readers
+    region.innerHTML = svg(REGIONS[shown], REGIONS[shown].filter((key) => !here.some((us) => us.key === key)).map(path).join("") + here.map((us) =>
+      `<a href="${href(us)}" data-state="${us.key}" tabindex="-1"${!current || us.key === current ? ' class="on"' : ""}>
+      ${path(us.key)}<text x="${OUTLINES[us.key].label[0]}" y="${OUTLINES[us.key].label[1]}" dy="0.35em" style="font-size:${size}px">${us.key.toUpperCase()}</text></a>`).join(""));
+    region.append(here.length ? el("nav", {}, ...here.map((us) => link(us.key, us.name, href(us), us.key === current)))
+      : el("p", { className: "muted", textContent: `No states from the ${shown} on this site yet.` }));
+  };
+  tabs.append(...Object.keys(REGIONS).map((text) => el("button", { type: "button", textContent: text, onclick: () => showRegion(text) })));
+  showRegion(Object.keys(REGIONS).find((r) => !current || REGIONS[r].includes(current))!);
+  menu.append(el("nav", {}, link("all", "All states together", "./both.html", !current)), tabs, region);
   // pointing at a state lights up both its shape and its name
   const light = (key?: string) => { for (const a of menu.querySelectorAll<HTMLElement>("[data-state]")) a.classList.toggle("hot", a.dataset.state === key || key === "all"); };
   menu.onpointerover = (e) => light((e.target as Element).closest<HTMLElement>("[data-state]")?.dataset.state);

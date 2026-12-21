@@ -9,6 +9,8 @@ import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
 import { PART_BYTES, readParts } from "./tiles";
 import { hexBoundary, hexFlatKm2 } from "./hexgrid";
+import { hexShapes, outlineBox } from "./look";
+import { OUTLINES, REGIONS } from "./outlines";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
 import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, statePeople, type People } from "./rates";
 import { spotCard, spotShapes, type Hotspots, type Spot } from "./hotspots";
@@ -169,6 +171,21 @@ describe("downloads", () => {
   });
 });
 
+describe("state picker", () => {
+  test("every state on the site is in one region and has an outline", () => {
+    for (const key of Object.keys(STATES)) {
+      expect(Object.values(REGIONS).filter((states) => states.includes(key))).toHaveLength(1);
+      expect(OUTLINES[key].path).toMatch(/^M.*Z$/);
+    }
+  });
+
+  test("the drawing's box holds the whole outline, also left of and above zero", () => {
+    const [x, y, wide, high] = outlineBox(["pa"]), [labelX, labelY] = OUTLINES.pa.label;
+    expect(x < labelX && labelX < x + wide && y < labelY && labelY < y + high).toBe(true);
+    expect(wide / high).toBeGreaterThan(1.3); // Pennsylvania is wider than it is tall
+  });
+});
+
 describe("hexagons", () => {
   // Same hexagon as tests/test_hexgrid.py: the pipeline puts Harrisburg (40.2732, -76.8867) in "-3555,1768".
   const ring = hexBoundary("-3555,1768", 7);
@@ -177,6 +194,13 @@ describe("hexagons", () => {
     const lons = ring.map((p) => p[0]), lats = ring.map((p) => p[1]);
     expect(Math.min(...lons) < -76.8867 && -76.8867 < Math.max(...lons)).toBe(true);
     expect(Math.min(...lats) < 40.2732 && 40.2732 < Math.max(...lats)).toBe(true);
+  });
+
+  test("a cut hexagon keeps its numbers, and one outside the state isn't drawn", () => {
+    const t = { crashes: 5, deaths: 0, serious_injuries: 0, injuries: 0 }, cut: GeoJSON.Geometry = { type: "Polygon", coordinates: [] };
+    const { features } = hexShapes(7, new Map([["0,0", t], ["1,0", t], ["2,0", t]]), { "1,0": cut, "2,0": null });
+    expect(features).toHaveLength(2);
+    expect(features[1]).toMatchObject({ properties: t, geometry: cut });
   });
 
   test("straight, not tilted: a corner points up and two sides stand straight up and down", () => {
