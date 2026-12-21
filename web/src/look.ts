@@ -163,11 +163,13 @@ const borderColors = (light: boolean) => (light ? ["#fff", "#1c2230"] : ["#000",
  *  hexagon color. On the light map it's the other way around. only: one state's outline instead of all of them. */
 export function addStateBorders(map: MapLibreMap, only?: UsState["key"], light = false, under?: string) {
   map.addSource("borders", { type: "geojson", data: new URL(fresh("data/borders.geojson"), document.baseURI).href });
+  // simplified shapes look rough up close, so they fade out where the dots start (the background map has its own thin border)
+  const fade = (most: number) => ["interpolate", ["linear"], ["zoom"], DOT_ZOOM - 2, most, DOT_ZOOM, 0] as ExpressionSpecification;
   const [edge, line] = borderColors(light), layout = { "line-cap": "round", "line-join": "round" } as const;
   const filter = (only ? ["in", only, ["get", "states"]] : true) as ExpressionSpecification; // "ct,ma" = the border between those two
-  map.addLayer({ id: BORDER_LAYERS[0], type: "line", source: "borders", filter, layout, paint: { "line-color": edge, "line-opacity": 0.6, "line-blur": 2,
+  map.addLayer({ id: BORDER_LAYERS[0], type: "line", source: "borders", maxzoom: DOT_ZOOM, filter, layout, paint: { "line-color": edge, "line-opacity": fade(0.6), "line-blur": 2,
     "line-width": ["interpolate", ["linear"], ["zoom"], 5, 3.5, 12, 7] } }, under);
-  map.addLayer({ id: BORDER_LAYERS[1], type: "line", source: "borders", filter, layout, paint: { "line-color": line, "line-opacity": 0.9,
+  map.addLayer({ id: BORDER_LAYERS[1], type: "line", source: "borders", maxzoom: DOT_ZOOM, filter, layout, paint: { "line-color": line, "line-opacity": fade(0.9),
     "line-width": ["interpolate", ["linear"], ["zoom"], 5, 1.1, 12, 2.4] } }, under);
 }
 
