@@ -22,17 +22,15 @@ Run on its own:   python -m pipeline.hotspots_ma
 
 import re
 
+from pipeline.build_ma import EMPTY_ROUTE, EMPTY_ROUTE_KEEP
 from pipeline.hotspots import TOP_N, TOP_TYPES
-
-# " Rte" with no route number after it (sometimes a direction letter), right before " / " or the end
-EMPTY_ROUTE = re.compile(r"\s+Rte(\s+[NSEW]B?)?(?=\s*/|$)")
 
 
 def clean_name(street: str | None) -> str:
     """MassDOT's Roadway words as an intersection name: "BRIDGE ST Rte / DAMON RD Rte" -> "BRIDGE ST & DAMON RD"."""
     if not street:
         return "Unnamed intersection"
-    parts = [re.sub(r"\s+", " ", EMPTY_ROUTE.sub("", p.strip())).strip() for p in street.split("/")]
+    parts = [re.sub(r"\s+", " ", p).strip() for p in re.sub(EMPTY_ROUTE, EMPTY_ROUTE_KEEP, street).split("/")]
     return " & ".join(p for p in parts if p) or "Unnamed intersection"
 
 

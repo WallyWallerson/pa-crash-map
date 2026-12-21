@@ -188,3 +188,12 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     twice. Both states now write their per-year crash files with one shared function (summaries.write_crash_files),
     which stops the build if a file has more than one row group (Near me privacy, decision 76). Massachusetts' files
     had two row groups in most years before this.
+82. Massachusetts streets: MassDOT often ends a street with "Rte" and no route number ("MAIN ST Rte"), and writes the
+    same street without it too. 365,000 crashes had it, so one street counted as two in "Streets with the most
+    crashes" (Falmouth Rd in Barnstable, 2022-2026: 596 + 167 instead of 763). build_ma.py now drops an empty "Rte"
+    (EMPTY_ROUTE, the rule hot spots already used, decision 78); real routes ("Rte 90 E") stay. Different spellings
+    ("MAIN ST", "MAIN STREET") are NOT merged: that would be a guess. Massachusetts population now comes from the
+    same Census file as Pennsylvania's (sub-est2025.csv); the old one was no longer downloaded, so a new computer
+    couldn't build Massachusetts.
+83. If the background map's server (OpenFreeMap) is down, both pages switch to a plain dark background and still show
+    the crashes (ui.ts, plainMapIfDown). Before, the page stayed empty with no message.

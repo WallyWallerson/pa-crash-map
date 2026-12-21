@@ -125,11 +125,11 @@ npm run dev
 ```
 and open http://localhost:5173.
 
-`npm run build` makes the finished site in `web/dist/` (about 345 MB, mostly map tiles), and `npm test` runs
+`npm run build` makes the finished site in `web/dist/` (about 710 MB, mostly map tiles), and `npm test` runs
 the website tests.
 
 Shortcut, to run the website without rebuilding the data: copy the finished data files from the live site
-(the `gh-pages` branch, about 335 MB) into `web/public`. These work the same on Mac and Windows (Windows 10 and
+(the `gh-pages` branch, about 700 MB) into `web/public`. These work the same on Mac and Windows (Windows 10 and
 later come with `tar`); the file in between keeps PowerShell from garbling the data on the way:
 ```
 git fetch --depth 1 origin gh-pages
@@ -196,6 +196,8 @@ python -m pipeline.build_ma
 python -m pipeline.summaries_ma
 python -m pipeline.tiles_ma
 ```
+The first command skips years you already have. To get MassDOT's newest numbers, name the years:
+`python -m pipeline.download_ma 2024 2025 2026`.
 `build_ma` writes `docs/ma/DATA_QUALITY.md`; read it after a rebuild. MassDOT keeps changing its "open" years
 (2024-2026 now) every night, so their numbers move a little between rebuilds. Its 58 stray crashes from 2000-2001 are
 left out (decision 81).
@@ -241,7 +243,8 @@ and open http://localhost:4173/pa-crash-map/.
 Limits to know (GitHub Pages, free): the site must stay under 1 GB (with both states it's about 715 MB, so about
 290 MB is left: each new year adds roughly 15-20 MB for Pennsylvania and 10-13 MB for Massachusetts), no single
 file over 100 MB (the biggest is about 15 MB), and about 100 GB of downloads a month (a first visit is about
-2.4 MB, so roughly 40,000 visits).
+2.4 MB, so roughly 40,000 visits). `npm run deploy` checks both sizes, and that every year's files are there,
+before it uploads anything.
 
 ## Add a new year of data
 
@@ -250,7 +253,9 @@ PennDOT adds a new year about once a year, and keeps adding late reports to the 
    To update the preliminary year, just replace its zip: a changed zip is unzipped again (decision 59).
 2. Add PennDOT's published totals for any finished year to `pipeline/published_totals.csv`.
 3. Rebuild everything: `python -m pipeline.build` (data, website files and map tiles for both states; it takes
-   a while). For new Massachusetts data, run `python -m pipeline.download_ma` first.
+   a while). For new Massachusetts data, first run
+   `python -m pipeline.download_ma 2024 2025 2026` (the open years, plus any new one; without years it only
+   downloads the ones you don't have yet).
    Read `docs/DATA_QUALITY.md` to check the new year looks right. If a guided tour's story is no longer true,
    the build stops and says which one.
 4. Run the tests: `pytest` and `npm --prefix web test`.

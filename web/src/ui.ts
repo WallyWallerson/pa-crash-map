@@ -1,4 +1,5 @@
 // Small page helpers shared by the map, the charts and the side panels.
+import type { MapLibreMap } from "maplibre-gl";
 
 declare const __BUILD__: string; // set in vite.config.ts
 /** A data file's address with this build's tag (?v=...). The files keep their names on every publish, and
@@ -17,6 +18,25 @@ const loaded = new Map<string, Promise<unknown>>();
 export function loadOnce<T>(path: string): Promise<T> {
   if (!loaded.has(path)) loaded.set(path, loadJson<T>(path).catch((err) => { loaded.delete(path); throw err; }));
   return loaded.get(path) as Promise<T>;
+}
+
+/** Shows why the page can't start (say, no signal) instead of leaving it empty. Use it as .catch(cantStart). */
+export function cantStart(err: Error): never {
+  $("status").textContent = `The crash data didn't load (${err.message}). Check your connection, then reload the page.`;
+  throw err;
+}
+
+/** Our crashes are drawn once the background map has loaded. If its server is down, use a plain background instead,
+ *  so the crashes still show. (Before the first style loads, the only thing that can fail is that style.) */
+export function plainMapIfDown(map: MapLibreMap) {
+  let styled = false;
+  map.once("style.load", () => { styled = true; });
+  map.on("error", (e) => {
+    console.error(e.error); // MapLibre stops printing errors itself once something listens for them
+    if (styled) return;
+    styled = true;
+    map.setStyle({ version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#0b0b0d" } }] });
+  });
 }
 
 /** "2024" or "2021–2025". */

@@ -1,9 +1,9 @@
 // Vitest tests for the trickiest website logic: the address bar and the crash card words.
 import { describe, expect, test, vi } from "vitest";
-import { crashCard, hourText, matchingStories, whenText, wordsAsCodes, type Codes, type Story } from "./card";
+import { crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
 import { STATES, inState, sharedYears, sqlValue, stateFromSearch } from "./usStates";
-import { colorBreaks, legendLabels, sumTable, toCsv } from "./stats";
+import { colorBreaks, findPlace, legendLabels, sumTable, toCsv } from "./stats";
 import { loadOnce } from "./ui";
 import { hexBoundary } from "./hexgrid";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
@@ -13,6 +13,10 @@ import { spotCard, spotShapes, type Hotspots, type Spot } from "./hotspots";
 const YEARS = Array.from({ length: 20 }, (_, i) => 2006 + i); // 2006-2025
 
 describe("address bar", () => {
+  test("names every object has, like constructor, aren't filters", () => {
+    expect(parseState("?sev=constructor,killed,toString", [2024, 2025]).severity).toEqual(["killed"]);
+  });
+
   test("no settings = 2021-2025, every crash", () => {
     expect(parseState("", YEARS)).toEqual({ from: 2021, to: 2025, show: "crashes", severity: [], flags: [], hour: null });
   });
@@ -64,6 +68,10 @@ const CODES: Codes = {
 };
 
 describe("crash card", () => {
+  test("street names keep a small s after an apostrophe", () => {
+    expect(titleCase("BEARSE'S WAY & O'HARA ST")).toBe("Bearse's Way & O'Hara St");
+  });
+
   test("hours", () => {
     expect([0, 1, 11, 12, 17, 23].map(hourText)).toEqual(
       ["around midnight", "around 1 AM", "around 11 AM", "around noon", "around 5 PM", "around 11 PM"]);
@@ -125,6 +133,22 @@ describe("chart math", () => {
   test("CSV keeps commas, quotes and spreadsheet formulas safe", () => {
     expect(toCsv(["street", "n"], [['MAIN ST & "A" ST, NORTH', -3], ["=HYPERLINK()", null], ["-2+3+cmd|' /C calc'!A0", -75.16]]))
       .toBe('street,n\r\n"MAIN ST & ""A"" ST, NORTH",-3\r\n\'=HYPERLINK(),\r\n\'-2+3+cmd|\' /C calc\'!A0,-75.16\r\n');
+  });
+});
+
+describe("search", () => {
+  const places = new Map([
+    ["town:1", { name: "York City, York County", population: 44_800 }],
+    ["town:2", { name: "York Township, York County", population: 29_600 }],
+    ["town:3", { name: "Pittsburgh City, Allegheny County", population: 303_000 }],
+  ]);
+  test("capitals and the rest of the name don't matter; the place with the most people wins", () => {
+    expect(findPlace("  pittsburgh ", places)).toBe("town:3");
+    expect(findPlace("york", places)).toBe("town:1");
+    expect(findPlace("York township, york county", places)).toBe("town:2");
+  });
+  test("half a word or an unknown name finds nothing", () => {
+    for (const text of ["pitt", "Boston", " "]) expect(findPlace(text, places)).toBeUndefined();
   });
 });
 

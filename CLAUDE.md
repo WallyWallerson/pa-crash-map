@@ -34,7 +34,8 @@ python -m pipeline.build       # everything: zips -> data/processed/crashes.parq
 python -m pipeline.summaries   # only web/public/data/* (JSON, hexagons, crash parquet files, places, hot spots, stories)
 python -m pipeline.tiles       # only web/public/tiles/<year>.pmtiles (tippecanoe; through WSL on Windows)
 python -m pipeline.miles       # re-read PennDOT miles-driven PDFs into pipeline/county_miles.csv (needs pdftotext)
-python -m pipeline.download_ma # MassDOT crashes from its ArcGIS REST service (no account) into data/raw/ma
+python -m pipeline.download_ma # MassDOT crashes from its ArcGIS REST service (no account) into data/raw/ma; skips years
+                               # already there, so name the open years to refresh them: ... download_ma 2024 2025 2026
 python -m pipeline.summaries_ma  # only web/public/data/ma/*; pipeline.tiles_ma for web/public/tiles/ma
 pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py
 ```
@@ -45,7 +46,7 @@ Website (from `web/`, or use `npm --prefix web ...` from the root):
 npm run dev                    # http://localhost:5173
 npm test                       # vitest (all tests are in src/logic.test.ts)
 npx vitest run -t "near me"    # tests whose name matches
-npm run build                  # tsc --noEmit + vite build -> web/dist (~350 MB, mostly tiles)
+npm run build                  # tsc --noEmit + vite build -> web/dist (~710 MB, mostly tiles)
 npm run preview -- --base /pa-crash-map/   # the built site as GitHub Pages serves it
 npm run deploy                 # build, then force-push web/dist to the gh-pages branch (= publish the live site)
 ```

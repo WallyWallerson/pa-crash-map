@@ -3,19 +3,32 @@
 // Run it with `npm run deploy` (from web/), which builds the site first.
 //
 // The branch only ever holds the newest site: each run replaces it (a "force push"), so old copies of the
-// 350 MB of map data don't pile up in the repo. The code itself lives on "main" and is never touched here.
+// 700 MB of map data don't pile up in the repo. The code itself lives on "main" and is never touched here.
 import { execFileSync } from "node:child_process";
-import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 
 const run = (cmd, args, cwd = ".") => execFileSync(cmd, args, { cwd, stdio: ["ignore", "pipe", "inherit"] }).toString().trim();
 
 if (!existsSync("dist/index.html")) throw new Error("No web/dist yet: run `npm run build` first.");
 // The deploy REPLACES the live site, and the data isn't in git: a computer without it would publish a site with
 // no map data. Stop instead (README, "Run the website", shows how to get the data).
-for (const need of ["dist/data/meta.json", "dist/data/hex", "dist/data/crashes", "dist/tiles",
-  "dist/data/ma/meta.json", "dist/data/ma/hex", "dist/data/ma/crashes", "dist/tiles/ma"]) { // ?state=ma too
-  if (!existsSync(need)) throw new Error(`${need} is missing, so this would publish a site with no data. Stopped; nothing was uploaded.`);
+const check = (need) => {
+  if (!existsSync(need)) throw new Error(`${need} is missing, so this would publish a site with missing data. Stopped; nothing was uploaded.`);
+};
+for (const us of ["", "ma/"]) { // Pennsylvania, then Massachusetts
+  check(`dist/data/${us}meta.json`);
+  for (const year of JSON.parse(readFileSync(`dist/data/${us}meta.json`, "utf8")).years) { // every year the site offers
+    for (const need of [`tiles/${us}${year}.pmtiles`, `data/${us}crashes/${year}.parquet`,
+      ...[5, 6, 7].map((r) => `data/${us}hex/r${r}/${year}.json`)]) check(`dist/${need}`);
+  }
 }
+// GitHub Pages' limits: 1 GB for the whole site, 100 MB for one file (README, "Put the site online").
+const files = readdirSync("dist", { recursive: true }).map((f) => ({ f, stat: statSync(`dist/${f}`) })).filter(({ stat }) => stat.isFile());
+const size = files.reduce((sum, { stat }) => sum + stat.size, 0);
+console.log(`The site is ${(size / 1e6).toFixed(0)} MB (GitHub Pages allows 1,000 MB).`);
+if (size > 1e9) throw new Error("The site is too big for GitHub Pages. Stopped; nothing was uploaded.");
+const big = files.find(({ stat }) => stat.size > 100e6);
+if (big) throw new Error(`${big.f} is over 100 MB, which GitHub refuses. Stopped; nothing was uploaded.`);
 const origin = run("git", ["remote", "get-url", "origin"]); // the GitHub repo this folder is linked to
 
 rmSync("dist/.git", { recursive: true, force: true }); // start clean if an earlier run stopped halfway

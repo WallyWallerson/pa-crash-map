@@ -24,7 +24,8 @@ export function columns(title: string, items: Item[], valueName: string) {
   const picture = el("div", { className: "columns" }, ...items.map((item, n) => {
     const col = el("div", { className: "col", title: `${item.label}: ${fmt(item.value)} ${valueName}` },
       el("span", { className: "col-value", textContent: show.has(n) ? fmt(item.value) : "" }),
-      Object.assign(el("span", { className: "col-bar" }), { style: `height:${(item.value / max) * 100}%` }),
+      // 18px: the number above the bar (.col-value in style.css). Without it, all tall bars were squeezed to one height.
+      Object.assign(el("span", { className: "col-bar" }), { style: `height:calc(${item.value / max} * (100% - 18px))` }),
       el("span", { className: "col-label", textContent: item.label }));
     col.addEventListener("mouseenter", () => { readout.textContent = `${item.label}: ${fmt(item.value)}`; });
     return col;

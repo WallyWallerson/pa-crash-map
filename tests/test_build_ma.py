@@ -59,6 +59,12 @@ def test_one_row_per_crash_with_pa_style_fields(tmp_path):
     assert r.location_status == "ok"
 
 
+def test_empty_route_words_are_dropped_from_streets(tmp_path):
+    streets = {"1": "MAIN ST Rte", "2": "BRIDGE ST Rte / DAMON RD Rte N", "3": "Rte 90 E", "4": "FALMOUTH RD RTE 28 Rte ", "5": ""}
+    _, df = build_from(tmp_path, {2025: [crash(n, RDWY=s) for n, s in streets.items()]})
+    assert [df[n].street for n in streets] == ["MAIN ST", "BRIDGE ST / DAMON RD", "Rte 90 E", "FALMOUTH RD RTE 28", None]
+
+
 def test_no_private_columns(tmp_path):
     _, df = build_from(tmp_path, {2025: [crash("1")]})
     columns = {c.upper() for c in vars(df["1"])}

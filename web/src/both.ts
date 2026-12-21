@@ -14,7 +14,7 @@ import { hexBoundary } from "./hexgrid";
 import { parseState, stateToSearch, yearRange, type State } from "./state";
 import { colorBreaks, legendLabels, sumTable, type Table } from "./stats";
 import { STATES, sharedYears, type UsState } from "./usStates";
-import { $, el, fmt, fresh, loadJson, loadOnce, yearsText } from "./ui";
+import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, yearsText } from "./ui";
 import "./style.css";
 
 addProtocol("pmtiles", new Protocol().tile);
@@ -50,7 +50,7 @@ async function loadSide(us: UsState): Promise<Side> {
     : wordsAsCodes(await loadJson<Record<string, string[]>>(data(us, "labels.json")), await loadJson<Table>(data(us, "places.json")));
   return { us, meta, codes, byYear, unfinished: meta.open_years ?? [meta.preliminary_year] };
 }
-const SIDES = await Promise.all([loadSide(STATES.pa), loadSide(STATES.ma)]);
+const SIDES = await Promise.all([loadSide(STATES.pa), loadSide(STATES.ma)]).catch(cantStart);
 const YEARS = sharedYears(...SIDES.map((s) => s.meta.years));
 let state: State = parseState(location.search, YEARS, STATES.pa);
 const shown = (): Shown => (state.show === "deaths" ? "deaths" : "crashes");
@@ -73,6 +73,7 @@ const map = new MapLibreMap({
   fitBoundsOptions: { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 },
   hash: true,
 });
+plainMapIfDown(map);
 map.addControl(new NavigationControl(), "top-right");
 
 // ---------- hexagons: one layer per size, both states' totals in it ----------
@@ -115,8 +116,14 @@ let hexRun = 0;
 /** Builds the hexagon size for the current zoom (only that one, like main.ts), then colors it. */
 async function updateHexes() {
   const res = hexRes();
-  if (!res) return updateLegend();
   const key = `${state.from}-${state.to}`, run = ++hexRun;
+  for (const other of Object.keys(hexKey).map(Number)) {
+    // sizes built for other years are emptied, so zooming never shows old numbers under the new years
+    if (other === res || hexKey[other] === key) continue;
+    delete hexKey[other];
+    map.getSource<GeoJSONSource>(`hex${other}`)!.setData({ type: "FeatureCollection", features: [] });
+  }
+  if (!res) return updateLegend();
   if (hexKey[res] !== key) {
     const totals = await hexTotals(res, state);
     if (run !== hexRun) return; // a newer change won
@@ -174,7 +181,10 @@ function updateDots() {
 // ---------- crash cards ----------
 const popup = new Popup({ maxWidth: "300px" });
 function showCards(features: MapGeoJSONFeature[], at: LngLat) {
-  const crashes = [...new Map(features.map((f) => [`${f.layer.id}:${f.properties.crn}`, f])).values()]; // tiles can repeat one
+  const fatal = (f: MapGeoJSONFeature) =>
+    Number(dotLayers.get(f.layer.id)!.side.us.severityGroups.killed!.values.includes(f.properties.severity));
+  const crashes = [...new Map(features.map((f) => [`${f.layer.id}:${f.properties.crn}`, f])).values()] // tiles can repeat one
+    .sort((a, b) => fatal(b) - fatal(a)); // fatal crashes first, as in main.ts
   let index = 0;
   const render = () => {
     const f = crashes[index];

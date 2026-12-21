@@ -13,33 +13,19 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 
 ---
 
-## Current Repo State (Snapshot: 2026-12-18)
+## Current Repo State (Snapshot: 2026-12-21)
 
-- **Active branch in `C:\Users\walte\Projects\pa-crash-map`**: `add-massachusetts` (uncommitted MA pipeline + `usStates.ts` + PA/MA switcher).
-- **Separate worktree `.claude/worktrees/new-features`**: `new-features` branch (Stages 9–12: intersection hot spots, safety stories, VMT crash rates, "Near me").
-- **Remote `origin/main`**: Ahead of both local branches with the hexagon cross-fade commit (`Hexagons never vanish while zooming, fade between sizes; audit fixes`).
+- Everything is on `main`: Massachusetts, Stages 9-12 and the "both states" page are merged. The old backlog (merging,
+  Massachusetts data, README, size check) is done. The site is about 712 MB of GitHub Pages' 1,000 MB.
+- `.claude/worktrees/new-features` is an old, already merged worktree.
 
----
-
-## Backlog for Claude (Non-Visual Tasks)
-
-Everything below is outside visual design and queued for Claude:
-
-1. **Git Branch Reconciliation & Merging**
-   - Rebase or merge `origin/main` (hexagon `0.35s` cross-fade, `loadOnce` hex caching, deploy guard) into `add-massachusetts` and `new-features`.
-   - Combine `add-massachusetts` (`usStates.ts` multi-state architecture) with `new-features` (Stages 9–12: hot spots, stories, VMT rates, Near Me) cleanly into `main`.
-2. **Massachusetts (`add-massachusetts`) Data & Logic Completion**
-   - Verify MassDOT data dictionary for serious-injury classification (currently `usStates.ts` omits `serious_injuries` for MA).
-   - Run full MA pipeline (`pipeline/download_ma.py`, `build_ma.py`, `places_ma.py`, `summaries_ma.py`, `tiles_ma.py`, `tours_ma.py`) and verify `tests/test_*_ma.py` + `docs/ma/DATA_QUALITY.md`.
-   - Ensure `hotspots.ts`, `near.ts`, and `rates.ts` from `new-features` respect `usStates.ts` bounds/agency/measures when merged (right now `near.ts` hardcodes Pennsylvania's bounding box).
-3. **Data Pipeline & Quality Maintenance**
-   - Update `README.md` status line (still says `Stage 0 (setup)`) and document Massachusetts + Stages 9–12.
-   - Keep `docs/DECISIONS.md` synced when merging `new-features` (decisions 70–76, renumbered because main took 68–69) and `add-massachusetts`.
-   - Check GitHub Pages 1 GB size budget once both PA and MA tiles + parquet files are built (~350 MB for PA alone).
-4. **Testing, Performance & Deployment**
-   - Run full `pytest` and `npm --prefix web test` after branch merges.
-   - Run `npm --prefix web run preview -- --base /pa-crash-map/` and verify range requests / PMTiles / DuckDB-WASM lazy loading.
-   - Deploy finished build to `gh-pages` via `npm --prefix web run deploy`.
+### Claude's audit, 2026-12-21: changes in shared visual files
+- `charts.ts`, `columns()`: bar heights are now `calc(share * (100% - 18px))`. 18px is `.col-value`'s height plus
+  margin in `style.css`; before, every bar above about 80% of the tallest was squeezed to the same height.
+  **If you change `.col-value`'s size, change the 18px too.**
+- `card.ts`, `titleCase()`: "Bearse's Way", not "Bearse'S Way".
+- `main.ts`: totals show before the map has loaded; search ignores capitals and says when it finds nothing.
+- For the visual lane: the "Serious inj." label is cut off when the Explore panel shows its scrollbar (1024 px wide).
 
 ---
 

@@ -17,11 +17,11 @@ import { hourName } from "./charts";
 import { HOTSPOT_LAYERS, addHotspotLayers, setHotspotTheme, spotCard, spotPlace, type Hotspots, type Spot } from "./hotspots";
 import { downloadCsv, initInsights } from "./insights";
 import {
-  CODE_FILTERS, FLAG_GROUPS, isFiltered, parseState, stateToSearch, whereSql, yearRange, type Measure, type SeverityGroup, type State,
+  CODE_FILTERS, FLAG_GROUPS, MEASURE_ONE, isFiltered, parseState, stateToSearch, whereSql, yearRange, type Measure, type SeverityGroup, type State,
 } from "./state";
 import { STATES, US, inState, measureSql } from "./usStates";
-import { colorBreaks, legendLabels, sumTable, type Table } from "./stats";
-import { $, el, fmt, fresh, loadJson, loadOnce, query, yearsText } from "./ui";
+import { colorBreaks, findPlace, legendLabels, sumTable, type Table } from "./stats";
+import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, query, yearsText } from "./ui";
 import "./style.css";
 
 // A page opened before a new deploy asks for code files the deploy replaced ("Failed to fetch dynamically imported
@@ -69,6 +69,8 @@ const DOT_LEGEND = [
   { label: "No one hurt / unknown", ...OTHER_DOT },
 ];
 const MEASURE_WORDS: Record<Measure, string> = { crashes: "Crashes", deaths: "Deaths", serious_injuries: "Serious injuries", injuries: "People injured" };
+/** "1 death", "12 deaths". */
+const counted = (n: number, m: Measure) => `${fmt(n)} ${n === 1 ? MEASURE_ONE[m] : MEASURE_WORDS[m].toLowerCase()}`;
 const INJURY = US.measures[2]; // this state's injury measure
 const killedValues = US.severityGroups.killed?.values ?? [];
 
@@ -87,7 +89,7 @@ const [meta, codes, byYear, places, hotspots, stories, miles] = await Promise.al
   loadOnce<Story[]>(data("tours.json")), // small; the Stories tab reads the same copy
   US.miles ? loadJson<Table>(data("miles.json")) : { columns: [], rows: [] }, // miles driven by county, for crash rates (Stage 11)
 ]).then(([m, c, y, p, h, st, mi]) =>
-  [m, US.key === "pa" ? c as Codes : wordsAsCodes(c as Record<string, string[]>, p), y, p, h, st, mi] as const);
+  [m, US.key === "pa" ? c as Codes : wordsAsCodes(c as Record<string, string[]>, p), y, p, h, st, mi] as const).catch(cantStart);
 const unfinished = meta.open_years ?? [meta.preliminary_year]; // years still getting reports
 let state = parseState(location.search, meta.years);
 
@@ -123,6 +125,7 @@ const map = new MapLibreMap({
   fitBoundsOptions: { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 }, // beside the panel
   hash: true, // the address bar remembers where you are, so links and reloads keep the view
 });
+plainMapIfDown(map);
 map.addControl(new NavigationControl(), "top-right");
 // "Near me" (decision 24): the browser asks permission; the location never leaves the device.
 map.addControl(new GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
@@ -335,6 +338,7 @@ function updateDotLayers(s: State) {
         "circle-stroke-width": 0.85,
       },
     });
+    if (isFiltered(s)) map.setFilter(`dots${year}`, ["boolean", false]); // hidden until updateDotFilter knows which ones match
     dotLayers.add(year);
   }
   for (const id of dotLayerIds()) map.setPaintProperty(id, "circle-stroke-color", isLight() ? "#fff" : "#000");
@@ -461,13 +465,13 @@ async function showNearMe(here: [number, number]) {
   const [t] = await query(yearRange(s), `select count(*)::int as crashes, coalesce(sum(fatal_count), 0)::int as deaths,
     coalesce(sum(${US.injurySql}), 0)::int as injured from crashes
     where location_status = 'ok' and ${whereSql(s)} and ${withinSql(here, NEAR_MILES)}`);
-  const n = (v: unknown, one: string, many: string) => `${fmt(v as number)} ${v === 1 ? one : many}`;
   const spot = nearestSpot(hotspots.spots, here);
   const box = el("div", { className: "card" }, el("h3", { textContent: "Near you" }),
-    el("p", { textContent: `Within ${NEAR_MILES} mile, ${yearsText(s)}: ${n(t.crashes, "crash", "crashes")} · ` +
-      `${n(t.deaths, "death", "deaths")} · ` +
-      (INJURY === "serious_injuries" ? n(t.injured, "serious injury", "serious injuries") : n(t.injured, "person injured", "people injured")) + "." +
-      (isFiltered(s) ? " Only crashes that match your filters." : "") }));
+    el("p", { textContent: `Within ${NEAR_MILES} mile, ${yearsText(s)}: ${counted(t.crashes as number, "crashes")} · ` +
+      `${counted(t.deaths as number, "deaths")} · ${counted(t.injured as number, INJURY)}.` +
+      (isFiltered(s) ? " Only crashes that match your filters." : "") +
+      // inState() is a box, so it also holds a bit of the neighboring states
+      (t.crashes === 0 ? ` If you're just outside ${US.name}, this map has no crashes there.` : "") }));
   if (spot) {
     const place = spotPlace(codes, spot.spot);
     box.append(el("p", { textContent: `Nearest hot spot: #${spot.spot.rank} ${place.name} (${place.where}), ` +
@@ -552,10 +556,10 @@ map.on("mousemove", (e) => {
   if (!props || !props[state.show]) return hideHexTip();
   const mainVal = props[state.show] ?? 0;
   const sub = state.show === "crashes"
-    ? `${fmt(props.deaths ?? 0)} deaths · ${fmt(props[INJURY] ?? 0)} ${INJURY === "serious_injuries" ? "serious" : "injured"}`
-    : `${fmt(props.crashes ?? 0)} total crashes`;
+    ? `${counted(props.deaths ?? 0, "deaths")} · ${fmt(props[INJURY] ?? 0)} ${INJURY === "serious_injuries" ? "serious" : "injured"}`
+    : `${fmt(props.crashes ?? 0)} total ${props.crashes === 1 ? "crash" : "crashes"}`;
   hexTip.replaceChildren(
-    el("div", { className: "hex-tip-main", textContent: `${fmt(mainVal)} ${MEASURE_WORDS[state.show].toLowerCase()}` }),
+    el("div", { className: "hex-tip-main", textContent: counted(mainVal, state.show) }),
     el("div", { className: "hex-tip-sub", textContent: sub }),
   );
   hexTip.style.left = `${Math.min(e.originalEvent.clientX + 14, innerWidth - 180)}px`;
@@ -708,11 +712,7 @@ const insights = initInsights({
 });
 
 // ---------- search (decision 23): picking a place opens its report card ----------
-const placeKeys = new Map<string, string>(); // "Pittsburgh City, Allegheny County" -> "town:2301"
-for (const [key, info] of insights.placeInfo) {
-  placeKeys.set(info.name, key);
-  $("places").append(el("option", { value: info.name }));
-}
+for (const info of insights.placeInfo.values()) $("places").append(el("option", { value: info.name }));
 $<HTMLInputElement>("search").addEventListener("change", (e) => {
   const text = (e.target as HTMLInputElement).value;
   // Easter egg: Tom the Turkey of Chilmark (index.html), Massachusetts only
@@ -721,8 +721,9 @@ $<HTMLInputElement>("search").addEventListener("change", (e) => {
     $<HTMLDialogElement>("tom").showModal();
     return;
   }
-  const key = placeKeys.get(text);
+  const key = findPlace(text, insights.placeInfo);
   if (key) insights.openByKey(key);
+  $("status").textContent = key || !text.trim() ? "" : `No county or town called "${text.trim()}" in ${US.name}.`;
 });
 
 // ---------- About the data (Stage 7): its numbers are counted from the data files, so they stay right ----------
@@ -761,7 +762,7 @@ $("open-about").onclick = async () => {
 let stopPlaying: (() => void) | null = null;
 async function play(kind: "years" | "hours") {
   if (stopPlaying) return stopPlaying(); // pressing a play button while playing stops it
-  let stopped = false;
+  let stopped = false, takenOver = false;
   stopPlaying = () => { stopped = true; };
   const button = $(`play-${kind}`), label = button.textContent, spoken = button.getAttribute("aria-label"), overlay = $("playing");
   const saved = { from: state.from, to: state.to, hour: state.hour };
@@ -771,14 +772,19 @@ async function play(kind: "years" | "hours") {
   for (const v of kind === "years" ? meta.years : Array.from({ length: 24 }, (_, h) => h)) {
     if (stopped) break;
     overlay.textContent = kind === "years" ? `${v}` : `${hourName(v)} to ${hourName((v + 1) % 24)}`;
-    await setState(kind === "years" ? { from: v, to: v } : { hour: v });
+    const drawn = setState(kind === "years" ? { from: v, to: v } : { hour: v });
+    const ours = state;
+    await drawn;
     await new Promise((r) => setTimeout(r, 900)); // time to look before the next step
+    // someone picked other years or another hour meanwhile (a story does that too): stop, and keep what they picked
+    takenOver = state.from !== ours.from || state.to !== ours.to || state.hour !== ours.hour;
+    if (takenOver) break;
   }
   stopPlaying = null;
   overlay.hidden = true;
   button.textContent = label;
   button.setAttribute("aria-label", spoken ?? "");
-  void setState(saved);
+  if (!takenOver) void setState(saved);
 }
 $("play-years").onclick = () => void play("years");
 $("play-hours").onclick = () => void play("hours");
@@ -801,7 +807,7 @@ async function render() {
   updateDotLayers(s);
   setHotspotTheme(map, isLight()); // after a light/dark swap
   const status = $("status");
-  const slow = isFiltered(s) ? setTimeout(() => { status.textContent = "Loading the filter engine (8 MB, first time only)…"; }, 400) : 0;
+  const slow = isFiltered(s) ? setTimeout(() => { if (isCurrent()) status.textContent = "Loading the filter engine (8 MB, first time only)…"; }, 400) : 0;
   try {
     await Promise.all([updateHexes(s, isCurrent), updateTotals(s, isCurrent), updateDotFilter(s, isCurrent), insights.update()]);
     if (isCurrent()) status.textContent = "";
@@ -820,6 +826,7 @@ for (const p of panels) p.addEventListener("toggle", () => {
   if (p.open && innerWidth <= 640) for (const other of panels) if (other !== p) other.open = false;
 });
 updatePanel(state); // fill in the panel right away, before the map has finished loading
+if (!isFiltered(state)) void updateTotals(state, () => !renderId); // (with filters on, the first render counts them)
 map.on("load", () => { addHotspotLayers(map, hotspots); void render(); });
 map.on("style.load", () => { if (renderId) void render(); }); // after a light/dark swap
 map.on("zoomend", updateLegend);
@@ -838,4 +845,9 @@ map.on("zoom", () => {
       status.textContent = `Something went wrong: ${(err as Error).message}`;
     });
 });
-map.on("moveend", () => { if (isFiltered(state)) void updateDotFilter(state, () => true); });
+map.on("moveend", () => {
+  if (isFiltered(state)) updateDotFilter(state, () => true).catch((err) => {
+    console.error(err);
+    $("status").textContent = `Something went wrong: ${(err as Error).message}`;
+  });
+});

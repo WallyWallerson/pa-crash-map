@@ -8,7 +8,7 @@ import { bars, clock, columns } from "./charts";
 import { spotPlace, spotRule, type Hotspots, type Spot } from "./hotspots";
 import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, roundRate, statePeople, type People, type PlacesFile } from "./rates";
 import { colorBreaks, noTotals, sumTable, toCsv, type Table, type Totals } from "./stats";
-import { MEASURES, isFiltered, parseState, whereSql, yearRange, type Measure, type State } from "./state";
+import { MEASURES, MEASURE_ONE, isFiltered, parseState, whereSql, yearRange, type Measure, type State } from "./state";
 import { STATES, US, measureSql, sqlValue, type UsState } from "./usStates";
 import { $, el, fmt, loadOnce, query, yearsText } from "./ui";
 
@@ -148,7 +148,7 @@ export function initInsights(ctx: Ctx) {
     if (!panel.open) return;
     const box = $(`tab-${tab}`);
     const status = $("insights-status");
-    const slow = setTimeout(() => { status.textContent = "Counting… (the first time loads an 8 MB engine)"; }, 400);
+    const slow = setTimeout(() => { if (isCurrent()) status.textContent = "Counting… (the first time loads an 8 MB engine)"; }, 400);
     try {
       const content = await (tab === "charts" ? chartsTab() : tab === "place" ? placeTab() : tab === "hotspots" ? hotspotsTab()
         : tab === "compare" ? compareTab() : toursTab());
@@ -293,7 +293,7 @@ export function initInsights(ctx: Ctx) {
                     and street is not null group by 1 order by 2 desc, 1 limit 5`),
     ]);
     const t = total(here), pa = total(state); // pa = the whole state
-    const injuryWords = ctx.measureWords[INJURY].toLowerCase();
+    const injuryWords = t[INJURY] === 1 ? MEASURE_ONE[INJURY] : ctx.measureWords[INJURY].toLowerCase();
     const isCounty = place.kind === "county";
     const placeMiles = isCounty ? milesOf.get(Number(place.code)) : undefined;
     const [hereMiles, paMilesRate] = [milesRate(t.crashes, placeMiles, s), milesRate(pa.crashes, paMiles, s)];
@@ -321,7 +321,7 @@ export function initInsights(ctx: Ctx) {
     return [
       el("h3", { className: "place-name", textContent: info.name }),
       el("p", { className: "muted", textContent: (info.people ? `${fmt(info.people.byYear[info.people.byYear.length - 1])} people ` +
-        `(Census estimate, ${popFirst + info.people.byYear.length - 1}). ` : "") +
+        `(Census ${info.people.byYear.length > 1 ? "estimate" : "count"}, ${popFirst + info.people.byYear.length - 1}). ` : "") +
         "People who crash here may live elsewhere, so the per-person numbers are only a rough guide. " +
         "Places with few people, like small towns, can swing a lot by chance: a few crashes more or less changes their rate a lot." }),
       facts, ...time,

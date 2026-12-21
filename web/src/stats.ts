@@ -47,6 +47,16 @@ export function legendLabels(breaks: number[]): string[] {
   });
 }
 
+/** The key of the place a search means. Capitals don't matter and the end can be left out: "pittsburgh" finds
+ *  "Pittsburgh City, Allegheny County". An exact name wins, then the place with the most people. */
+export function findPlace(text: string, places: Map<string, { name: string; population: number }>): string | undefined {
+  const t = text.trim().toLowerCase();
+  if (!t) return undefined;
+  const fits = [...places].map(([key, p]) => ({ key, name: p.name.toLowerCase(), population: p.population }))
+    .filter((p) => p.name.startsWith(t) && !/[a-z]/.test(p.name[t.length] ?? "")); // whole words: "pitt" isn't Pittsburgh
+  return (fits.find((p) => p.name === t) ?? fits.sort((a, b) => b.population - a.population)[0])?.key;
+}
+
 /** Turns rows into CSV text (what spreadsheets open). Commas, quotes and line breaks inside a value are made safe. */
 export function toCsv(columns: string[], rows: unknown[][]): string {
   const cell = (v: unknown) => {

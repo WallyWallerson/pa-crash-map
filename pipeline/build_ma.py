@@ -29,6 +29,11 @@ MA_BOX = {"lat_min": 41.18, "lat_max": 42.90, "lon_min": -73.52, "lon_max": -69.
 # They stay in the quality report but not in ma_crashes.parquet, so the site doesn't show them as years (decision 81).
 FIRST_YEAR = 2002
 
+# MassDOT often ends a street with "Rte" and no route number ("MAIN ST Rte", sometimes "MAIN ST Rte N"), and writes
+# the same street without it too. Left in, one street counts as two (decision 82). \2 keeps the " / " between two
+# streets. Real routes ("Rte 90 E") stay. hotspots_ma.py uses this too.
+EMPTY_ROUTE, EMPTY_ROUTE_KEEP = r"\s+Rte(\s+[NSEW]B?)?(\s*/|\s*$)", r"\2"
+
 # Category columns: our name -> MassDOT column. Values stay as MassDOT's words (spaces trimmed).
 TEXT_COLUMNS = {
     "county": "CNTY_NAME",
@@ -108,7 +113,7 @@ def build(raw: Path = RAW, processed: Path = PROCESSED, report: Path | None = RE
                 try_cast(NUMB_VEHC as integer) as vehicle_count,
                 try_cast(LAT as double) as lat,
                 try_cast(LON as double) as lon,
-                nullif(regexp_replace(trim(RDWY), '\\s+', ' ', 'g'), '') as street,  -- never STREET_NUMB (house numbers)
+                nullif(trim(regexp_replace(regexp_replace(RDWY, '{EMPTY_ROUTE}', '{EMPTY_ROUTE_KEEP}', 'g'), '\\s+', ' ', 'g')), '') as street,  -- never STREET_NUMB (house numbers)
                 {yes_no},
                 {people},
                 CRASH_STATUS as crash_status  -- MA only: "Closed" years are final, "Open" years still change

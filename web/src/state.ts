@@ -8,6 +8,9 @@ export type { SeverityGroup };
 export const MEASURES = ["crashes", "deaths", "serious_injuries", "injuries"] as const;
 export type Measure = (typeof MEASURES)[number];
 
+/** Each measure's words for exactly 1 ("1 death", not "1 deaths"). */
+export const MEASURE_ONE: Record<Measure, string> = { crashes: "crash", deaths: "death", serious_injuries: "serious injury", injuries: "person injured" };
+
 /** Flag filters: short labels here; the website shows PennDOT's full definition as a tooltip.
  *  Each state only shows the ones its data has (UsState.flags). */
 export const FLAG_GROUPS: Record<string, Record<string, string>> = {
@@ -59,7 +62,7 @@ export function parseState(search: string, years: number[], us: UsState = US): S
   const show = q.get("show");
   if (show && (us.measures as string[]).includes(show)) s.show = show as Measure;
   const list = (key: string) => (q.get(key) ?? "").split(",").filter(Boolean);
-  s.severity = list("sev").filter((g): g is SeverityGroup => g in us.severityGroups);
+  s.severity = list("sev").filter((g): g is SeverityGroup => Object.hasOwn(us.severityGroups, g));
   s.flags = list("flags").filter((f) => us.flags.includes(f));
   const hour = q.get("hour");
   if (hour !== null && /^\d{1,2}$/.test(hour) && Number(hour) <= 23) s.hour = Number(hour);
