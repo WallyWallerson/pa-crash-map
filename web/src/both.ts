@@ -9,7 +9,7 @@
 import { LngLatBounds, MapLibreMap, NavigationControl, Popup, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type LngLat, type MapGeoJSONFeature } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { wordsAsCodes, type Codes } from "./card";
+import { countyName, wordsAsCodes, type Codes } from "./card";
 import { hexFlatKm2 } from "./hexgrid";
 import { addStateBorders, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards, statePicker, unfinishedNote, type HexCuts } from "./look";
 import { defaultState, parseState, stateToSearch, yearRange, type State } from "./state";
@@ -168,7 +168,7 @@ map.on("click", (e) => {
   if (top?.layer.id !== "ny") return;
   const sum = (letter: string) => yearsOf(NY).reduce((n, y) => n + (top.properties[`${letter}${y}`] as number), 0);
   const { name, county } = top.properties as Record<string, string>, years = yearsOf(NY);
-  popup.setDOMContent(el("div", { className: "card" }, el("h3", { textContent: name === county ? name : `${name}, ${county} County` }),
+  popup.setDOMContent(el("div", { className: "card" }, el("h3", { textContent: name === county ? name : `${name}, ${countyName(county)}` }),
     el("p", { textContent: years.length ? `${yearsText({ from: years[0], to: years[years.length - 1] })}: ${fmt(sum("c"))} crashes, ${fmt(sum("f"))} of them fatal (NYS DMV).`
       : "New York has no data for these years." }))).setLngLat(e.lngLat).addTo(map);
 });

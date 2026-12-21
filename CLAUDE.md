@@ -39,9 +39,10 @@ python -m pipeline.download_ma # MassDOT crashes from its ArcGIS REST service (n
 python -m pipeline.summaries_ma  # only web/public/data/ma/*; pipeline.tiles_ma for web/public/tiles/ma
 python -m pipeline.download_ny ; python -m pipeline.build_ny   # New York (all-states map only)
 python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut
+python -m pipeline.download_va # then build_va, summaries_va, tiles_va: Virginia (miles_va: its yearly miles driven)
 python -m pipeline.borders     # the states' outlines, and hexagons cut to fit them (borders.geojson, hexcuts/); only when a state is added
 python -m pipeline.outlines    # the state picker's drawing (web/src/outlines.ts); already holds all 50 states
-pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py
+pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; VA: tests/test_va.py
 ```
 
 Website (from `web/`, or use `npm --prefix web ...` from the root):
@@ -87,8 +88,11 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 **States.** The plain address forwards to `both.html` (all states, map only, decision 84). `index.html` shows one state:
 `?state=pa` or `?state=ma`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
 - **Connecticut (`ct`)** counts crashes, not people (`words` in `usStates.ts`): never write "deaths" for it (decisions 91, 95).
+- **Virginia (`va`)**: "county" means a county or an independent city, and the names say which (`countyName()` in `card.ts`). Before 2025-07 and
+  after are different reporting rules (decision 104). Not published yet (decision 107).
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
+- How to add a state, step by step: `docs/ADD_A_STATE.md`.
 - A new state needs its number in `borders.STATES` and `borders.CUTS`, or its hexagons don't load (decision 100).
 - Tile addresses go through `tileUrl()` (`tiles.ts`), so the Cloudflare build can read them in parts.
 - `web/src/usStates.ts` (`US`) holds each state's config: data and tiles folders, measures, flags, severity rules,

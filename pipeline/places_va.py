@@ -81,3 +81,8 @@ def town_places(counties: list[str], towns: list[str], folder: Path = CENSUS) ->
         rows.append(["town", town, town, town_people[k][0], *_box(b), name_of[inside[k][0]], town_people[k]])
         features.append({"type": "Feature", "properties": {"code": town}, "geometry": json.loads(shape)})
     return rows, {"type": "FeatureCollection", "features": features}
+
+
+def vdot_key(name: str) -> str:
+    """VDOT's "City of Fairfax" -> the key of "Fairfax City"."""
+    return county_key(f"{name.removeprefix('City of ')} City" if name.startswith("City of ") else name)

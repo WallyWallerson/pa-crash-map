@@ -19,6 +19,12 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
+### Virginia, 2026-12-21 (decisions 102-107): for the visual lane
+- `?state=va` is new. No new classes and no change to `style.css`. New filter buttons: Drowsy, No seatbelt, Urban area, Rural area, and Virginia's own
+  words "Truck or bus", "Driver 15–20" and "Driver 65+" (`flagWords` in `usStates.ts`).
+- The line under the totals is longer when the years include 2025 or later (`ruleChange`). The Compare button says "Counties, cities" there.
+- `web/public/share.png` doesn't show Virginia yet.
+
 ### New York and Connecticut, 2026-12-21 (decisions 91-94): for the visual lane
 - `both.html` shows New York's towns (map layer `ny`) on the hexagons' color scale, and its totals are now one small table
   (class `.compare`) instead of number cards. "Deaths" there became "Fatal crashes", which filters the dots too.

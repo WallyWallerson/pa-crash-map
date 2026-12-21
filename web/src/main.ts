@@ -48,7 +48,7 @@ const counted = (n: number, m: Measure) => `${fmt(n)} ${n === 1 ? MEASURE_ONE[m]
 const INJURY = US.measures[2]; // this state's injury measure
 
 // open_years: Massachusetts has several years MassDOT is still updating; Pennsylvania only the newest one.
-type Meta = { years: number[]; preliminary_year: number; open_years?: number[]; newest_year_share?: number; built: string };
+type Meta = { years: number[]; preliminary_year: number; open_years?: number[]; newest_year_share?: number; last_day?: string; built: string };
 type HexTotals = Map<string, Record<Measure, number>>;
 const data = (file: string) => `${US.dataDir}/${file}`;
 
@@ -511,7 +511,7 @@ for (const [group, all] of Object.entries(FLAG_GROUPS)) {
   if (!flags.length) continue;
   groups.append(el("h3", { textContent: group }), el("div", { className: "chips" },
     // the tooltip is the agency's own definition from its data dictionary (none yet for Massachusetts)
-    ...flags.map(([flag, text]) => chip(text, codes.flags?.[flag] ?? US.codeFilters?.[flag]?.title ?? "",
+    ...flags.map(([flag, text]) => chip(US.flagWords?.[flag]?.label ?? text, codes.flags?.[flag] ?? US.flagWords?.[flag]?.title ?? US.codeFilters?.[flag]?.title ?? "",
       () => state.flags.includes(flag), () => setState({ flags: toggled(state.flags, flag) })))));
 }
 const hourSelect = $<HTMLSelectElement>("hour");
@@ -617,8 +617,8 @@ $("open-about").onclick = async () => {
       `It's marked with a * in the year lists.`
     : `${yearsText({ from: unfinished[0], to: unfinished[unfinished.length - 1] })} are "open" years: MassDOT is still ` +
       `updating them and says they are not final. They're marked with a * in the year lists.`;
-  $("about-built").textContent = `Data built on ${new Date(`${meta.built}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" })}, ` +
-    `with crashes through ${last}.`;
+  const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" });
+  $("about-built").textContent = `Data built on ${day(meta.built)}, with crashes through ${meta.last_day ? day(meta.last_day) : last}.`;
   $<HTMLDialogElement>("about").showModal();
   // the crash clock's left-out crashes come from a bigger file, so it's only loaded when the window opens
   // (once: the charts panel shares it)

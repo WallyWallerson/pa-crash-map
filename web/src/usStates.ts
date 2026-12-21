@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "ny" | "ct" | "ma";
+  key: "pa" | "ny" | "ct" | "ma" | "va";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -26,10 +26,15 @@ export type UsState = {
   flags: string[]; // which yes/no filters this state's data has (see FLAG_GROUPS in state.ts)
   /** Filters in `flags` that aren't a yes/no column in the data: the SQL to use, and the tooltip words. */
   codeFilters?: Record<string, { sql: string; title: string }>;
+  /** Where this state's meaning of a filter differs: its own button words, and the agency's definition as the tooltip. */
+  flagWords?: Record<string, { label?: string; title: string }>;
   compareCounties: [number | string, number | string]; // what "Compare" starts with
   crnHeading: string; // the crash number's heading in CSV downloads
   hotspots: boolean; // has hotspots.json (pipeline/hotspots.py, Stage 9)
-  miles: boolean; // has miles.json, miles driven by county (pipeline/miles.py, Stage 11)
+  miles: string; // where miles.json comes from (miles driven by county: pipeline/miles.py, miles_va.py); "" = none
+  counties?: string; // what its "counties" are called, if they aren't all counties
+  /** A new rule for which crashes are reported, from this year on: numbers before and after can't be compared. */
+  ruleChange?: { year: number; text: string };
   /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
   words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
   mapOnly?: boolean; // only on the all-states map, no page of its own
@@ -58,7 +63,7 @@ export const STATES: Record<UsState["key"], UsState> = {
       title: "Lighting was dark: with streetlights, without streetlights, or unknown roadway lighting (PennDOT's lighting codes)" } },
     compareCounties: [67, 2], // Philadelphia, Allegheny
     crnHeading: "penndot_crash_number",
-    hotspots: true, miles: true,
+    hotspots: true, miles: "PennDOT Highway Statistics",
   },
   // Only on the all-states map: New York State doesn't publish where each crash happened (pipeline/build_ny.py, decision 92).
   ny: {
@@ -72,7 +77,7 @@ export const STATES: Record<UsState["key"], UsState> = {
       injury: { label: "Someone injured", values: ["injured"] },
       none: { label: "No one hurt", values: ["none"] },
     },
-    flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: false,
+    flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: "",
     mapOnly: true,
   },
   ct: {
@@ -95,7 +100,7 @@ export const STATES: Record<UsState["key"], UsState> = {
       title: "Lighting was dark: with streetlights, without streetlights, or unknown lighting" } },
     compareCounties: ["Fairfield", "Hartford"],
     crnHeading: "connecticut_crash_number",
-    hotspots: false, miles: false,
+    hotspots: false, miles: "",
   },
   ma: {
     key: "ma", name: "Massachusetts", agency: "MassDOT", agencyLong: "Massachusetts Department of Transportation (MassDOT)",
@@ -120,7 +125,52 @@ export const STATES: Record<UsState["key"], UsState> = {
     compareCounties: ["SUFFOLK", "WORCESTER"],
     crnHeading: "massdot_crash_number",
     hotspots: true, // pipeline/hotspots_ma.py
-    miles: false, // no MassDOT miles driven by county on this site yet
+    miles: "", // no MassDOT miles driven by county on this site yet
+  },
+  va: {
+    key: "va", name: "Virginia", agency: "VDOT", agencyLong: "Virginia Department of Transportation (VDOT)",
+    dataDir: "data/va", tilesDir: "tiles/va",
+    bounds: [[-83.68, 36.53], [-75.16, 39.47]],
+    measures: ["crashes", "deaths", "serious_injuries"],
+    injurySql: "serious_injury_count",
+    // VDOT's own words (pipeline/va_values.csv)
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatal Injury"] },
+      serious: { label: "Serious injury", values: ["Severe Injury"] },
+      injury: { label: "Other injury", values: ["Visible Injury", "Nonvisible Injury"] },
+      none: { label: "No one hurt", values: ["Property Damage Only"] },
+    },
+    flags: ["pedestrian", "bicycle", "motorcycle", "hvy_truck_related", "young_driver", "mature_driver", "speeding_related", "alcohol_related",
+      "drug_related", "distracted", "drowsy", "unbelted", "hit_run", "deer_related", "intersection", "work_zone", "school_zone", "interstate",
+      "urban", "rural", "curved_road", "wet_road", "icy_road", "snow_slush_road", "dark"],
+    codeFilters: {
+      dark: { sql: "illumination in ('Darkness - Road Lighted', 'Darkness - Road Not Lighted', 'Darkness - Unknown Road Lighting')",
+        title: "Lighting was dark: with streetlights, without streetlights, or unknown lighting" },
+      rural: { sql: "urban = 0", title: "Outside VDOT's urban areas" },
+    },
+    // shortened from VDOT's Crash Data Dictionary (docs/va/DATA_NOTES.md)
+    flagWords: {
+      hvy_truck_related: { label: "Truck or bus", title: "A heavy vehicle: a commercial truck, a bus or a single-unit truck" },
+      young_driver: { label: "Driver 15–20", title: "Any driver who is at least 15 and not yet 21" },
+      mature_driver: { label: "Driver 65+", title: "Any driver who is 65 or older" },
+      speeding_related: { title: "A vehicle was going faster than the speed limit, or too fast for the conditions" },
+      alcohol_related: { title: "A driver, bicyclist or pedestrian had been drinking, by a test or as the officer saw it. It doesn't mean over the legal limit" },
+      drug_related: { title: "A driver, bicyclist or pedestrian had been using drugs" },
+      distracted: { title: "A driver or bicyclist was distracted. VDOT counts tiredness as a distraction too" },
+      drowsy: { title: "A driver or bicyclist was tired or asleep" },
+      unbelted: { title: "Someone in a car, van or truck wore no seatbelt or proper child restraint" },
+      hit_run: { title: "A driver fled the scene" },
+      deer_related: { title: "The main collision was with a deer. Crashes after swerving for one aren't counted" },
+      intersection: { title: "Within 250 feet of an intersection, or marked as intersection-related by the officer" },
+      school_zone: { title: "In a school zone, with or without school activity" },
+      urban: { title: "Inside VDOT's urban areas" },
+    },
+    compareCounties: ["Fairfax County", "Virginia Beach City"],
+    counties: "counties and cities", // Virginia's 38 cities aren't inside a county (pipeline/places_va.py)
+    crnHeading: "virginia_crash_number",
+    hotspots: true, // pipeline/hotspots_va.py
+    miles: "VDOT traffic report 1206",
+    ruleChange: { year: 2025, text: "Since July 2025, Virginia leaves out more crashes where no one was hurt (damage under $3,000; before, $1,500)." },
   },
 };
 

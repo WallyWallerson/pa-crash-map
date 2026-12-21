@@ -118,8 +118,9 @@ export function hexLegend(what: string, res: number, breaks: number[], years: st
 /** " *2025 is preliminary." for the years shown that are still getting reports, or "". */
 export function unfinishedNote(us: UsState, unfinished: number[], s: { from: number; to: number }): string {
   const open = unfinished.filter((y) => y >= s.from && y <= s.to);
-  return !open.length ? "" : us.key === "pa" ? ` *${open[0]} is preliminary.`
-    : ` *${yearsText({ from: open[0], to: open[open.length - 1] })} still being updated by ${us.agency}.`;
+  const rule = us.ruleChange && s.to >= us.ruleChange.year ? ` ${us.ruleChange.text}` : "";
+  return (!open.length ? "" : us.key === "pa" ? ` *${open[0]} is preliminary.`
+    : ` *${yearsText({ from: open[0], to: open[open.length - 1] })} still being updated by ${us.agency}.`) + rule;
 }
 
 /** Where a crash dot came from: which state, year and code list explain it. */

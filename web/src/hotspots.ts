@@ -1,7 +1,7 @@
 // Stage 9: intersection hot spots. The list is made by pipeline/hotspots.py (decision 70); this file draws them
 // on the map and writes the words on a hot spot's card.
 import type { ExpressionSpecification, MapLibreMap } from "maplibre-gl";
-import { label, titleCase, type Card, type Codes } from "./card";
+import { countyName, label, titleCase, type Card, type Codes } from "./card";
 
 /** One hot spot from data/hotspots.json. Counts are for the years `from`..`to`, except crashes_all_years. */
 export type Spot = {
@@ -14,11 +14,15 @@ export type Spot = {
 };
 /** method: how crashes were put together into one intersection. "names" (Pennsylvania, pipeline/hotspots.py):
  *  same two street names within radius_m. "point" (Massachusetts, pipeline/hotspots_ma.py): crashes MassDOT
- *  placed on the same intersection point. */
-export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point"; spots: Spot[] };
+ *  placed on the same intersection point. "node" (Virginia, pipeline/hotspots_va.py): VDOT's own number for each intersection. */
+export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point" | "node"; spots: Spot[] };
 
 /** How one intersection is counted, in plain words (the hot spot card and the list's "How is one intersection counted?"). */
 export function spotRule(h: Hotspots): string {
+  if (h.method === "node") {
+    return "Counts the intersection crashes VDOT placed within 250 feet of this intersection, by its own number for it (the \"node\": " +
+      "the nearest intersection on VDOT's map of all roads). Intersection crashes without that number aren't counted.";
+  }
   return h.method === "point"
     ? "Counts crashes MassDOT placed on this intersection's point on the map (\"At Intersection\"). Crashes it placed by " +
       "a street address nearby aren't counted, so the real number can be higher."
@@ -37,7 +41,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en
 export function spotPlace(codes: Codes, s: Spot) {
   const town = label(codes, "municipality", s.municipality);
   const county = label(codes, "county", s.county);
-  return { name: titleCase(s.name), where: [town, county && `${county} County`].filter(Boolean).join(", ") };
+  return { name: titleCase(s.name), where: [town, county && countyName(county)].filter(Boolean).join(", ") };
 }
 
 /** The words on a hot spot's card. Only counts from the data; never anything about one particular crash.

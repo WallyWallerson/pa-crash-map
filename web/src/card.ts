@@ -15,6 +15,9 @@ const PLAIN: Record<string, string> = {
   "Fatal Injury (K)": "Someone was killed", "Suspected Serious Injury (A)": "Someone was seriously hurt",
   "Suspected Minor Injury (B)": "Someone was hurt", "Possible Injury (C)": "Someone may have been hurt",
   "No Apparent Injury (O)": "No one appeared hurt",
+  // Virginia (Connecticut's words for minor and possible injuries, which are the same K-A-B-C-O scale)
+  "Fatal Injury": "Someone was killed", "Severe Injury": "Someone was seriously hurt", "Visible Injury": "Someone was hurt",
+  "Nonvisible Injury": "Someone may have been hurt", "Property Damage Only": "No one was hurt",
   // New York (our own words: pipeline/build_ny.py)
   killed: "Someone was killed", injured: "Someone was hurt", none: "No one was hurt",
 };
@@ -41,6 +44,9 @@ export function label(codes: Codes, table: string, code: string | number | undef
   const text = codes[table]?.[String(code)];
   return text && !/^(unknown|other|not reported|not applicable|reported but invalid)/i.test(text) ? text : null;
 }
+
+/** "Bucks" -> "Bucks County". Virginia's names already say what they are: "Fairfax County", "Fairfax City". */
+export const countyName = (name: string) => (/ (County|City)$/.test(name) ? name : `${name} County`);
 
 /** Hour 17 means "between 5:00 and 5:59 PM", so "around 5 PM". */
 export function hourText(hour: number | null): string {
@@ -90,7 +96,7 @@ export function crashCard(codes: Codes, p: CrashProps, year: number, unfinished:
 
   const town = label(codes, "municipality", p.municipality);
   const county = label(codes, "county", p.county);
-  const place = [town, county && `${county} County`].filter(Boolean).join(", ");
+  const place = [town, county && countyName(county)].filter(Boolean).join(", ");
   const street = typeof p.street === "string" && p.street ? titleCase(p.street) : null;
   if (street || place) lines.push([street, place].filter(Boolean).join(" · "));
 

@@ -1,7 +1,7 @@
 // Vitest tests for the trickiest website logic: the address bar and the crash card words.
 import { describe, expect, test, vi } from "vitest";
 import { finderUrl, readMatches } from "./address";
-import { crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
+import { countyName, crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
 import { STATES, inState, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
 import { colorBreaks, findPlace, legendLabels, sumTable, toCsv } from "./stats";
@@ -9,11 +9,11 @@ import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
 import { PART_BYTES, readParts } from "./tiles";
 import { hexBoundary, hexFlatKm2 } from "./hexgrid";
-import { hexShapes, outlineBox } from "./look";
+import { hexShapes, outlineBox, unfinishedNote } from "./look";
 import { OUTLINES, REGIONS } from "./outlines";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
 import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, statePeople, type People } from "./rates";
-import { spotCard, spotShapes, type Hotspots, type Spot } from "./hotspots";
+import { spotCard, spotRule, spotShapes, type Hotspots, type Spot } from "./hotspots";
 
 const YEARS = Array.from({ length: 20 }, (_, i) => 2006 + i); // 2006-2025
 
@@ -471,5 +471,26 @@ describe("all states on one map (both.html)", () => {
   test("Connecticut has its own page, but New York doesn't", () => {
     expect(stateFromSearch("?state=ct").key).toBe("ct");
     expect(stateFromSearch("?state=ny").key).toBe("pa");
+  });
+});
+
+describe("Virginia", () => {
+  const va = STATES.va, YEARS_VA = [2023, 2024, 2025, 2026];
+  test("its own filters: rural is the opposite of urban, and dark uses VDOT's words", () => {
+    const sql = (flags: string) => whereSql(parseState(`?state=va&flags=${flags}`, YEARS_VA, va), va);
+    expect(sql("drowsy,unbelted,rural")).toBe("drowsy = 1 and unbelted = 1 and urban = 0");
+    expect(sql("dark")).toContain("'Darkness - Road Not Lighted'");
+    expect(whereSql(parseState("?sev=killed,serious", YEARS_VA, va), va)).toBe("severity in ('Fatal Injury', 'Severe Injury')");
+  });
+  test("a city isn't called a county, and a county isn't called one twice", () => {
+    expect(["Fairfax City", "Fairfax County", "Bucks"].map(countyName)).toEqual(["Fairfax City", "Fairfax County", "Bucks County"]);
+  });
+  test("totals that include 2025 or later mention the new damage rule", () => {
+    expect(unfinishedNote(va, [2026], { from: 2020, to: 2024 })).toBe("");
+    expect(unfinishedNote(va, [2026], { from: 2020, to: 2025 })).toContain("$3,000");
+    expect(unfinishedNote(STATES.pa, [2025], { from: 2020, to: 2025 })).toBe(" *2025 is preliminary.");
+  });
+  test("a hot spot explains VDOT's node", () => {
+    expect(spotRule({ from: 2022, to: 2026, all_from: 2017, radius_m: 76, method: "node", spots: [] })).toContain("within 250 feet");
   });
 });

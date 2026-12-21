@@ -3,7 +3,7 @@
 // small ready-made summary files; with filters (or for one place), DuckDB counts them in the browser.
 // Everything here is about the one state the page shows (usStates.ts), except Compare's "PA vs MA".
 import type { GeoJSONSource, LngLatBoundsLike, MapLibreMap, PaddingOptions } from "maplibre-gl";
-import type { Codes } from "./card";
+import { countyName, type Codes } from "./card";
 import { SPOT_FEET, SPOT_MILES, changeText, changeWindows } from "./change";
 import { bars, clock, columns } from "./charts";
 import { spotPlace, spotRule, type Hotspots, type Spot } from "./hotspots";
@@ -19,7 +19,7 @@ export type Ctx = {
   codes: Codes;
   years: number[];
   places: PlacesFile;
-  miles: Table; // [year, county, miles driven a day] (PennDOT)
+  miles: Table; // [year, county, miles driven a day] (PennDOT or VDOT)
   getState: () => State;
   setState: (change: Partial<State>) => void;
   measureWords: Record<Measure, string>;
@@ -100,7 +100,7 @@ export function initInsights(ctx: Ctx) {
     const byYear = placePeople(ctx.places, r)?.byYear;
     // PA: town 2301 is in county 2. MA: places.json names each town's county.
     const county = kind === "county" ? code : inCountyCol >= 0 ? r[inCountyCol] : Math.floor((code as number) / 1000);
-    const full = kind === "county" ? `${name} County` : `${name}, ${codes.county?.[String(county)]} County`;
+    const full = kind === "county" ? countyName(String(name)) : `${name}, ${countyName(String(codes.county?.[String(county)]))}`;
     const people = byYear ? { first: popFirst, byYear: byYear as unknown as number[] } : null;
     placeInfo.set(`${kind}:${code}`, { name: full, population: population as number, people, box: [w, s, e, n] as LngLatBoundsLike });
   }
@@ -112,20 +112,21 @@ export function initInsights(ctx: Ctx) {
 
   // ----- rates (Stage 11): per 10,000 people a year, and per 100 million miles driven (counties only) -----
   const paPeople = statePeople(ctx.places); // pa = the whole state shown
-  const milesOf = new Map<number, Map<number, number>>(); // county code -> year -> miles driven a day
+  const milesOf = new Map<string, Map<number, number>>(); // county code -> year -> miles driven a day
   const paMiles = new Map<number, number>();
-  for (const [year, county, daily] of ctx.miles.rows as number[][]) {
-    if (!milesOf.has(county)) milesOf.set(county, new Map());
-    milesOf.get(county)!.set(year, daily);
+  for (const [year, county, daily] of ctx.miles.rows as [number, Code, number][]) {
+    if (!milesOf.has(String(county))) milesOf.set(String(county), new Map());
+    milesOf.get(String(county))!.set(year, daily);
     paMiles.set(year, (paMiles.get(year) ?? 0) + daily);
   }
+  const countyWord = US.counties ?? "counties";
   const milesYears = [...paMiles.keys()].sort();
   const milesSpan = `${milesYears[0]}–${milesYears[milesYears.length - 1]}`;
-  /** Why there's no rate per mile driven for these years (US.miles false: none for this state yet). */
+  /** Why there's no rate per mile driven for these years (no US.miles: none for this state yet). */
   const noMilesText = US.miles ? `Rates per mile driven need years in ${milesSpan}.` : `No rates per mile driven for ${US.name} yet.`;
   /** Rate per 10,000 people a year (NaN if the place has no population number). */
   const peopleRate = (n: number, p: People | null, s: { from: number; to: number }) => (p ? perPeople(n, personYears(p, s.from, s.to, ctx.unfinishedYear)) : NaN);
-  /** Rate per 100 million miles driven, or null when PennDOT has no miles for one of the years. */
+  /** Rate per 100 million miles driven, or null when there are no miles for one of the years. */
   const milesRate = (n: number, daily: Map<number, number> | undefined, s: { from: number; to: number }) => {
     const m = daily ? milesDriven(daily, s.from, s.to) : null;
     return m === null ? null : perMiles(n, m);
@@ -133,7 +134,7 @@ export function initInsights(ctx: Ctx) {
   const { year: newest, share } = ctx.unfinishedYear;
   const RATE_SOURCES = "Population: U.S. Census Bureau (the April 2020 count, then its yearly estimates; years before 2020 " +
     "use the 2020 count, years after the last estimate use that one)." +
-    (US.miles ? ` Miles driven: PennDOT Highway Statistics, all public roads in each county, ${milesSpan}.` : "") +
+    (US.miles ? ` Miles driven: ${US.miles}, all public roads in each county${US.counties ? " or city" : ""}, ${milesSpan}.` : "") +
     (share < 1 ? ` ${newest} isn't over: rates count ${Math.round(share * 100)}% of that year, the part that had passed when the ` +
       "data was downloaded. Its latest crashes may still be missing, so its rate can still be a little low." : "");
 
@@ -218,7 +219,7 @@ export function initInsights(ctx: Ctx) {
     const leaders = [...counties].map(([code, t]) => {
       const n = t[s.show];
       const value = mode === "count" ? n : mode === "people" ? peopleRate(n, placeInfo.get(`county:${code}`)?.people ?? null, s)
-        : milesRate(n, milesOf.get(Number(code)), s)!;
+        : milesRate(n, milesOf.get(code), s)!;
       return { label: codes.county?.[code] ?? code, value: mode === "count" ? value : roundRate(value), key: code };
     }).filter((i) => i.label !== "" && Number.isFinite(i.value)) // "": MassDOT crashes with no county
       .sort((a, b) => b.value - a.value).slice(0, 10);
@@ -228,16 +229,16 @@ export function initInsights(ctx: Ctx) {
       b.setAttribute("aria-pressed", String(mode === m));
       if (m === "miles" && !milesOk) {
         b.disabled = true;
-        b.title = US.miles ? `PennDOT miles driven are here for ${milesSpan} only` : noMilesText;
+        b.title = US.miles ? `${US.agency} miles driven are here for ${milesSpan} only` : noMilesText;
       }
       return b;
     }));
-    const board = bars(`Top 10 counties by ${words(s).toLowerCase()}${unit}`, leaders, `${words(s).toLowerCase()}${unit}`,
+    const board = bars(`Top 10 ${countyWord} by ${words(s).toLowerCase()}${unit}`, leaders, `${words(s).toLowerCase()}${unit}`,
       (item) => openPlace("county", US.key === "pa" ? Number(item.key) : String(item.key)));
     board.querySelector("h3")!.after(modeButtons);
     if (!milesOk) modeButtons.after(el("p", { className: "muted", textContent: noMilesText }));
     return [
-      el("p", { className: "muted", textContent: `${yearsText(s)}, all of ${US.name}${filteredNote(s)}. Click a county for its report card.` }),
+      el("p", { className: "muted", textContent: `${yearsText(s)}, all of ${US.name}${filteredNote(s)}. Click a ${US.counties ? "county or city" : "county"} for its report card.` }),
       ...time,
       clockChart(s, clockData),
       cond, board,
@@ -305,14 +306,14 @@ export function initInsights(ctx: Ctx) {
     const injuryWords = t[INJURY] === 1 ? MEASURE_ONE[INJURY] : ctx.measureWords[INJURY].toLowerCase();
     const deathWords = ctx.measureWords.deaths.toLowerCase();
     const isCounty = place.kind === "county";
-    const placeMiles = isCounty ? milesOf.get(Number(place.code)) : undefined;
+    const placeMiles = isCounty ? milesOf.get(String(place.code)) : undefined;
     const [hereMiles, paMilesRate] = [milesRate(t.crashes, placeMiles, s), milesRate(pa.crashes, paMiles, s)];
     const rateFacts = [
       info.people && el("li", { textContent: `${rateText(peopleRate(t.crashes, info.people, s))} crashes and ` +
         `${rateText(peopleRate(t.deaths, info.people, s))} ${deathWords} a year per 10,000 people (${US.name}: ` +
         `${rateText(peopleRate(pa.crashes, paPeople, s))} and ${rateText(peopleRate(pa.deaths, paPeople, s))}).` }),
       !US.miles ? el("li", { textContent: noMilesText })
-        : !isCounty ? el("li", { textContent: "No rate per mile driven: PennDOT counts miles driven for whole counties, not towns." })
+        : !isCounty ? el("li", { textContent: `No rate per mile driven: ${US.agency} counts miles driven for whole ${countyWord}, not towns.` })
         : hereMiles === null ? el("li", { textContent: noMilesText })
         : el("li", { textContent: `${rateText(hereMiles)} crashes and ${rateText(milesRate(t.deaths, placeMiles, s)!)} deaths per ` +
             `100 million miles driven (${US.name}: ${rateText(paMilesRate!)} and ${rateText(milesRate(pa.deaths, paMiles, s)!)}).` }),
@@ -343,7 +344,7 @@ export function initInsights(ctx: Ctx) {
 
   // ----- compare: two counties, two towns, two years, or Pennsylvania vs Massachusetts -----
   type Mode = "county" | "town" | "year" | "states" | "change";
-  const MODE_WORDS: Record<Mode, string> = { county: "Counties", town: "Towns", year: "Years", states: "PA vs MA", change: "Before/after" };
+  const MODE_WORDS: Record<Mode, string> = { county: US.counties ? "Counties, cities" : "Counties", town: "Towns", year: "Years", states: "PA vs MA", change: "Before/after" };
   const compare: { mode: Mode; county: Code[]; town: Code[]; year: number[] } = {
     mode: "county", county: [...US.compareCounties], town: biggestTowns.slice(0, 2).map((t) => t.code), year: [],
   };
@@ -356,7 +357,7 @@ export function initInsights(ctx: Ctx) {
     const [y, c] = await Promise.all([grouped(SPECS.year, s, s.from, s.to, where), grouped(SPECS.clock, s, s.from, s.to, where)]);
     const info = placeInfo.get(`${kind}:${code}`)!;
     return { name: info.name, t: total(y), grid: clockGrid(c, s.show), people: info.people, from: s.from, to: s.to, has: US.measures,
-      daily: kind === "county" ? milesOf.get(Number(code)) : undefined };
+      daily: kind === "county" ? milesOf.get(String(code)) : undefined };
   }
 
   /** A whole state from its summary files. Filters aren't used: the states' filters don't mean the same things. */
@@ -505,7 +506,7 @@ export function initInsights(ctx: Ctx) {
     ];
   }
   function modeButtons() {
-    return el("div", { className: "segmented" }, ...(Object.keys(MODE_WORDS) as Mode[]).filter((m) => m !== "states" || !US.words).map((m) => {
+    return el("div", { className: "segmented" }, ...(Object.keys(MODE_WORDS) as Mode[]).filter((m) => m !== "states" || US.key === "pa" || US.key === "ma").map((m) => {
       const b = el("button", { type: "button", textContent: MODE_WORDS[m], onclick: () => { compare.mode = m; void update(); } });
       b.setAttribute("aria-pressed", String(compare.mode === m));
       return b;
@@ -535,7 +536,7 @@ export function initInsights(ctx: Ctx) {
       el("div", { className: "spots-head muted" }, el("span", { textContent: "Intersection" }), el("span", { textContent: "Crashes" })),
       list,
       el("details", { className: "as-table" }, el("summary", { textContent: "How is one intersection counted?" }),
-        el("p", { className: "muted", textContent: (h.method === "point" ? spotRule(h) :
+        el("p", { className: "muted", textContent: (h.method === "point" || h.method === "node" ? spotRule(h) :
           "PennDOT marks whether each crash happened at an intersection and lists the " +
           "streets involved. Crashes count for the same intersection when PennDOT marked them as at an intersection, " +
           `with the same two street names, mapped within about ${h.radius_m} m of each other. Crashes with only one street ` +
@@ -610,7 +611,7 @@ const CSV_COLUMNS: [string, string, string?][] = [ // [column in the file, CSV h
   ["crn", US.crnHeading], ["year", "year"], ["month", "month"], ["day_of_week", "day_of_week", "day_of_week"],
   ["hour", "hour"], ["county", "county", "county"], ["municipality", "municipality", "municipality"], ["street", "street"],
   ["severity", "worst_injury", "severity"], ["fatal_count", US.words ? "fatal_crash" : "people_killed"],
-  US.words ? ["nonfatal_injury_count", "injury_crash"] : US.key === "pa" ? ["serious_injury_count", "people_seriously_injured"] : ["nonfatal_injury_count", "people_injured"],
+  US.words ? ["nonfatal_injury_count", "injury_crash"] : US.measures[2] === "serious_injuries" ? ["serious_injury_count", "people_seriously_injured"] : ["nonfatal_injury_count", "people_injured"],
   ...(US.words ? [] : [["vehicle_count", "vehicles"] as [string, string]]), ["collision_type", "collision_type", "collision_type"], ["weather1", "weather", "weather"],
   ["illumination", "lighting", "illumination"], ["road_condition", "road_surface", "road_condition"], ["lat", "latitude"], ["lon", "longitude"],
 ];

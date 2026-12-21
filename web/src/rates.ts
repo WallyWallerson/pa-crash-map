@@ -1,5 +1,5 @@
 /** Crash rates (Stage 11): per 10,000 people a year, and per 100 million miles driven.
- *  Population: U.S. Census (the 2020 count, then an estimate for each later year). Miles: PennDOT, counties only. */
+ *  Population: U.S. Census (the 2020 count, then an estimate for each later year). Miles: PennDOT and VDOT, counties only. */
 import type { Table } from "./stats";
 
 /** Population of one place for each year, starting at `first` (2020). */
@@ -33,7 +33,7 @@ export function personYears(p: People, from: number, to: number, unfinished?: { 
 
 const daysIn = (year: number) => (year % 4 === 0 ? 366 : 365); // shortcut: wrong for 2100, fine until then
 
-/** Miles driven in years from..to, from PennDOT's miles per day. null if a year has no PennDOT number. */
+/** Miles driven in years from..to, from the agency's miles per day. null if a year has no number. */
 export function milesDriven(dailyByYear: Map<number, number>, from: number, to: number): number | null {
   let sum = 0;
   for (let y = from; y <= to; y++) {

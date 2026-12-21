@@ -220,7 +220,7 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
-## New York and Connecticut
+## New York, Connecticut and Virginia
 
 New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 ```
@@ -234,6 +234,16 @@ python -m pipeline.build_ct
 python -m pipeline.summaries_ct
 python -m pipeline.tiles_ct
 ```
+Virginia (`docs/va/DATA_NOTES.md`), not on the live site yet:
+```
+python -m pipeline.download_va
+python -m pipeline.miles_va
+python -m pipeline.build_va
+python -m pipeline.summaries_va
+python -m pipeline.tiles_va
+```
+To add another state, follow `docs/ADD_A_STATE.md`.
+
 The states' outlines, and the hexagons cut to fit inside them (once, and again when a state is added):
 ```
 python -m pipeline.borders
@@ -307,7 +317,7 @@ GitHub also runs them on every push (the **Actions** tab of the repo; `.github/w
 ```
 data/raw/         PennDOT zips, data/raw/census, ma, ny and ct (not in git)
 data/processed/   cleaned data we build (not in git)
-docs/             data dictionary PDF + our notes (docs/ma, docs/ny, docs/ct: the other states)
+docs/             data dictionary PDF + our notes (docs/ma, docs/ny, docs/ct, docs/va: the other states)
 pipeline/         Python data steps
 tests/            pytest tests
 web/              the website (Stage 5)
