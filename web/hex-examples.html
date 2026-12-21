@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hexagon examples: normal and bigger where empty</title>
+    <style>
+      body { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+      section { position: relative; min-width: 0; min-height: 0; }
+      .map { height: 100%; }
+      .note { position: absolute; z-index: 2; top: 12px; left: 12px; width: min(290px, calc(100% - 90px)); box-sizing: border-box; padding: 12px 14px; border-radius: 14px; }
+      .note h2 { margin: 0 0 4px; font-size: 16px; }
+      .note p { margin: 0; }
+      @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } .note .legend { display: none; } }
+    </style>
+  </head>
+  <body>
+    <!-- Two ways to draw the same crashes, side by side (src/hex-examples.ts). For choosing only: not in vite.config.ts, so it isn't published. -->
+    <section aria-label="Normal hexagons">
+      <div class="map" id="normal"></div>
+      <div class="note glass"><h2>1. Now</h2><p>Every hexagon is the same size. No crashes = blank.</p><div class="legend" id="normal-legend"></div></div>
+    </section>
+    <section aria-label="Bigger hexagons where it's empty">
+      <div class="map" id="merged"></div>
+      <div class="note glass"><h2>2. Bigger where it's empty</h2><p>Blank hexagons join the quiet ones next to them. Busy hexagons stay the same.</p><div class="legend" id="merged-legend"></div></div>
+    </section>
+    <div class="hex-tip glass" id="hex-tip" hidden></div>
+    <p class="status" id="status" role="status"></p>
+    <script type="module" src="/src/hex-examples.ts"></script>
+  </body>
+</html>

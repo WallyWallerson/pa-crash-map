@@ -9,6 +9,7 @@ import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
 import { PART_BYTES, readParts } from "./tiles";
 import { hexBoundary, hexFlatKm2 } from "./hexgrid";
+import { flowerOf, groupShape, mergeBlank, petals } from "./hexmerge";
 import { hexShapes, outlineBox } from "./look";
 import { OUTLINES, REGIONS } from "./outlines";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
@@ -209,6 +210,34 @@ describe("hexagons", () => {
     expect(ring[1][0]).toBeCloseTo((ring[0][0] + ring[2][0]) / 2, 9); // top corner is right in the middle
     expect(ring[2][0]).toBeCloseTo(ring[3][0], 9); // left side is vertical
     expect(ring[5][0]).toBeCloseTo(ring[0][0], 9); // right side is vertical
+  });
+});
+
+describe("bigger hexagons in empty areas (hexmerge.ts)", () => {
+  // a made-up state: a big square of hexagons, with everything around it outside
+  const cuts = Object.fromEntries([-40, 40].flatMap((q) => [-40, 40].map((r) => [`${q},${r}`, null])));
+
+  test("every hexagon is in exactly one flower", () => {
+    for (let q = -9; q <= 9; q++) for (let r = -9; r <= 9; r++) {
+      expect(petals(flowerOf([q, r])).filter(([a, b]) => a === q && b === r)).toHaveLength(1);
+    }
+  });
+
+  test("no crash is lost or counted twice, no blank is left, and busy hexagons stay single", () => {
+    const totals = new Map<string, { crashes: number }>([["20,-15", { crashes: 2 }], ["21,-15", { crashes: 50 }]]);
+    for (let q = -9; q <= 0; q++) for (let r = -9; r <= 9; r++) totals.set(`${q},${r}`, { crashes: 10 });
+    const groups = mergeBlank(totals, cuts, 7), ids = groups.flatMap((g) => g.ids);
+    expect(groups.reduce((sum, g) => sum + g.crashes, 0)).toBe(1952);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ["-4,0", "21,-15"]) expect(groups.find((g) => g.ids.includes(id))!.ids).toEqual([id]);
+    expect(groups.find((g) => g.ids.includes("20,-15"))!.ids.length).toBeGreaterThan(5);
+    expect(ids).toContain("15,-25"); // blank, far from any crash
+  });
+
+  test("a flower is drawn as one outline without the sides inside it", () => {
+    const { coordinates } = groupShape(petals([-1520, 1012]).map(String), 7, cuts);
+    expect(coordinates).toHaveLength(1);
+    expect(coordinates[0][0]).toHaveLength(19); // 18 outer corners + the first again
   });
 });
 
