@@ -610,7 +610,7 @@ $("open-about").onclick = async () => {
     (a[col("not_on_map")] as number) / (a[col("crashes")] as number) ? r : a));
   const first = meta.years[0], last = meta.years[meta.years.length - 1];
   for (const span of document.querySelectorAll(".about-years")) span.textContent = `${first} to ${last} (${fmt(all)} crashes)`;
-  $("about-missing").textContent = `${fmt(off)} crashes (${pct(off, all)}) have no usable location, so they are in the ` +
+  $("about-missing").textContent = `Crashes with no usable location: ${fmt(off)} (${pct(off, all)}). They are in the ` +
     `totals and charts but not on the map. ${worst[0]} has the most: ${pct(worst[col("not_on_map")] as number, worst[col("crashes")] as number)}.`;
   $("about-prelim").textContent = !meta.open_years
     ? `${meta.preliminary_year} is preliminary: ${US.agency} ${US.key === "pa" ? "is" : "may"} still ${US.key === "pa" ? "adding" : "add"} crash reports to it, so its numbers may still go up. ` +
@@ -628,7 +628,7 @@ $("open-about").onclick = async () => {
     return;
   }
   const unknown = clock.rows.reduce((a, r) => a + (r[clock.columns.indexOf("hour")] === null ? (r[clock.columns.indexOf("crashes")] as number) : 0), 0);
-  $("about-hour").textContent = `${fmt(unknown)} crashes (${pct(unknown, all)}) have no recorded hour, so they're left out of the crash clocks ` +
+  $("about-hour").textContent = `Crashes with no recorded hour: ${fmt(unknown)} (${pct(unknown, all)}). They're left out of the crash clocks ` +
     `and the time-of-day filter.`;
 };
 
@@ -642,13 +642,13 @@ async function play(kind: "years" | "hours") {
   const saved = { from: state.from, to: state.to, hour: state.hour };
   button.textContent = "■ Stop";
   button.setAttribute("aria-label", "Stop"); // screen readers say the word, not "black square"
-  overlay.hidden = false;
   for (const v of kind === "years" ? meta.years : Array.from({ length: 24 }, (_, h) => h)) {
     if (stopped) break;
-    overlay.textContent = kind === "years" ? `${v}` : `${hourName(v)} to ${hourName((v + 1) % 24)}`;
     const drawn = setState(kind === "years" ? { from: v, to: v } : { hour: v });
     const ours = state;
     await drawn;
+    overlay.textContent = kind === "years" ? `${v}` : `${hourName(v)} to ${hourName((v + 1) % 24)}`; // only now does the map show it
+    overlay.hidden = false;
     await new Promise((r) => setTimeout(r, 900)); // time to look before the next step
     // someone picked other years or another hour meanwhile (a story does that too): stop, and keep what they picked
     takenOver = state.from !== ours.from || state.to !== ours.to || state.hour !== ours.hour;

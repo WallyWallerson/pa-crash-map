@@ -4,6 +4,7 @@ Run from the project folder:   python -m pipeline.build_ny        (after python 
 
 New York State doesn't publish where each crash happened, only its town, so New York has no hexagons (decision 92):
 - towns.geojson: every town, with its land area and its crashes and fatal crashes each year (NYS DMV).
+- hexcuts.json: the other states' hexagons that stick out over New York, cut at the border, so no color lies on another.
 - tiles/ny/<year>.pmtiles: the crashes that do have a public map point: New York City's (NYPD), and deadly crashes in
   the rest of the state (U.S. NHTSA). The site says that other New York crashes have no dot.
 The DMV and the NYPD count differently, so the city's dots don't add up to the DMV's totals.
@@ -17,6 +18,7 @@ from pathlib import Path
 
 import duckdb
 
+from pipeline.hexgrid import HEX_SIZES, boundary
 from pipeline.places import CENSUS, _connect
 from pipeline.places_ma import key as plain_key
 from pipeline.summaries import _table, _write
@@ -24,6 +26,7 @@ from pipeline.tiles import build_tiles, tippecanoe_command
 
 RAW = Path("data/raw/ny")
 WEB_DATA = Path("web/public/data/ny")
+NEIGHBORS = [Path("web/public/data"), Path("web/public/data/ct"), Path("web/public/data/ma")]  # states with hexagons; run their summaries first
 TILES = Path("web/public/tiles/ny")
 POINTS = Path("data/processed/points_ny")
 SHAPES = "https://www2.census.gov/geo/tiger/GENZ2020/shp/"
@@ -78,6 +81,24 @@ def _shapes(con, folder: Path) -> None:
         where p.NAMELSAD not like '%CDP' group by all""")
 
 
+def hex_cuts(con, neighbors: list[Path] = NEIGHBORS) -> dict:
+    """{hexagon size: {hexagon id: the part outside New York as GeoJSON, or null if nothing is left}}, for every hexagon of
+    the other states that touches New York's land (table `simple`, the borders the map draws)."""
+    con.sql("create table land as select ST_Union_Agg(ST_ReducePrecision(geom, 0.0001)) as geom from simple")
+    cuts = {}
+    for res in HEX_SIZES:
+        ids = {row[0] for folder in neighbors for f in (folder / f"hex/r{res}").glob("*.json") for row in json.loads(f.read_text())["rows"]}
+        if not ids:
+            raise SystemExit("The other states' hexagons are missing: run pipeline.summaries, summaries_ct and summaries_ma first.")
+        shapes = [[i, json.dumps({"type": "Polygon", "coordinates": [boundary(i, res)]})] for i in sorted(ids)]
+        con.execute("create or replace table hexes (id text, shape text)")
+        con.executemany("insert into hexes values (?, ?)", shapes)
+        found = con.sql("""select id, ST_AsGeoJSON(ST_ReducePrecision(ST_CollectionExtract(ST_Difference(g, land.geom), 3), 0.0001))
+            from (select id, ST_GeomFromGeoJSON(shape) as g from hexes), land where ST_Intersects(g, land.geom) order by id""").fetchall()
+        cuts[res] = {i: shape if shape["coordinates"] else None for i, shape in ((i, json.loads(s)) for i, s in found)}
+    return cuts
+
+
 def write_towns(raw: Path = RAW, out: Path = WEB_DATA, folder: Path = CENSUS) -> list[int]:
     con = _connect()
     con.sql(f"""create table dmv as select parse_filename(filename)[5:8]::int as year, county_name as county, municipality as town,
@@ -99,6 +120,7 @@ def write_towns(raw: Path = RAW, out: Path = WEB_DATA, folder: Path = CENSUS) ->
     con.sql("""create table simple as with parts as (
                    select unnest(ST_Dump(ST_CoverageSimplify_Agg(geom, 0.0006::double order by county, town))) as p from towns)
                select p.path[1] as n, ST_Collect(list(p.geom)) as geom from parts group by all""")
+    _write(out / "hexcuts.json", hex_cuts(con))
     rel = con.sql(f"""select ST_AsGeoJSON(ST_ReducePrecision(s.geom, 0.0001)), t.county, t.town as name,
             round(t.flat_km2, 1) as flat_km2, x.* exclude (c, t)
         from (select *, row_number() over (order by county, town) as n from towns) t join simple s using (n) join (select c, t, {counts} from crashes where t is not null group by all) x on x.c = t.county and x.t = t.town

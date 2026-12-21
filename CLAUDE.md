@@ -13,7 +13,7 @@ Visual design and CSS/UI polish are being handled separately by Antigravity (Gem
 
 ## What this is
 
-Keystone Crash Map: a static website (GitHub Pages, https://wallywallerson.github.io/pa-crash-map/) that maps every
+Keystone Crash Map: a static website (Cloudflare Pages, https://keystone-crash-map.pages.dev/) that maps every
 reportable Pennsylvania crash from PennDOT's public data, and every Massachusetts crash from MassDOT's (`?state=ma`).
 There is no server: a Python pipeline builds static data files, and the browser does the rest (MapLibre for the
 map, DuckDB-wasm for filtered queries).
@@ -38,7 +38,7 @@ python -m pipeline.download_ma # MassDOT crashes from its ArcGIS REST service (n
                                # already there, so name the open years to refresh them: ... download_ma 2024 2025 2026
 python -m pipeline.summaries_ma  # only web/public/data/ma/*; pipeline.tiles_ma for web/public/tiles/ma
 python -m pipeline.download_ny ; python -m pipeline.build_ny   # New York (all-states map only)
-python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut (offline, decision 91)
+python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut. Run build_ny after it: it cuts hexagons at the border
 pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py
 ```
 
@@ -48,15 +48,15 @@ Website (from `web/`, or use `npm --prefix web ...` from the root):
 npm run dev                    # http://localhost:5173
 npm test                       # vitest (all tests are in src/logic.test.ts)
 npx vitest run -t "near me"    # tests whose name matches
-npm run build                  # tsc --noEmit + vite build -> web/dist (~710 MB, mostly tiles)
-npm run preview -- --base /pa-crash-map/   # the built site as GitHub Pages serves it
-npm run build:cloudflare       # the same site for Cloudflare Pages: tiles cut into parts (decision 94); not used live yet
-npm run deploy                 # build, then force-push web/dist to the gh-pages branch (= publish the live site)
+npm run build                  # tsc --noEmit + vite build -> web/dist (~850 MB, mostly tiles)
+npm run backup                 # copy the data to the site-data branch on GitHub, after new data
+npm run build:cloudflare       # the same site for Cloudflare Pages: tiles cut into parts (decision 94)
+npm run deploy                 # Cloudflare build, checks, then upload (= publish the live site)
 ```
 
 The data (`data/`, `web/public/data`, `web/public/tiles`) is not in git. `npm run deploy` publishes whatever is in
 the local `web/public`, and `web/scripts/deploy.mjs` refuses to run if the data is missing. Publish only from a
-folder whose data was rebuilt from the same code. The README shows how to copy the live data from `gh-pages` instead.
+folder whose data was rebuilt from the same code. The README shows how to copy the data from the `site-data` branch instead.
 
 ## Architecture
 
@@ -84,8 +84,7 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 
 **States.** The plain address forwards to `both.html` (all states, map only, decision 84). `index.html` shows one state:
 `?state=pa` or `?state=ma`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
-- **Connecticut (`ct`) must not go online** until UConn agrees (decision 91): `offline` in `usStates.ts`, `leaveOut` in
-  `vite.config.ts` and a check in `deploy.mjs` keep it out. It counts crashes, not people (`words` in `usStates.ts`): never write "deaths" for it.
+- **Connecticut (`ct`)** counts crashes, not people (`words` in `usStates.ts`): never write "deaths" for it (decisions 91, 95).
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
 - Tile addresses go through `tileUrl()` (`tiles.ts`), so the Cloudflare build can read them in parts.

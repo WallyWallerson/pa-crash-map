@@ -11,7 +11,8 @@
     "build:cloudflare": "tsc --noEmit && vite build --mode cloudflare && node scripts/split.mjs",
     "test": "vitest run",
     "preview": "vite preview",
-    "deploy": "npm run build && node scripts/deploy.mjs"
+    "deploy": "npm run build:cloudflare && node scripts/deploy.mjs",
+    "backup": "node scripts/backup.mjs"
   },
   "dependencies": {
     "@duckdb/duckdb-wasm": "1.33.1-dev57.0",

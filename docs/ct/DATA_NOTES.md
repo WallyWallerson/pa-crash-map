@@ -1,8 +1,7 @@
 # Connecticut data notes
 
-**Not on the public site yet.** The University of Connecticut (UConn) hasn't said yet whether this site may show the data
-(decision 91). It works in `npm run dev`. To put it online after a yes: remove `offline: true` in `web/src/usStates.ts`, the
-`leaveOut` plugin in `web/vite.config.ts` and the Connecticut check in `web/scripts/deploy.mjs`, and add `"ct/"` to the states checked there.
+**Permission:** the data has no written license. The owner asked the University of Connecticut (UConn), which said yes (told to us on
+21 Dec 2026, decision 95). Keep that email. The site names CTDOT and UConn as the source.
 
 - **Source:** `https://gis.cti.uconn.edu/arcgis/rest/services/Crash_Dashboards/ConnecticutCrash/FeatureServer`, layer 0
   ("Crash"), by CTDOT, UConn and the Connecticut Transportation Safety Research Center. No account.

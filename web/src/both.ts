@@ -1,7 +1,8 @@
 // The "all states" page (both.html), which the site opens on: every state in usStates.ts on one map. Map only:
 // hexagons, crash dots and crash cards, with each state's totals kept apart. The only filter is "fatal crashes", because
 // it means the same in every state (decision 93). The other filters, charts and stories stay on each state's own page.
-// New York has no hexagons: its towns are shaded instead, on the same color scale (decision 92).
+// New York has no hexagons: its towns are shaded instead, on the same color scale, and other states' hexagons stop at its
+// border (decision 92).
 //
 // The states share the hexagon grid (hexgrid.ts), so their hexagons can sit on one map. A hexagon on a border that
 // two states share adds up both states' crashes in it.
@@ -14,7 +15,7 @@ import { DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLe
 import { defaultState, parseState, stateToSearch, yearRange, type State } from "./state";
 import { colorBreaks, noTotals, type Totals, type Table } from "./stats";
 import { tileUrl } from "./tiles";
-import { SHOWN, STATES, sharedYears, type UsState } from "./usStates";
+import { STATES, sharedYears, type UsState } from "./usStates";
 import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, shareView, yearsText } from "./ui";
 import "./style.css";
 
@@ -38,7 +39,7 @@ async function loadSide(us: UsState): Promise<Side> {
     : wordsAsCodes(await loadJson<Record<string, string[]>>(data(us, "labels.json")), us.mapOnly ? undefined : await loadJson<Table>(data(us, "places.json")));
   return { us, meta, codes, byYear, unfinished: meta.open_years ?? [meta.preliminary_year] };
 }
-const SIDES = await Promise.all(SHOWN.map(loadSide)).catch(cantStart);
+const SIDES = await Promise.all(Object.values(STATES).map(loadSide)).catch(cantStart);
 const YEARS = sharedYears(SIDES.map((s) => s.meta.years), 2);
 // It opens on years that every state has, so at first a color never means "fewer years of data".
 const START = defaultState(sharedYears(SIDES.map((s) => s.meta.years)));
@@ -94,8 +95,6 @@ const mapReady = map.once("load").then(() => {
   }
 });
 
-// shortcut: on the border, hexagons lie half see-through over New York's towns, so the two colors mix in a narrow strip;
-// cut the towns along the hexagons if that ever confuses people.
 /** A New York town's color: the crashes one hexagon would hold if the town's crashes were spread evenly over it.
  *  So a color means the same number of crashes per area in a town and in a hexagon. */
 function colorTowns(res: number) {
@@ -117,9 +116,9 @@ async function updateHexes() {
   }
   if (!res) return updateLegend();
   if (hexKey[res] !== key) {
-    const totals = await hexTotals(res);
+    const [totals, cuts] = await Promise.all([hexTotals(res), loadOnce<Record<number, Record<string, GeoJSON.Geometry | null>>>(data(NY.us, "hexcuts.json"))]);
     if (run !== hexRun) return; // a newer change won
-    map.getSource<GeoJSONSource>(`hex${res}`)!.setData(hexShapes(res, totals));
+    map.getSource<GeoJSONSource>(`hex${res}`)!.setData(hexShapes(res, totals, cuts[res]));
     hexKey[res] = key;
     hexSums[res] = totals;
   }

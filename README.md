@@ -2,9 +2,9 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, joined by New York (towns, and dots where a public map point exists); `?state=pa` and `?state=ma` open one state with its filters, charts and stories.
+together, with Connecticut, joined by New York (towns, and dots where a public map point exists); `?state=pa` and `?state=ma` open one state with its filters, charts and stories.
 
-> Status: live at https://wallywallerson.github.io/pa-crash-map/ (Stages 0-12 done, plus Massachusetts and New York).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut and New York).
 
 ## Where the data comes from (free, no account)
 
@@ -126,23 +126,23 @@ npm run dev
 ```
 and open http://localhost:5173.
 
-`npm run build` makes the finished site in `web/dist/` (about 710 MB, mostly map tiles), and `npm test` runs
+`npm run build` makes the finished site in `web/dist/` (about 850 MB, mostly map tiles), and `npm test` runs
 the website tests.
 
-Shortcut, to run the website without rebuilding the data: copy the finished data files from the live site
-(the `gh-pages` branch, about 700 MB) into `web/public`. These work the same on Mac and Windows (Windows 10 and
+Shortcut, to run the website without rebuilding the data: copy the finished data files from the
+`site-data` branch (about 840 MB) into `web/public`. These work the same on Mac and Windows (Windows 10 and
 later come with `tar`); the file in between keeps PowerShell from garbling the data on the way:
 ```
-git fetch --depth 1 origin gh-pages
-git archive -o gh-pages.tar FETCH_HEAD tiles data
+git fetch --depth 1 origin site-data
+git archive -o site-data.tar FETCH_HEAD tiles data
 mkdir web/public
-tar -xf gh-pages.tar -C web/public
+tar -xf site-data.tar -C web/public
 ```
-(If `mkdir` says the folder already exists, that's fine.) Then delete `gh-pages.tar`.
+(If `mkdir` says the folder already exists, that's fine.) Then delete `site-data.tar`.
 
 How it fits together:
 - `web/src/look.ts`: how crashes look (colors, legend, crash card), shared by both pages; `web/src/both.ts`: the all-states page
-- `web/src/tiles.ts`: where the dots' tiles are read from (GitHub Pages or Cloudflare)
+- `web/src/tiles.ts`: where the dots' tiles are read from (whole files on your computer, parts on Cloudflare)
 - `web/src/main.ts`: the map (MapLibre), hexagons, dots, the left panel, search, light/dark, time-lapse, CSV of the screen
 - `web/src/insights.ts`: the right panel (Stage 6): charts, town/county report card, compare, guided tours, CSV download
 - `web/src/charts.ts`: bar charts and the crash clock, each with "Show as table"
@@ -227,7 +227,7 @@ New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 python -m pipeline.download_ny
 python -m pipeline.build_ny
 ```
-Connecticut works on your computer but is **not published** until the University of Connecticut agrees (`docs/ct/DATA_NOTES.md`):
+Connecticut (`docs/ct/DATA_NOTES.md`). Run these before New York's `build_ny`, which cuts its hexagons at the border:
 ```
 python -m pipeline.download_ct
 python -m pipeline.build_ct
@@ -252,26 +252,24 @@ python -m pipeline.tiles_ct
 
 ## Put the site online (Stage 8)
 
-The site is hosted for free on **GitHub Pages** at https://wallywallerson.github.io/pa-crash-map/
-(`docs/NEXT_STATE_PLAN.md` says when and how to move to Cloudflare Pages). The code lives on the `main` branch; the finished site
-lives on the `gh-pages` branch, which GitHub Pages serves. To publish the current site:
+The site is hosted for free on **Cloudflare Pages** at https://keystone-crash-map.pages.dev/ (decision 95). The code lives on the
+`main` branch on GitHub. Sign in to Cloudflare once on your computer (it opens your browser):
+```
+npx wrangler@4.172.1 login
+```
+Then, to publish the current site:
 ```
 cd web
 npm run deploy
 ```
-This builds the site (`web/dist/`) and uploads it to `gh-pages`, replacing the old copy. GitHub Pages shows
-the new version a few minutes later. You need to be signed in to GitHub once on your computer
-(`gh auth login`). To test the built site exactly as GitHub serves it, in a sub-folder:
-```
-npm run preview -- --base /pa-crash-map/
-```
-and open http://localhost:4173/pa-crash-map/.
+This builds the site (`web/dist/`), cuts the map tiles into small parts (Cloudflare can't send part of a big file; `scripts/split.mjs`),
+checks that every year's files are there, and uploads what changed. To look at it first on a test address, run
+`npm run build:cloudflare`, then `node scripts/deploy.mjs test`: it prints the test address and leaves the live site alone.
 
-Limits to know (GitHub Pages, free): the site must stay under 1 GB (with New York it's about 745 MB, so about
-255 MB is left: each new year adds roughly 15-20 MB for Pennsylvania and 10-13 MB for Massachusetts), no single
-file over 100 MB (the biggest is about 15 MB), and about 100 GB of downloads a month (a first visit is about
-2.4 MB, so roughly 40,000 visits). `npm run deploy` checks both sizes, and that every year's files are there,
-before it uploads anything.
+Limits to know (Cloudflare Pages, free): at most 20,000 files (about 5,500 now) and 25 MB per file. Visits are not limited.
+
+The old address, https://wallywallerson.github.io/pa-crash-map/ (the `gh-pages` branch), only forwards people to the new one.
+After new data, run `npm run backup` too: it copies the data to the `site-data` branch.
 
 ## Add a new year of data
 

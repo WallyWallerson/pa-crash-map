@@ -437,9 +437,8 @@ describe("all states on one map (both.html)", () => {
     const card = crashCard(codes, { crn: "ab1", severity: "injured", municipality: "Queens", nonfatal_injury_count: 1, source: "NYPD" }, 2023, [], "NYS DMV");
     expect([card.title, card.lines[1], card.footer]).toEqual(["Someone was hurt", "Queens", ["NYPD crash number ab1"]]);
   });
-  test("Connecticut has its own page here, but New York doesn't", () => {
+  test("Connecticut has its own page, but New York doesn't", () => {
     expect(stateFromSearch("?state=ct").key).toBe("ct");
     expect(stateFromSearch("?state=ny").key).toBe("pa");
-    expect(STATES.ct.offline).toBe(true); // take this line out only when UConn has said yes (decision 91)
   });
 });

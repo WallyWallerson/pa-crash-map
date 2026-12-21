@@ -16,14 +16,15 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 ## Current Repo State (Snapshot: 2026-12-21)
 
 - Everything is on `main`: Massachusetts, Stages 9-12 and the "all states" page are merged. The old backlog (merging,
-  Massachusetts data, README, size check) is done. The site is about 712 MB of GitHub Pages' 1,000 MB.
+  Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
 ### New York and Connecticut, 2026-12-21 (decisions 91-94): for the visual lane
 - `both.html` shows New York's towns (map layer `ny`) on the hexagons' color scale, and its totals are now one small table
   (class `.compare`) instead of number cards. "Deaths" there became "Fatal crashes", which filters the dots too.
-- Five state buttons on your computer (four online): they must fit at 375 px (`All PA NY CT MA`).
-- `web/public/share.png` still shows Pennsylvania and Massachusetts only. Remake it with New York.
+- Five state buttons: they must fit at 375 px (`All PA NY CT MA`).
+- `web/public/share.png` was remade with all four states. The site is now at https://keystone-crash-map.pages.dev/ (decision 95).
+- `style.css`: `.kpi-card` has 6px side padding and `.kpi-label` a 3px gap, so "Serious inj." fits next to a scrollbar.
 
 ### New on 2026-12-21 (decisions 84-88): for the visual lane
 - **The owner chose to keep the current look** (decision 90): small polish only, no new design.
@@ -44,7 +45,6 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   **If you change `.col-value`'s size, change the 18px too.**
 - `card.ts`, `titleCase()`: "Bearse's Way", not "Bearse'S Way".
 - `main.ts`: totals show before the map has loaded; search ignores capitals and says when it finds nothing.
-- For the visual lane: the "Serious inj." label is cut off when the Explore panel shows its scrollbar (1024 px wide).
 
 ---
 

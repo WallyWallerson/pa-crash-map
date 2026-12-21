@@ -1,46 +1,25 @@
-// Stage 8: publishes the finished site (web/dist) to the "gh-pages" branch of this project's GitHub repo,
-// which GitHub Pages serves at https://wallywallerson.github.io/pa-crash-map/.
-// Run it with `npm run deploy` (from web/), which builds the site first.
-//
-// The branch only ever holds the newest site: each run replaces it (a "force push"), so old copies of the
-// 700 MB of map data don't pile up in the repo. The code itself lives on "main" and is never touched here.
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+// Publishes the finished site to Cloudflare Pages: https://keystone-crash-map.pages.dev/ (decision 95).
+// Run it with `npm run deploy` (from web/), which builds the site first (tiles cut into parts: split.mjs).
+// You need to be signed in once on this computer: npx wrangler@4.172.1 login
+import { execSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 
-const run = (cmd, args, cwd = ".") => execFileSync(cmd, args, { cwd, stdio: ["ignore", "pipe", "inherit"] }).toString().trim();
-
-if (!existsSync("dist/index.html")) throw new Error("No web/dist yet: run `npm run build` first.");
+if (!existsSync("dist/_headers")) throw new Error("No Cloudflare build in web/dist: run `npm run build:cloudflare` first.");
 // The deploy REPLACES the live site, and the data isn't in git: a computer without it would publish a site with
 // no map data. Stop instead (README, "Run the website", shows how to get the data).
 const check = (need) => {
   if (!existsSync(need)) throw new Error(`${need} is missing, so this would publish a site with missing data. Stopped; nothing was uploaded.`);
 };
-// vite.config.ts leaves Connecticut out until its data owner agrees (decision 91)
-if (existsSync("dist/data/ct") || existsSync("dist/tiles/ct")) throw new Error("Connecticut's data is in web/dist, but it isn't allowed online yet. Stopped.");
-check("dist/data/ny/towns.geojson"); // New York is only on the all-states map: shaded towns and dots
-for (const year of JSON.parse(readFileSync("dist/data/ny/meta.json", "utf8")).years) check(`dist/tiles/ny/${year}.pmtiles`);
-for (const us of ["", "ma/"]) { // Pennsylvania, then Massachusetts
+for (const need of ["towns.geojson", "hexcuts.json", "by_year.json", "labels.json"]) check(`dist/data/ny/${need}`); // New York: only on the all-states map
+for (const us of ["", "ny/", "ct/", "ma/"]) {
   check(`dist/data/${us}meta.json`);
   for (const year of JSON.parse(readFileSync(`dist/data/${us}meta.json`, "utf8")).years) { // every year the site offers
-    for (const need of [`tiles/${us}${year}.pmtiles`, `data/${us}crashes/${year}.parquet`,
-      ...[5, 6, 7].map((r) => `data/${us}hex/r${r}/${year}.json`)]) check(`dist/${need}`);
+    check(`dist/tiles/${us}${year}.pmtiles/0`);
+    if (us === "ny/") continue;
+    for (const need of [`crashes/${year}.parquet`, ...[5, 6, 7].map((r) => `hex/r${r}/${year}.json`)]) check(`dist/data/${us}${need}`);
   }
 }
-// GitHub Pages' limits: 1 GB for the whole site, 100 MB for one file (README, "Put the site online").
-const files = readdirSync("dist", { recursive: true }).map((f) => ({ f, stat: statSync(`dist/${f}`) })).filter(({ stat }) => stat.isFile());
-const size = files.reduce((sum, { stat }) => sum + stat.size, 0);
-console.log(`The site is ${(size / 1e6).toFixed(0)} MB (GitHub Pages allows 1,000 MB).`);
-if (size > 1e9) throw new Error("The site is too big for GitHub Pages. Stopped; nothing was uploaded.");
-const big = files.find(({ stat }) => stat.size > 100e6);
-if (big) throw new Error(`${big.f} is over 100 MB, which GitHub refuses. Stopped; nothing was uploaded.`);
-const origin = run("git", ["remote", "get-url", "origin"]); // the GitHub repo this folder is linked to
-
-rmSync("dist/.git", { recursive: true, force: true }); // start clean if an earlier run stopped halfway
-writeFileSync("dist/.nojekyll", ""); // tells GitHub Pages to serve the files as they are (no Jekyll step)
-run("git", ["init", "-q", "-b", "gh-pages"], "dist");
-run("git", ["add", "-A"], "dist");
-run("git", ["commit", "-q", "-m", `Publish site ${new Date().toISOString().slice(0, 10)}`], "dist");
-console.log(`Uploading the site to ${origin} (gh-pages branch)… this can take a few minutes the first time.`);
-execFileSync("git", ["push", "--force", origin, "gh-pages"], { cwd: "dist", stdio: "inherit" });
-rmSync("dist/.git", { recursive: true, force: true }); // dist is a build folder, not a repo of its own
-console.log("Done. GitHub Pages updates the live site within a few minutes.");
+// A fixed version, because newer ones need a newer Node than this computer has. `main` = the live site, not a test copy.
+// "--commit-dirty": the site is built from this folder, which may hold changes that aren't in git yet.
+const project = "keystone-crash-map", branch = process.argv[2] ?? "main";
+execSync(`npx --yes wrangler@4.172.1 pages deploy dist --project-name ${project} --branch ${branch} --commit-dirty=true`, { stdio: "inherit" });

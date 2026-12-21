@@ -229,3 +229,12 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 94. The site can run on Cloudflare Pages for free: `npm run build:cloudflare` cuts the tile files into 128 KB parts, because Cloudflare
     doesn't send part of a file (decision 61). Tested here on a server that never sends parts of files, not on Cloudflare itself. The live
     site stays on GitHub Pages until the owner decides to move.
+95. The University of Connecticut said yes (told to us by the owner, 21 Dec 2026), so Connecticut goes online (ends the waiting in
+    decision 91; it still counts crashes, not people). The site moves to Cloudflare Pages, https://keystone-crash-map.pages.dev/: free,
+    no card, no limit on visits or total size, only 20,000 files and 25 MB per file. Cloudflare suggests its newer "Workers" for new
+    sites, but a free Workers address contains the account's name, and Pages' doesn't. The old GitHub address forwards to the new one and keeps
+    the rest of the link. The site's data is backed up in the `site-data` branch (`npm run backup`).
+96. Other states' hexagons are cut at New York's border (hexcuts.json, pipeline/build_ny.py), so see-through colors never mix.
+    A cut hexagon keeps its whole count: it's the same hexagon, only drawn smaller.
+    One or two hexagons per size lie completely in New York (a few wrongly placed or border crashes). They aren't drawn, but
+    their crashes stay in the totals and on each state's own page.

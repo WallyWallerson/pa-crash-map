@@ -51,6 +51,19 @@ def _round_hex(q: float, r: float) -> tuple[int, int]:
     return int(rq), int(rr)
 
 
+def boundary(hex_id: str, res: int) -> list[list[float]]:
+    """The corners as [longitude, latitude], the first one again at the end. Same as hexBoundary() on the website."""
+    q, r = map(int, hex_id.split(","))
+    size = HEX_SIZES[res]
+    ring = []
+    for i in range(6):
+        angle = math.pi / 3 * i + math.pi / 6
+        x = size * math.sqrt(3) * (q + r / 2) + size * math.cos(angle)
+        y = size * 1.5 * r + size * math.sin(angle)
+        ring.append([math.degrees(x / EARTH_RADIUS), math.degrees(2 * math.atan(math.exp(y / EARTH_RADIUS)) - math.pi / 2)])
+    return [*ring, ring[0]]
+
+
 def center(hex_id: str, res: int) -> tuple[float, float]:
     """The middle of a hexagon as (latitude, longitude). Used by the guided tours and the tests."""
     q, r = map(int, hex_id.split(","))

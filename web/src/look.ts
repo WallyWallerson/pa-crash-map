@@ -6,7 +6,7 @@ import { hexBoundary } from "./hexgrid";
 import type { Measure } from "./state";
 import { legendLabels } from "./stats";
 import { el, yearsText } from "./ui";
-import { SHOWN, type UsState } from "./usStates";
+import { STATES, type UsState } from "./usStates";
 
 export const DOT_ZOOM = 13; // dots from here (Stage 4 tiles start at zoom 13); hexagons below
 // Each hexagon size covers a range of zoom levels: big ones zoomed out, small ones zoomed in.
@@ -46,10 +46,11 @@ export function hexColor(measure: Measure | ExpressionSpecification, breaks: num
   return ["case", ["==", value, 0], "rgba(0,0,0,0)", step] as ExpressionSpecification;
 }
 
-export const hexShapes = (res: number, totals: Map<string, Record<Measure, number>>): GeoJSON.FeatureCollection => ({
+/** cuts: the hexagons to draw in another shape, or not at all (null). See hex_cuts() in pipeline/build_ny.py. */
+export const hexShapes = (res: number, totals: Map<string, Record<Measure, number>>, cuts: Record<string, GeoJSON.Geometry | null> = {}): GeoJSON.FeatureCollection => ({
   type: "FeatureCollection",
-  features: [...totals].map(([hex, t]) =>
-    ({ type: "Feature", properties: t, geometry: { type: "Polygon", coordinates: [hexBoundary(hex, res)] } })),
+  features: [...totals].filter(([hex]) => cuts[hex] !== null).map(([hex, t]) =>
+    ({ type: "Feature", properties: t, geometry: cuts[hex] ?? { type: "Polygon", coordinates: [hexBoundary(hex, res)] } })),
 });
 
 /** The map layer with one state's crash dots for one year. */
@@ -165,7 +166,7 @@ export function stateButtons(current: UsState["key"] | null) {
     return b;
   };
   document.getElementById("state-switch")!.append(button(null, "All states", "All", "./both.html"),
-    ...SHOWN.map((us) => button(us.key, us.name, us.key.toUpperCase(),
+    ...Object.values(STATES).map((us) => button(us.key, us.name, us.key.toUpperCase(),
       // a state with no page of its own: show it on the all-states map
       us.mapOnly ? `${current ? "./both.html" : ""}#6.2/42.9/-75.8` : `./?state=${us.key}`)));
 }

@@ -32,4 +32,4 @@ Thumbs.db
 docs/*.pdf
 
 # the README shortcut for copying the live data (Run the website)
-gh-pages.tar
+site-data.tar

@@ -221,7 +221,7 @@ select option { background: #181a20; color: #f5f7fa; }
 }
 .kpi-card {
   background: var(--surface-card); border: 1px solid var(--glass-line);
-  border-radius: 10px; padding: 8px 8px 7px;
+  border-radius: 10px; padding: 8px 6px 7px;
   display: flex; flex-direction: column; gap: 2px; min-width: 0;
 }
 .kpi-value {
@@ -231,7 +231,7 @@ select option { background: #181a20; color: #f5f7fa; }
 }
 .kpi-label {
   font-size: 10.5px; color: var(--muted); font-weight: 500;
-  display: flex; align-items: center; gap: 4px;
+  display: flex; align-items: center; gap: 3px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .kpi-dot { width: 6px; height: 6px; border-radius: 50%; flex: none; }

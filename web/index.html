@@ -6,17 +6,17 @@
     <title>Keystone Crash Map: every reported crash in Pennsylvania</title>
     <!-- The plain address opens all states (decision 84). Any settings or map position = a link to one state. -->
     <script>if (!location.search && !location.hash) location.replace("both.html");</script>
-    <meta name="description" content="A free map of traffic crashes in Pennsylvania and Massachusetts, from PennDOT and MassDOT public data. A student project." />
+    <meta name="description" content="A free map of traffic crashes in Pennsylvania, New York, Connecticut and Massachusetts, from public data. A student project." />
     <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
-    <link rel="canonical" href="https://wallywallerson.github.io/pa-crash-map/" />
+    <link rel="canonical" href="https://keystone-crash-map.pages.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Keystone Crash Map: Pennsylvania and Massachusetts" />
-    <meta property="og:description" content="A free map of traffic crashes in Pennsylvania and Massachusetts, from PennDOT and MassDOT public data." />
-    <meta property="og:url" content="https://wallywallerson.github.io/pa-crash-map/" />
-    <meta property="og:image" content="https://wallywallerson.github.io/pa-crash-map/share.png" />
+    <meta property="og:title" content="Keystone Crash Map: Pennsylvania to Massachusetts" />
+    <meta property="og:description" content="A free map of traffic crashes in Pennsylvania, New York, Connecticut and Massachusetts, from public data." />
+    <meta property="og:url" content="https://keystone-crash-map.pages.dev/" />
+    <meta property="og:image" content="https://keystone-crash-map.pages.dev/share.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Map of Pennsylvania and Massachusetts covered in hexagons, brighter where there were more crashes" />
+    <meta property="og:image:alt" content="Map of the states from Pennsylvania to Massachusetts, brighter where there were more crashes" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
@@ -69,7 +69,7 @@
         <form class="near" id="near-address">
           <button type="button" class="chip" id="near-me">Near me</button>
           <label class="sr-only" for="address">Address, or two streets that cross</label>
-          <input class="address-box" id="address" type="text" required maxlength="150" placeholder="Or an address, or street and street, town" autocomplete="off" />
+          <input class="address-box" id="address" type="text" required maxlength="150" placeholder="An address or street corner" autocomplete="off" />
           <button class="chip" id="address-go">Near this address</button>
         </form>
         <span class="muted">Your location stays on this device. A typed address is sent to the U.S. Census Bureau to find it.</span>
@@ -133,12 +133,13 @@
         This map shows every crash in the public crash data of the
         <a href="https://apps.impact.dot.state.ma.us/cdp/home" target="_blank" rel="noopener">Massachusetts Department of Transportation (MassDOT)</a>
         from <span class="about-years"></span>. It is a student project, <strong>not an official MassDOT website</strong>.
-        Pennsylvania and Massachusetts record crashes differently, so their numbers aren't always comparable.
+        The states record crashes differently, so their numbers aren't always comparable.
       </p>
       <p data-us="ct">
         This map shows every crash in the public crash data of the Connecticut Department of Transportation (CTDOT) and the
         <a href="https://www.ctcrash.uconn.edu/" target="_blank" rel="noopener">University of Connecticut</a> from
         <span class="about-years"></span>. It is a student project, <strong>not an official Connecticut website</strong>.
+        The states record crashes differently, so their numbers aren't always comparable.
       </p>
       <p>
         Code and feedback: <a href="https://github.com/WallyWallerson/pa-crash-map" target="_blank" rel="noopener">github.com/WallyWallerson/pa-crash-map</a>

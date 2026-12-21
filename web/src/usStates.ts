@@ -31,7 +31,6 @@ export type UsState = {
   /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
   words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
   mapOnly?: boolean; // only on the all-states map, no page of its own
-  offline?: boolean; // only in `npm run dev`, never on the published site (web/scripts/deploy.mjs leaves its data out)
 };
 
 export const STATES: Record<UsState["key"], UsState> = {
@@ -91,7 +90,6 @@ export const STATES: Record<UsState["key"], UsState> = {
     compareCounties: ["Fairfield", "Hartford"],
     crnHeading: "connecticut_crash_number",
     hotspots: false, miles: false,
-    offline: true, // the University of Connecticut hasn't said yet whether this site may show its data (decision 91)
   },
   ma: {
     key: "ma", name: "Massachusetts", agency: "MassDOT", agencyLong: "Massachusetts Department of Transportation (MassDOT)",
@@ -120,12 +118,9 @@ export const STATES: Record<UsState["key"], UsState> = {
   },
 };
 
-/** The states on this copy of the site, west to east. */
-export const SHOWN = Object.values(STATES).filter((us) => !us.offline || import.meta.env.DEV);
-
 /** Which state the address asks for. Anything else (or nothing) means Pennsylvania, so old links keep working. */
 export const stateFromSearch = (search: string): UsState =>
-  SHOWN.find((us) => us.key === new URLSearchParams(search).get("state") && !us.mapOnly) ?? STATES.pa;
+  Object.values(STATES).find((us) => us.key === new URLSearchParams(search).get("state") && !us.mapOnly) ?? STATES.pa;
 
 /** The state this page shows. (Tests run without a page, so they get Pennsylvania.) */
 export const US: UsState = stateFromSearch(typeof location === "undefined" ? "" : location.search);
