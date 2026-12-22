@@ -6,7 +6,7 @@ Updated on 2026-12-21, after Connecticut went online and the site moved to Cloud
 2. **Virginia** is online (decisions 104-109). No written yes from VDOT about its license text is on file (`docs/va/DATA_NOTES.md`).
 3. **Vermont** is online: VTrans said its data can be used (decision 123, `docs/vt/DATA_NOTES.md`).
 4. **Maine** is online (decisions 111-118). Maybe later: rates per mile, if the owner downloads the "VMT by County" files by hand.
-5. **Maryland** is built (decisions 124-127), and the State Police said yes (decision 128, `docs/md/DATA_NOTES.md`). Not published yet.
+5. **Maryland** is online (decisions 124-127): the State Police said yes (decision 128, `docs/md/DATA_NOTES.md`).
    2015-2018 is possible later, if the open data portal's crash table is downloaded by hand.
 6. **New Hampshire** shows fatal crashes only (decision 129). If NHDOT sends its crash file: `docs/nh/DATA_NOTES.md`, "When the state sends its data".
    **Rhode Island** too. When RIDOT publishes its data: `docs/ri/DATA_NOTES.md`, last part.

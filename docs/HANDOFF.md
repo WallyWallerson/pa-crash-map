@@ -26,9 +26,9 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 - `web/public/share.png` was remade with New Hampshire.
 
 ### Maryland, 2026-12-22 (decisions 124-127): for the visual lane
-- `?state=md` is new, not published yet. No new classes and no change to `style.css`. New: a muted note under the "type of crash" chart
+- `?state=md` is new. No new classes and no change to `style.css`. New: a muted note under the "type of crash" chart
   (`typeNote`), and the search answers "Did you mean Baltimore City or Baltimore County?" in `#status`.
-- `web/public/share.png` was remade with all nine states.
+- `web/public/share.png` was remade with all eleven states.
 
 ### Vermont, 2026-12-21 (decisions 119-122): for the visual lane
 - `?state=vt` is new. No new classes and no change to `style.css`. New filter buttons: Moose, Night.
