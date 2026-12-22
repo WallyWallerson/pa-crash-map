@@ -220,7 +220,7 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
-## New York, New Hampshire, Rhode Island, Connecticut, Delaware, Virginia, Vermont, Maine and Maryland
+## New York, New Hampshire, Rhode Island, Connecticut, Delaware, Virginia, Vermont, Maine, Maryland and Colorado
 
 New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 ```
@@ -278,6 +278,15 @@ python -m pipeline.miles_md
 python -m pipeline.summaries_md
 python -m pipeline.tiles_md
 ```
+Colorado (`docs/co/DATA_NOTES.md`), `?state=co`, on the branch `add-colorado` until CDOT says its data may be used. Mac:
+```
+python -m pipeline.download_co
+python -m pipeline.build_co
+python -m pipeline.summaries_co
+python -m pipeline.tiles_co
+```
+Windows: the same with `python -X utf8 -m`, for example `python -X utf8 -m pipeline.build_co`.
+
 To add another state, follow `docs/ADD_A_STATE.md`.
 
 The states' outlines, and the hexagons cut to fit inside them (once, and again when a state is added):

@@ -59,26 +59,26 @@ CLOCK_12 = {
 ROUTE_BEFORE = re.compile(r"(\b(I|IH|US|SH|HWY|HIGHWAY|CR|CO|ROUTE|RTE?|SR|FR|FS|FSR|NFSR?|FOREST SERVICE|EXIT|MM|MP|STATE)[ .#-]*|"
                           r"(^|\b(COUNTY|CO|CTY|FOREST|FS|SERVICE|FR|NF) )(RD|ROAD)[ .#-]*|\b[EC]-|[0-9]/)$")
 # "29 RD" and "24 1/2 RD" are the names of roads around Grand Junction, "2100 RD" near Delta
-NUMBER_ROAD = re.compile(r"^( ?[1-3]/[1-9][0-9]?|\.[0-9]+)? (RD|ROAD)\b")
+NUMBER_ROAD = re.compile(r"^(\.[0-9]+)? (RD|ROAD)\b")
 SHORT = {"ROAD": "RD", "STREET": "ST", "AVENUE": "AVE", "AV": "AVE", "BOULEVARD": "BLVD", "BLV": "BLVD", "PARKWAY": "PKWY", "PKY": "PKWY", "DRIVE": "DR",
          "LANE": "LN", "CIRCLE": "CIR", "COURT": "CT", "PLACE": "PL", "TRAIL": "TRL"}
 SIDES = {"NORTH": "N", "SOUTH": "S", "EAST": "E", "WEST": "W", "N": "N", "S": "S", "E": "E", "W": "W"}
-NO_ROAD = re.compile(r"\b(MM|MP|MILE ?(MARKER|POST)?|UNKNOWN|UNK|DRIVEWAY|DRWY|PARKING|LOT|ADDRESS|HOUSE|RESIDENCE|APTS?|APARTMENTS?|BLDG|GPS)\b|[/@]")
+NO_ROAD = re.compile(r"\bM[MP] ?[0-9]|\b(MM|MP|MILE ?(MARKER|POST)?|UNKNOWN|UNK|DRIVEWAY|DRWY|PARKING|LOT|ADDRESS|HOUSE|RESIDENCE|APTS?|APARTMENTS?|BLDG|GPS)\b|(?<![0-9])/|@")
 
 
 def road_name(text: str | None) -> str | None:
     """A road without house and block numbers: "10TH AVE 2900 BLK W" -> "W 10TH AVE", "BIG ELK DR 786" -> "BIG ELK DR". A crash card must not
     point at someone's house. The direction goes first, because the two periods write it on different ends ("HOVER ST S", "S HOVER ST").
     None: not a road's name ("MM 142", "UNKNOWN LOCATION")."""
-    text = re.sub(r"\([^)]*\)?", " ", (text or "").upper()).replace(",", " ")
+    text = re.sub(r"\([^)]*\)?|\b[0-9]{3,}(/[0-9]{3,})+|(?<![A-Z0-9])/ ?[0-9]{3,}", " ", (text or "").upper()).replace(",", " ")
     text = re.sub(r"\b[0-9]+[ -]*(BLO?C?KS?|BLK)\b( OF\b)?|\b(BLO?C?KS?|BLK)( OF)?\b[ -]*[0-9]*", " ", text)
     text = re.sub(r"^(?:HIGHWAY|HWAY)(?= ?[0-9])", "HWY", re.sub(r"\s+", " ", text).strip(" .-#"))
     if not text or NO_ROAD.search(text):
         return None
     parts, at = [], 0
-    for m in re.finditer(r"(?<![0-9/.])[0-9]+(?![0-9]|(ST|ND|RD|TH)\b)(-[0-9]+)?", text):
+    for m in re.finditer(r"(?<![0-9/.])[0-9]+(?: ?[1-3]?/[1-9][0-9]?)?(?![0-9]|(ST|ND|RD|TH)\b)(-[0-9]+)?", text):
         before, after = text[:m.start()], text[m.end():]
-        if ROUTE_BEFORE.search(before) or NUMBER_ROAD.match(after) or (not before.strip() and re.match(r" ?(TH|ST|ND|RD)\b", after)):
+        if ROUTE_BEFORE.search(before) or NUMBER_ROAD.match(after) or (not before.strip() and len(m[0]) < 4 and re.match(r" ?(TH|ST|ND|RD)( (ST|AVE|PL|CT|DR|LN|WAY)\b|$)", after)):
             continue
         parts.append(text[at:m.start()])
         at = m.end()
@@ -172,8 +172,8 @@ def make_crashes(con) -> None:
             road_name(road1) as road, case when road_name(road2) <> road_name(road1) then road_name(road2) end as cross_road,
             case when link = 'AT' and cross_road is not null and road is not null then road || ' & ' || cross_road else road end as street,
             {flags}, (city is not null)::int as urban,
-            coalesce(road_condition_w.word like 'Wet%', false)::int as wet_road, coalesce(road_condition_w.word like 'Icy%', false)::int as icy_road,
-            coalesce(road_condition_w.word similar to '(Snowy|Slushy).*', false)::int as snow_slush_road, day
+            coalesce(road_condition_w.word = 'Wet', false)::int as wet_road, coalesce(road_condition_w.word = 'Icy', false)::int as icy_road,
+            coalesce(road_condition_w.word in ('Snowy', 'Slushy'), false)::int as snow_slush_road, day
         from r {joins}""")
     con.execute(f"""alter table crashes add column location_status text;
         update crashes set location_status = case when lat is null or lon is null then 'missing'

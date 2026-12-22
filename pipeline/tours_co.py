@@ -115,7 +115,7 @@ def denver_story(con, years: str, span: str, link: str) -> dict:
         "summary": f"Police suspected alcohol in {_pct(*night)} of Denver's crashes from 11 PM to 3 AM, and in {_pct(*day)} from 6 AM to 4 PM.",
         "steps": [
             {"text": f"From {span}, Denver had {total:,} crashes. The hour from {_hour(peak)} had the most ({hours[peak][0]:,}), and the hour from {_hour(quiet)} "
-                     f"the fewest ({hours[quiet][0]:,}). Press play at the bottom of the map to see a day go by.",
+                     f"the fewest ({hours[quiet][0]:,}). To see a day go by, open \"More: time-lapse and download\" and play a day.",
              "search": link, "center": [-104.95, 39.73], "zoom": 10.4},
             {"text": f"From 11 PM to 3 AM, police suspected alcohol in {night[0]:,} of {night[1]:,} crashes: {_pct(*night)}. From 6 AM to 4 PM it was {_pct(*day)}.",
              "search": f"{link}&flags=alcohol_related", "center": [-104.95, 39.73], "zoom": 10.4},

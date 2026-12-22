@@ -11,7 +11,7 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 const PLAIN: Record<string, string> = {
   "Fatal injury": "Someone was killed", "Non-fatal injury": "Someone was hurt",
   "Property damage only (none injured)": "No one was hurt",
-  // Connecticut and Maine
+  // Connecticut, Maine and Colorado
   "Fatal Injury (K)": "Someone was killed", "Suspected Serious Injury (A)": "Someone was seriously hurt",
   "Suspected Minor Injury (B)": "Someone was hurt", "Possible Injury (C)": "Someone may have been hurt",
   "No Apparent Injury (O)": "No one appeared hurt",
@@ -80,7 +80,7 @@ export function severityText(codes: Codes, severity: number | string | null): st
 /** "HARLEYSVILLE PK & ALLENTOWN RD" -> "Harleysville Pk & Allentown Rd" (PennDOT writes streets in capitals). */
 export function titleCase(text: string): string {
   return text.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/'S\b/g, "'s") // "Bearse's Way"
-    .replace(/\b(Us|Vt)(?=[ .-])|\bSr(?=-\d)|\b\d+[a-z]\b/g, (c) => c.toUpperCase()); // "US-7", "SR-101A", "VT Route 2A"
+    .replace(/\b(Us|Vt)(?=[ .-])|\bCr(?= \d)|\bMlk\b|\b[NSEW]b\b|\b[NS][ew]\b|\bSr(?=-\d)|\b\d+[a-z]\b/g, (c) => c.toUpperCase()); // "US-7", "SR-101A", "VT Route 2A", "I-70 EB", "CR 18E"
 }
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;

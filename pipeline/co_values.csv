@@ -99,16 +99,16 @@ road_condition,FOREIGN MATERIAL,Foreign Material
 road_condition,SAND/GRAVEL,Sand/Gravel
 road_condition,ROTO-MILLED,Roto-Milled
 road_condition,UNKNOWN,Unknown
-road_condition,DRY W/VIS ICY ROAD TREATMENT,Dry (icy road treatment visible)
-road_condition,DRY W/VISIBLE ICY ROAD TREATMENT,Dry (icy road treatment visible)
-road_condition,WET W/VIS ICY ROAD TREATMENT,Wet (icy road treatment visible)
-road_condition,WET W/VISIBLE ICY ROAD TREATMENT,Wet (icy road treatment visible)
-road_condition,ICY W/VIS ICY ROAD TREATMENT,Icy (icy road treatment visible)
-road_condition,ICY W/VISIBLE ICY ROAD TREATMENT,Icy (icy road treatment visible)
-road_condition,SNOWY W/VIS ICY ROAD TREATMENT,Snowy (icy road treatment visible)
-road_condition,SNOWY W/VISIBLE ICY ROAD TREATMENT,Snowy (icy road treatment visible)
-road_condition,SLUSHY W/VIS ICY ROAD TREATMENT,Slushy (icy road treatment visible)
-road_condition,SLUSHY W/VISIBLE ICY ROAD TREATMENT,Slushy (icy road treatment visible)
+road_condition,DRY W/VIS ICY ROAD TREATMENT,Dry
+road_condition,DRY W/VISIBLE ICY ROAD TREATMENT,Dry
+road_condition,WET W/VIS ICY ROAD TREATMENT,Wet
+road_condition,WET W/VISIBLE ICY ROAD TREATMENT,Wet
+road_condition,ICY W/VIS ICY ROAD TREATMENT,Icy
+road_condition,ICY W/VISIBLE ICY ROAD TREATMENT,Icy
+road_condition,SNOWY W/VIS ICY ROAD TREATMENT,Snowy
+road_condition,SNOWY W/VISIBLE ICY ROAD TREATMENT,Snowy
+road_condition,SLUSHY W/VIS ICY ROAD TREATMENT,Slushy
+road_condition,SLUSHY W/VISIBLE ICY ROAD TREATMENT,Slushy
 system,INTERSTATE,interstate
 system,INTERSTATE HIGHWAY,interstate
 system,CITY STREET,

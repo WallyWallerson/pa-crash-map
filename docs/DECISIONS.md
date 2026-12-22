@@ -321,3 +321,16 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     227 fatal crashes, 224 with a map point. No hexagons, hot spots, stories, rates or page of its own.
 132. A public draft layer of Rhode Island's crashes, 2021-2025, isn't used (docs/ri/DATA_NOTES.md). It belongs to a consulting company's account, its own viewer says the
     text "needs review and approval", it has no license, and crashes seem to be missing from it. When RIDOT publishes it, Rhode Island can become a state like Virginia.
+133. Colorado (`co`) is built, 2007-2026, from CDOT's yearly crash listings (docs/co/DATA_NOTES.md). It counts people killed and seriously injured, like Pennsylvania. No page clearly allows
+    using the data again, so it stays on the branch `add-colorado`, not merged or published, until CDOT says yes.
+134. In years when under 80% of Colorado's crashes have a map point (2009-2011 and 2021, and longer choices that fall under it), whole towns are colored instead of hexagons, on both pages. The missing
+    points aren't spread evenly, so hexagons would make some cities look safe. The colors work like New York's (decision 92). Dots stay: they are always real points. The rule is counted from the data
+    (`poorlyMapped()` in stats.ts).
+135. Colorado's columns and words changed in 2021. A field is only a filter when its yearly numbers run on smoothly across that year. The weather and the type of crash don't, so they carry a note. Stories use 2021 and later,
+    except the one that compares 2019 with 2020.
+136. Six Colorado police agencies wrote times without AM or PM for part of 2021-2024. Those crashes have no hour, instead of a guess. A crash at 0:00 before 2021 has none either: half of them were in daylight.
+137. Colorado's hot spots use 2024 and later, with Maryland's method and code: before that, too many crashes at intersections have no map point. An interchange is named after its highway, not after one of its ramps.
+138. Denver and Broomfield, each a city and a county at once, are in the list of counties and count once. Colorado shows no crash numbers, because 2007-2020 have none, and no rates per mile, because no official
+    table for all roads was found.
+139. The all-states map keeps opening on the eastern states. One button next to the state picker jumps to the western states and back (`#jump`). It takes the states from the West region of the state picker, so a new
+    western state joins by itself.

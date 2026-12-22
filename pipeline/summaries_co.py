@@ -21,14 +21,15 @@ WEB_DATA = Path("web/public/data/co")
 FATAL = f"severity = '{build_co.FATAL}'"
 
 
-def add_town_counts(con, towns: dict, years: list[int]) -> None:
+def add_town_counts(con, towns: dict, years: list[int], county_of: dict[str, str]) -> None:
     """Puts every town's yearly numbers and its size on the flat web map (like build_ny._shapes) into the towns' GeoJSON."""
     con.load_extension("spatial")
     counts = {(town, year): n for town, year, *n in con.sql(f"""select coalesce(municipality, county), year, count(*), count(*) filter (where {FATAL}),
         sum(fatal_count)::int, sum(serious_injury_count)::int from crashes group by all""").fetchall()}
     for feature in towns["features"]:
         p = feature["properties"]
-        p["name"] = p["code"]
+        p["county"] = county_of.get(p["code"], p["code"])  # Denver and Broomfield are their own county
+        p["name"] = places_co.OUTSIDE if p["code"].startswith(places_co.OUTSIDE) else p["code"]
         p["flat_km2"] = round(con.execute("""select ST_Area(ST_Transform(ST_GeomFromGeoJSON(?), 'EPSG:4326', 'EPSG:3857', always_xy := true)) / 1e6""",
                                           [json.dumps(feature["geometry"])]).fetchall()[0][0], 2)
         for y in years:
@@ -63,7 +64,7 @@ def write_all(parquet: Path = build_co.PROCESSED, out: Path = WEB_DATA, census: 
     _write(out / "hotspots.json", spots)
     if census:
         rows, towns = places_co.town_places(census)
-        add_town_counts(con, towns, years)
+        add_town_counts(con, towns, years, {row[1]: row[8] for row in rows if row[0] == "town"})
         _write(out / "places.json", {"columns": ["kind", "code", "name", "population", "west", "south", "east", "north", "county",
                                                  "population_by_year"], "population_years": list(places.POP_YEARS), "rows": rows})
         _write(out / "towns.geojson", towns)
