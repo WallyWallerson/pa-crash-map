@@ -46,6 +46,11 @@ export function milesDriven(dailyByYear: Map<number, number>, from: number, to: 
 
 export const perPeople = (n: number, personYears: number) => (n / personYears) * 10_000;
 export const perMiles = (n: number, miles: number) => (n / miles) * 100_000_000;
+/** Rate per 100 million miles driven. NaN when a year has no miles, or the place has none (crashes with no county). */
+export function milesRate(n: number, daily: Map<number, number> | undefined, s: { from: number; to: number }): number {
+  const miles = daily ? milesDriven(daily, s.from, s.to) : null;
+  return miles === null ? NaN : perMiles(n, miles);
+}
 
 /** A rate rounded to as many decimals as it needs: 152, 41.3, 1.27, 0.08. */
 export const roundRate = (v: number) => (v >= 100 ? Math.round(v) : Number(v.toFixed(v >= 10 ? 1 : 2)));

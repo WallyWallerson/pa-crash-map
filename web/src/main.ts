@@ -272,8 +272,8 @@ function showSpotCard(spot: Spot) {
 function goToSpot(spot: Spot, padding: number | PaddingOptions = 40) {
   popup.remove();
   // offset: put the corner below the middle, so its card (which opens above it) clears the panels at the top
+  map.once("moveend", () => showSpotCard(spot)); // before flyTo: with "reduce motion" on, the map has already arrived when flyTo returns
   map.flyTo({ center: [spot.lon, spot.lat], zoom: Math.max(map.getZoom(), 17), padding, offset: [0, 110], duration: 2500 });
-  map.once("moveend", () => showSpotCard(spot));
 }
 
 // ---------- near me (Stage 12) ----------
@@ -324,13 +324,13 @@ async function showNear(here: [number, number], address?: string) {
   nearStatus.textContent = "";
   popup.remove();
   drawCircle("near", here, NEAR_MILES);
-  // zoom 13.2: the whole 1-mile circle fits on a phone screen. offset: put the person below the middle, so the
-  // card (which opens above them) clears the panels at the top, like a hot spot's card.
-  map.flyTo({ center: here, zoom: 13.2, offset: [0, 110], duration: 2000 });
-  map.once("moveend", () => {
+  map.once("moveend", () => { // before flyTo, like goToSpot()
     popup.setDOMContent(box).setLngLat(here).addTo(map);
     popup.once("close", () => drawCircle("near", null, 0)); // the circle goes away with its card
   });
+  // zoom 13.2: the whole 1-mile circle fits on a phone screen. offset: put the person below the middle, so the
+  // card (which opens above them) clears the panels at the top, like a hot spot's card.
+  map.flyTo({ center: here, zoom: 13.2, offset: [0, 110], duration: 2000 });
 }
 
 $("near-me").onclick = () => {

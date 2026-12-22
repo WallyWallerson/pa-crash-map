@@ -12,7 +12,7 @@ import { hexBoundary, hexFlatKm2 } from "./hexgrid";
 import { dotLayer, hexShapes, outlineBox, unfinishedNote } from "./look";
 import { OUTLINES, REGIONS } from "./outlines";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
-import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, statePeople, type People } from "./rates";
+import { milesDriven, milesRate, perMiles, perPeople, personYears, placePeople, rateText, roundRate, statePeople, type People } from "./rates";
 import { spotCard, spotRule, spotShapes, type Hotspots, type Spot } from "./hotspots";
 
 const YEARS = Array.from({ length: 20 }, (_, i) => 2006 + i); // 2006-2025
@@ -350,6 +350,10 @@ describe("crash rates", () => {
     expect(milesDriven(daily, 2023, 2024)).toBe(1000 * 365 + 2000 * 366); // 2024 had 366 days
     expect(milesDriven(daily, 2022, 2024)).toBeNull();
     expect(perMiles(3, 300_000_000)).toBe(1);
+    expect(milesRate(3, new Map([[2023, 1_000_000]]), { from: 2023, to: 2023 })).toBeCloseTo(0.822); // 3 / 365 million
+    // crashes with no county have no miles: no rate, and rounding it must not stop the chart
+    expect(roundRate(milesRate(2, undefined, { from: 2023, to: 2023 }))).toBeNaN();
+    expect(milesRate(2, daily, { from: 2022, to: 2024 })).toBeNaN();
   });
 
   test("population from either state's places.json, by year", () => {
@@ -418,6 +422,14 @@ describe("near an address", () => {
     expect(asked("414 Grant St 15219")).toBe("414 Grant St 15219");
     expect(asked("1 State St, Augusta, ME", STATES.me)).toBe("1 State St, Augusta, ME");
     expect(asked("10101 Main St, Alma", STATES.ma)).toBe("10101 Main St, Alma, MA"); // a house number isn't a ZIP, "Alma" isn't MA
+  });
+  test("knows every state on the site, and that Ct can be Court", () => {
+    expect(asked("5 Elm St, Dover DE", STATES.va)).toBe("5 Elm St, Dover DE");
+    expect(asked("5 Elm St, Concord, New Hampshire", STATES.va)).toBe("5 Elm St, Concord, New Hampshire");
+    expect(asked("12 Oak Ct", STATES.va)).toBe("12 Oak Ct, VA");
+    expect(asked("12 Oak Ct, Richmond", STATES.va)).toBe("12 Oak Ct, Richmond, VA");
+    expect(asked("1 Main St, Hartford CT", STATES.va)).toBe("1 Main St, Hartford CT");
+    expect(asked("1 Main St Hartford CT", STATES.ct)).toBe("1 Main St Hartford CT");
   });
   test("typed text can't change the rest of the question", () => {
     expect(new URL(finderUrl("1 Main St&callback=evil", STATES.pa, "cb")).searchParams.getAll("callback")).toEqual(["cb"]);

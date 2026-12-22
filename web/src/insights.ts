@@ -8,7 +8,7 @@ import { SPOT_FEET, SPOT_MILES, changeText, changeWindows } from "./change";
 import { bars, clock, columns } from "./charts";
 import { spotPlace, spotRule, type Hotspots, type Spot } from "./hotspots";
 import { withinSql } from "./near";
-import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, roundRate, statePeople, type People, type PlacesFile } from "./rates";
+import { milesDriven, milesRate, perPeople, personYears, placePeople, rateText, roundRate, statePeople, type People, type PlacesFile } from "./rates";
 import { colorBreaks, noTotals, sumTable, toCsv, type Table, type Totals } from "./stats";
 import { MEASURES, MEASURE_ONE, isFiltered, parseState, whereSql, yearRange, type Measure, type State } from "./state";
 import { STATES, US, csvColumns, measureSql, sqlValue, type UsState } from "./usStates";
@@ -126,11 +126,6 @@ export function initInsights(ctx: Ctx) {
   const noMilesText = US.miles ? `Rates per mile driven need years in ${milesSpan}.` : `No rates per mile driven for ${US.name} yet.`;
   /** Rate per 10,000 people a year (NaN if the place has no population number). */
   const peopleRate = (n: number, p: People | null, s: { from: number; to: number }) => (p ? perPeople(n, personYears(p, s.from, s.to, ctx.unfinishedYear)) : NaN);
-  /** Rate per 100 million miles driven, or null when the state has no miles for one of the years. */
-  const milesRate = (n: number, daily: Map<number, number> | undefined, s: { from: number; to: number }) => {
-    const m = daily ? milesDriven(daily, s.from, s.to) : null;
-    return m === null ? null : perMiles(n, m);
-  };
   const { year: newest, share } = ctx.unfinishedYear;
   const RATE_SOURCES = "Population: U.S. Census Bureau (the April 2020 count, then its yearly estimates; years before 2020 " +
     "use the 2020 count, years after the last estimate use that one)." +
@@ -226,7 +221,7 @@ export function initInsights(ctx: Ctx) {
     const leaders = [...counties].map(([code, t]) => {
       const n = t[s.show];
       const value = mode === "count" ? n : mode === "people" ? peopleRate(n, placeInfo.get(`county:${code}`)?.people ?? null, s)
-        : milesRate(n, milesOf.get(code), s)!;
+        : milesRate(n, milesOf.get(code), s);
       return { label: codes.county?.[code] ?? code, value: mode === "count" ? value : roundRate(value), key: code };
     }).filter((i) => i.label !== "" && Number.isFinite(i.value)) // "": MassDOT crashes with no county
       .sort((a, b) => b.value - a.value).slice(0, 10);
@@ -321,9 +316,9 @@ export function initInsights(ctx: Ctx) {
         `${rateText(peopleRate(pa.crashes, paPeople, s))} and ${rateText(peopleRate(pa.deaths, paPeople, s))}).` }),
       !US.miles ? el("li", { textContent: noMilesText })
         : !isCounty ? el("li", { textContent: `No rate per mile driven: miles driven are counted for whole ${countyWord}, not towns.` })
-        : hereMiles === null ? el("li", { textContent: noMilesText })
-        : el("li", { textContent: `${rateText(hereMiles)} crashes and ${rateText(milesRate(t.deaths, placeMiles, s)!)} ${deathWords} per ` +
-            `100 million miles driven (${US.name}: ${rateText(paMilesRate!)} and ${rateText(milesRate(pa.deaths, paMiles, s)!)}).` }),
+        : Number.isNaN(hereMiles) ? el("li", { textContent: noMilesText })
+        : el("li", { textContent: `${rateText(hereMiles)} crashes and ${rateText(milesRate(t.deaths, placeMiles, s))} ${deathWords} per ` +
+            `100 million miles driven (${US.name}: ${rateText(paMilesRate)} and ${rateText(milesRate(pa.deaths, paMiles, s))}).` }),
     ].filter((x) => !!x) as HTMLElement[];
     const facts = el("ul", { className: "facts" },
       el("li", {}, el("strong", { textContent: fmt(t.crashes) }), t.crashes === 1 ? " crash, " : " crashes, ",
@@ -496,8 +491,8 @@ export function initInsights(ctx: Ctx) {
           row("Crashes a year per 10,000 people", (x) => rateText(peopleRate(x.t.crashes, x.people, x))),
           row(`${ctx.measureWords.deaths} a year per 10,000 people`, (x) => rateText(peopleRate(x.t.deaths, x.people, x))),
           ...(A.daily && B.daily ? [
-            row("Crashes per 100 million miles driven", (x) => rateText(milesRate(x.t.crashes, x.daily, x) ?? NaN)),
-            row(`${ctx.measureWords.deaths} per 100 million miles driven`, (x) => rateText(milesRate(x.t.deaths, x.daily, x) ?? NaN)),
+            row("Crashes per 100 million miles driven", (x) => rateText(milesRate(x.t.crashes, x.daily, x))),
+            row(`${ctx.measureWords.deaths} per 100 million miles driven`, (x) => rateText(milesRate(x.t.deaths, x.daily, x))),
           ] : []),
         ] : [])));
     const shown = mode === "states" && !(A.has.includes(s.show) && B.has.includes(s.show)) ? "crashes" : s.show;

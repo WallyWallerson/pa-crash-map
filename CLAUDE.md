@@ -151,7 +151,6 @@ after a publish. Keep using `fresh()` for any new file the site loads.
   change nightly, so MA stories use the 5 newest closed years. MA injury wording changed in 2019, and MA has no
   count of seriously injured people, only the worst injury per crash. MassDOT's vehicle and person tables are
   deliberately not downloaded (personal data).
-- Python DuckDB here has no `.fetchone()`. Use `.fetchall()[0]`.
 
 ## Git worktrees
 

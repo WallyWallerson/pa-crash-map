@@ -1,6 +1,6 @@
 // "Near an address": finds where a typed address is, with the U.S. Census Bureau's free address finder. It only
 // runs when someone presses the button, and the page says that the typed text goes to the Census Bureau (decision 85).
-import type { UsState } from "./usStates";
+import { STATES, type UsState } from "./usStates";
 
 export type Match = { name: string; at: [number, number]; state: string };
 /** The parts we use of the Census Bureau's answer. */
@@ -9,10 +9,15 @@ type Answer = { result?: { addressMatches?: {
 
 const FINDER = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress";
 
+const NAMES = Object.values(STATES).flatMap((s) => (s.key === "ct" ? [s.name] : [s.name, s.key])).join("|");
+/** The text ends with one of the site's states or a ZIP code. "Ct" is also "Court" ("12 Oak Ct"), so it only counts as
+ *  Connecticut after a comma ("1 Main St, Hartford CT"), or on Connecticut's own page. */
+const COMPLETE = new RegExp(`(\\b(${NAMES})|,.*\\bct|\\b\\d{5}(-\\d{4})?)\\s*$`, "i");
+
 /** The question's web address. The state shown is added when the text doesn't end with a state or ZIP code. */
 export function finderUrl(text: string, us: UsState, callback: string): string {
   const state = us.key.toUpperCase();
-  const complete = new RegExp(`(\\b(pa|ma|ct|${state}|${us.name}|pennsylvania|massachusetts|connecticut)|\\b\\d{5}(-\\d{4})?)\\s*$`, "i").test(text);
+  const complete = COMPLETE.test(text) || (us.key === "ct" && /\bct\s*$/i.test(text));
   return `${FINDER}?${new URLSearchParams({ address: complete ? text.trim() : `${text.trim()}, ${state}`,
     benchmark: "Public_AR_Current", format: "jsonp", callback })}`;
 }
