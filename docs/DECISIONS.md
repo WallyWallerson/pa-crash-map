@@ -285,3 +285,5 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     intersections have no number. At most 25 places, each with at least 20 crashes in 5 years: Vermont is small, and further down chance decides the order.
 114. Vermont has four stories (pipeline/tours_vt.py): snow and ice, moose and deer, ski season weekends, and after dark. Moose crashes are rare, so that story uses
     every complete year, and says so. Essex Junction is counted with Essex, with both populations, because the data rarely names it.
+115. Vermont may be merged and published: VTrans said the data can be used, as the owner reported on December 22, 2026 (replaces the wait in 111).
+    The reply itself is not on file here. The site names VTrans as the source.

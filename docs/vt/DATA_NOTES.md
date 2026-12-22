@@ -11,17 +11,17 @@ Checked on 2026-12-21. Every number here was counted from the downloaded files.
 - **Never downloaded:** the reporting police agency and the report number. The layer has no table about people. To find rows that are in
   the data twice, the download compares report numbers in memory and saves only "these two rows are a pair" (`repeats_<year>.csv`).
 
-## Terms: NOT settled
+## Terms
 
-No license was found. What there is:
+**VTrans said the data can be used**, as the owner reported on 2026-12-22 (decision 115). The reply itself is not on file here, so its exact words and any
+conditions are not recorded. The site names VTrans as the source.
+
+Before that, no written license was found. What there is:
 - The tool shows a page of disclaimers first: the data may contain errors, people who use it are responsible for their own searches, only non-personal
   data is given, the information is exempt from discovery under 23 U.S.C. 409, and results may differ from VTrans' own. It ends: "By using this tool you agree to all
   disclaimers and limitations applicable to the data and this tool." The owner clicked "I agree" on 2026-12-21. Nothing on that page allows or forbids reuse.
 - The map layer is public, and its license field is empty.
 - VTrans' website says at the bottom: "Copyright (c) 2026 State of Vermont All rights reserved."
-
-So Vermont is built on a branch only. **It must not be merged or published until the owner decides** (decision 111). An email that asks VTrans for
-permission, with credit, was drafted for the owner to send to AOT-CrashRequests@vermont.gov. It has not been sent.
 
 ## The years
 

@@ -93,8 +93,8 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 - **Delaware (`de`)** counts crashes too, has no crash numbers (`crnHeading: ""`), streets or hot spots, and a `ruleChange` note (decisions 102, 103).
 - **Virginia (`va`)**: "county" means a county or an independent city, and the names say which (`countyName()` in `card.ts`). Before 2025-07 and
   after are different reporting rules (decision 106). Published without VDOT's written yes (decision 109).
-- **Vermont (`vt`)** counts crashes too, has no crash numbers and no motorcycle filter, and its hot spots go by distance (decisions 111-114). No license: don't
-  merge or publish it before the owner decides.
+- **Vermont (`vt`)** counts crashes too, has no crash numbers and no motorcycle filter, and its hot spots go by distance (decisions 111-114).
+  VTrans said the data can be used (decision 115).
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
 - How to add a state, step by step: `docs/ADD_A_STATE.md`.
