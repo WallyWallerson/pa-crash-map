@@ -49,10 +49,13 @@ def spot_name(crashes: list[tuple[str | None, str]]) -> str:
     return " & ".join(names[:2]) or "Unnamed intersection"
 
 
-def hotspots(con, last: int) -> dict:
-    """`con` has a `crashes` table (data/processed/md_crashes.parquet). Ranks by crashes in the 5 newest years, none before 2024."""
-    first = max(FIRST_YEAR, last - 4)
-    rows = con.sql(f"""select lat, lon, street, cross_road, county, municipality, fatal_count, nonfatal_injury_count, collision_type from crashes
+def hotspots(con, last: int, table: str = "crashes", first_year: int = FIRST_YEAR, injury: str = "injuries", method: str = "near",
+             plain=lambda road: road) -> dict:
+    """`con` has a `crashes` table (data/processed/md_crashes.parquet), or another state's `table` with these columns (hotspots_co.py).
+    Ranks by crashes in the 5 newest years, none before first_year. injury: what the site calls the people or crashes in that column.
+    plain: tidies a road's name for the spot's name only."""
+    first = max(first_year, last - 4)
+    rows = con.sql(f"""select lat, lon, street, cross_road, county, municipality, fatal_count, nonfatal_injury_count, collision_type from {table}
                        where cross_road is not null and location_status = 'ok' and year between {first} and {last} order by crn""").fetchall()
     at = lambda lat, lon: (round(lat / CELL_LAT), round(lon / CELL_LON))  # noqa: E731
     cells = [(words(r[2], r[3]), *at(r[0], r[1])) for r in rows]
@@ -90,8 +93,8 @@ def hotspots(con, last: int) -> dict:
     fatal = lambda c: sum(r[6] for r in c)  # noqa: E731
     top.sort(key=lambda t: (-len(t[2]), -fatal(t[2]), t[0], t[1]))
     spots = [{
-        "rank": rank, "name": spot_name([r[2:4] for r in c]), "county": most(r[4] for r in c), "municipality": most(r[5] for r in c),
-        "lon": round(lon, 5), "lat": round(lat, 5), "crashes": len(c), "deaths": fatal(c), "injuries": sum(r[7] for r in c),
+        "rank": rank, "name": spot_name([(plain(r[2]), plain(r[3])) for r in c]), "county": most(r[4] for r in c), "municipality": most(r[5] for r in c),
+        "lon": round(lon, 5), "lat": round(lat, 5), "crashes": len(c), "deaths": fatal(c), injury: sum(r[7] for r in c),
         "crashes_all_years": len(c), "types": [list(t) for t in Counter(r[8] for r in c if r[8]).most_common(TOP_TYPES)], "stories": [],
     } for rank, (lat, lon, c) in enumerate(top, start=1)]
-    return {"from": first, "to": last, "all_from": first, "radius_m": RADIUS_M, "method": "near", "spots": spots}
+    return {"from": first, "to": last, "all_from": first, "radius_m": RADIUS_M, "method": method, "spots": spots}
