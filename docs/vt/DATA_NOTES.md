@@ -13,7 +13,7 @@ Checked on 2026-12-21. Every number here was counted from the downloaded files.
 
 ## Terms
 
-**VTrans said the data can be used**, as the owner reported on 2026-12-22 (decision 115). The reply itself is not on file here, so its exact words and any
+**VTrans said the data can be used**, as the owner reported on 2026-12-22 (decision 123). The reply itself is not on file here, so its exact words and any
 conditions are not recorded. The site names VTrans as the source.
 
 Before that, no written license was found. What there is:
@@ -85,7 +85,7 @@ Before that, no written license was found. What there is:
 hurt. The legal limit for reporting ($3,000 of damage) already was the same before 2020, so no change of the law was found. The site says so next to
 everything that compares years across 2020 (`ruleChange` in `usStates.ts`).
 
-## Hot spots (`pipeline/hotspots_vt.py`, decision 113)
+## Hot spots (`pipeline/hotspots_vt.py`, decision 121)
 
 An intersection has no number in this data, and one street is written in many ways. So a hot spot is a point and the intersection crashes within 250 feet of it. The
 list has at most 25 places, each with at least 20 crashes in 5 years. Now it has 23, because the next three places tie (34 crashes each) and a tie at the end is

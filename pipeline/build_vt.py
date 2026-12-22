@@ -4,7 +4,7 @@ Run from the project folder:   python -m pipeline.build_vt
 
 Column names match the other states'. pipeline/vt_values.csv lists every word Vermont uses, and the build stops on a new one. An
 empty our_word means "not recorded".
-What's special about Vermont (docs/vt/DATA_NOTES.md, decisions 111-114):
+What's special about Vermont (docs/vt/DATA_NOTES.md, decisions 119-122):
 - Rows without a crash type are left out: nearly all are "non-reportable" incidents, without a police report.
 - The data says whether a crash was fatal, not how many people died, so fatal_count and nonfatal_injury_count are 1 or 0 PER
   CRASH, like Connecticut's: the site says "fatal crashes", never "deaths".

@@ -1,6 +1,6 @@
 """The Vermont intersections with the most crashes ("hot spots"), written to web/public/data/vt/hotspots.json by summaries_vt.py.
 
-What counts as ONE intersection (decision 113). Vermont has no number for its intersections, and police write one street in many ways
+What counts as ONE intersection (decision 121). Vermont has no number for its intersections, and police write one street in many ways
 ("US-2 Williston Road", "Williston Rd"), so matching names would miss crashes. Distance doesn't: a hot spot is a point and the crashes
 police marked as at an intersection within RADIUS_M of it. The busiest point comes first, its crashes are taken out, then the next.
 - The name is the two streets police wrote most often there.

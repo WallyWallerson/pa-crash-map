@@ -19,11 +19,16 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
-### Vermont, 2026-12-21 (decisions 111-114): for the visual lane
-- `?state=vt` is new, on the branch `add-vermont` only. No new classes and no change to `style.css`. New filter buttons: Moose, Night.
+### Vermont, 2026-12-21 (decisions 119-122): for the visual lane
+- `?state=vt` is new, not published yet. No new classes and no change to `style.css`. New filter buttons: Moose, Night.
 - A hot spot's card says "fatal crashes" and "injury crashes" there, because Vermont counts crashes, not people.
 - Street names on cards now write "US", "VT" and route letters in capitals ("US-7", "VT Route 2A"), in every state (`titleCase()` in `card.ts`).
-- `web/public/share.png` was remade with all seven states. The page titles for shared links say "Virginia to Vermont".
+- `web/public/share.png` was remade with all eight states. The page titles for shared links say "Virginia to Maine".
+
+### Maine, 2026-12-21 (decisions 111-118): for the visual lane
+- `?state=me` is new. No new classes and no change to `style.css`. New filter buttons: Moose and Any animal.
+- The all-states map now opens a little further out, because Maine is far to the northeast.
+- `web/public/share.png` was remade with all seven states.
 
 ### Virginia, 2026-12-21 (decisions 104-109): for the visual lane
 - `?state=va` is new. No new classes and no change to `style.css`. New filter buttons: Drowsy, No seatbelt, Urban area, Rural area, and Virginia's own

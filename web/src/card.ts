@@ -11,7 +11,7 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 const PLAIN: Record<string, string> = {
   "Fatal injury": "Someone was killed", "Non-fatal injury": "Someone was hurt",
   "Property damage only (none injured)": "No one was hurt",
-  // Connecticut
+  // Connecticut and Maine
   "Fatal Injury (K)": "Someone was killed", "Suspected Serious Injury (A)": "Someone was seriously hurt",
   "Suspected Minor Injury (B)": "Someone was hurt", "Possible Injury (C)": "Someone may have been hurt",
   "No Apparent Injury (O)": "No one appeared hurt",
