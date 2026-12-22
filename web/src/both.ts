@@ -11,7 +11,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { countyName, wordsAsCodes, type Codes } from "./card";
 import { hexFlatKm2 } from "./hexgrid";
-import { addStateBorders, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards, statePicker, unfinishedNote, type HexCuts } from "./look";
+import { addStateBorders, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLayer, hexLegend, hexOpacity, hexShapes, hexSizeAt, hexSwapper, showCrashCards, statePicker, unfinishedNote, type HexCuts } from "./look";
 import { defaultState, parseState, stateToSearch, yearRange, type State } from "./state";
 import { colorBreaks, noTotals, type Totals, type Table } from "./stats";
 import { tileUrl } from "./tiles";
@@ -68,6 +68,7 @@ const hexKey: Record<number, string> = {}; // what each size was last built for
 const hexSums: Record<number, HexTotals> = {};
 const hexBreaks: Record<number, number[]> = {};
 const hexRes = () => hexSizeAt(map.getZoom());
+const hexes = hexSwapper(map, (res) => { if (res) colorTowns(res); updateLegend(); });
 
 async function hexTotals(res: number): Promise<HexTotals> {
   const totals: HexTotals = new Map();
@@ -88,10 +89,9 @@ const mapReady = map.once("load").then(() => {
   map.addSource("ny", { type: "geojson", data: new URL(fresh(data(NY.us, "towns.geojson")), document.baseURI).href });
   map.addLayer({ id: "ny", type: "fill", source: "ny", maxzoom: HEX_FADE_OUT,
     paint: { "fill-color": "rgba(0,0,0,0)", "fill-opacity": hexOpacity(), "fill-outline-color": "rgba(0,0,0,0.35)" } });
-  for (const [res, [lo, hi]] of Object.entries(HEX_ZOOMS)) {
+  for (const res of Object.keys(HEX_ZOOMS)) {
     map.addSource(`hex${res}`, { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    map.addLayer({ id: `hex${res}`, type: "fill", source: `hex${res}`, minzoom: lo, maxzoom: hi,
-      paint: { "fill-opacity": hexOpacity(), "fill-outline-color": "rgba(0,0,0,0.35)" } });
+    map.addLayer(hexLayer(`hex${res}`));
   }
   addStateBorders(map);
 });
@@ -111,13 +111,25 @@ async function updateHexes() {
   const key = `${state.from}-${state.to}`, run = ++hexRun;
   for (const other of Object.keys(hexKey).map(Number)) {
     // sizes built for other years are emptied, so zooming never shows old numbers under the new years
-    if (other === res || hexKey[other] === key) continue;
+    // (the one on screen stays until the new one is ready, so the map never goes blank)
+    if (other === res || other === hexes.shown() || hexKey[other] === key) continue;
     delete hexKey[other];
     map.getSource<GeoJSONSource>(`hex${other}`)!.setData({ type: "FeatureCollection", features: [] });
   }
   if (!res) return updateLegend();
   if (hexKey[res] !== key) {
-    const [totals, cuts] = await Promise.all([hexTotals(res), loadOnce<HexCuts>(`data/hexcuts_all/r${res}.json`)]);
+    let totals: HexTotals, cuts: HexCuts;
+    try {
+      [totals, cuts] = await Promise.all([hexTotals(res), loadOnce<HexCuts>(`data/hexcuts_all/r${res}.json`)]);
+    } catch (err) {
+      // the download failed: rather no colors than old years' colors next to the new years' totals (as in main.ts)
+      if (run === hexRun && hexKey[hexes.shown()] !== key) {
+        hexes.showOnly(0);
+        map.setPaintProperty("ny", "fill-color", "rgba(0,0,0,0)");
+      }
+      updateLegend();
+      throw err;
+    }
     if (run !== hexRun) return; // a newer change won
     map.getSource<GeoJSONSource>(`hex${res}`)!.setData(hexShapes(res, totals, cuts));
     hexKey[res] = key;
@@ -126,8 +138,8 @@ async function updateHexes() {
   // one color scale for every state, so a color means the same number in each
   hexBreaks[res] = colorBreaks([...hexSums[res].values()].map((t) => t[shown()]));
   map.setPaintProperty(`hex${res}`, "fill-color", hexColor(shown(), hexBreaks[res]));
-  colorTowns(res);
-  updateLegend();
+  // swap only if the zoom still wants this size (it may have moved on while the data loaded)
+  if (hexRes() === res) hexes.showOnly(res);
 }
 
 // ---------- dots: one layer per state and year ----------
@@ -226,7 +238,7 @@ function updateLegend() {
   const hint = (text: string) => el("div", { className: "legend-hint", textContent: text });
   if (map.getZoom() >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(STATES.pa), // Pennsylvania has every dot color
     hint("In New York, only crashes in New York City and fatal crashes have dots. The state doesn't publish where the others happened."));
-  const res = hexRes() || 5;
+  const res = hexes.shown() || hexRes() || 5;
   $("legend").replaceChildren(
     ...hexLegend(MEASURE_WORDS[shown()], res, hexBreaks[res] ?? [], yearsText(state)),
     hint("Zoom in to see each crash. New York is colored by town, because the state only publishes each crash's town: the color " +
@@ -250,5 +262,12 @@ function render() {
 const refreshHexes = () => updateHexes().then(() => { $("status").textContent = ""; },
   (err) => { $("status").textContent = `Couldn't load the map data: ${(err as Error).message}`; })
   .finally(() => { $("loading").hidden = true; });
-map.on("zoomend", () => void mapReady.then(refreshHexes));
+// Crossing into another hexagon size while zooming: build that size now, not when the zoom ends.
+let lastRes = hexRes();
+map.on("zoom", () => {
+  if (hexRes() === lastRes) return;
+  lastRes = hexRes();
+  void mapReady.then(refreshHexes);
+});
+map.on("zoomend", () => void mapReady.then(refreshHexes)); // the legend, and another try if a download failed
 render();

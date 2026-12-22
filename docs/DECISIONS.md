@@ -272,3 +272,7 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     a route, exit or mile marker, or the crash's own route number in VDOT's list.
 109. Virginia goes on the live site. The owner decided this on December 21, 2026, knowing VDOT's license text (docs/va/DATA_NOTES.md) and
     with no written yes from VDOT on file here. The site names VDOT as the source and shows its warning. If VDOT objects, take Virginia off.
+110. Hexagons fade evenly while zooming in: 80% strength at zoom 6, 25% at zoom 13 where the dots start, 0 at zoom 14 (replaces the numbers in
+    decision 67, where nearly all of the last fading happened in half a zoom level). The all-states map now swaps hexagon sizes the
+    same way as a state's own page: the old size stays until the new one can be drawn, then they cross-fade (decisions 68 and 69,
+    now `hexSwapper()` in web/src/look.ts). MapLibre does the animation, because setting the strength every frame made the fade late.

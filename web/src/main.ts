@@ -11,7 +11,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { findAddress } from "./address";
 import { BORDER_LAYERS, addStateBorders, setBorderTheme,
-  DOTS, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLegend, hexOpacity, hexShapes, hexSizeAt, showCrashCards,
+  DOTS, DOT_ZOOM, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLayer, hexLegend, hexShapes, hexSizeAt, hexSwapper, showCrashCards,
   statePicker, swatch, unfinishedNote, type HexCuts,
 } from "./look";
 import { NEAR_MILES, circle, nearestSpot, withinSql } from "./near";
@@ -42,7 +42,6 @@ window.addEventListener("vite:preloadError", (e) => {
 setWorkerUrl(workerUrl);
 
 const BASEMAPS = { dark: "https://tiles.openfreemap.org/styles/dark", light: "https://tiles.openfreemap.org/styles/positron" };
-const HEX_SWAP_MS = 350; // how long one size takes to fade into the next (decision 69)
 /** "1 death", "12 deaths". */
 const counted = (n: number, m: Measure) => `${fmt(n)} ${n === 1 ? MEASURE_ONE[m] : MEASURE_WORDS[m].toLowerCase()}`;
 const INJURY = US.measures[2]; // this state's injury measure
@@ -150,42 +149,7 @@ const isLight = () => document.documentElement.classList.contains("light");
 const hexRes = () => hexSizeAt(map.getZoom());
 const hexData: Record<number, { key: string; totals: HexTotals }> = {}; // what each size was last built for
 const hexBuild: Record<number, number> = {}; // counts builds per size, so a slow old build can't overwrite a newer one
-let shownRes = 0; // the hexagon size on screen (0 = none yet)
-
-let fadeFrame = 0;
-/** Shows one hexagon size and hides the others. A size is only shown once its data is ready, so while the next
- *  size downloads and builds, the old one stays on screen instead of leaving the map empty (decision 68).
- *  A new size fades in while the old one fades out (decision 69), unless the visitor asked for less motion. */
-function showOnly(res: number) {
-  const from = shownRes;
-  shownRes = res;
-  cancelAnimationFrame(fadeFrame);
-  const has = (r: number) => r > 0 && !!map.getLayer(`hex${r}`);
-  const fade = (r: number, k: number) => map.setPaintProperty(`hex${r}`, "fill-opacity", hexOpacity(k));
-  const show = (r: number, on: boolean) => map.setLayoutProperty(`hex${r}`, "visibility", on ? "visible" : "none");
-  for (const r of Object.keys(HEX_ZOOMS).map(Number)) {
-    if (has(r) && r !== res && r !== from) show(r, false);
-  }
-  if (!has(res)) {
-    if (has(from)) show(from, false);
-    return;
-  }
-  show(res, true);
-  if (from === res || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    fade(res, 1);
-    if (from !== res && has(from)) show(from, false);
-    return;
-  }
-  const start = performance.now();
-  const step = (now: number) => {
-    const t = Math.min(1, (now - start) / HEX_SWAP_MS);
-    fade(res, t);
-    if (has(from)) fade(from, 1 - t);
-    if (t < 1) fadeFrame = requestAnimationFrame(step);
-    else if (has(from)) show(from, false);
-  };
-  step(start);
-}
+const hexes = hexSwapper(map, () => updateLegend());
 
 /** The lowest of these layers on the map (to put a new layer under all of them), or undefined for the top. */
 function lowestOf(ids: string[]) {
@@ -201,7 +165,7 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
   for (const other of Object.keys(HEX_ZOOMS).map(Number)) {
     // hidden sizes built for older settings are emptied, so they're rebuilt before they're shown again;
     // the size on screen keeps its old numbers until the new ones are ready, so the map never goes blank
-    if (other !== res && other !== shownRes && hexData[other] && hexData[other].key !== key) {
+    if (other !== res && other !== hexes.shown() && hexData[other] && hexData[other].key !== key) {
       delete hexData[other];
       map.getSource<GeoJSONSource>(`hex${other}`)?.setData({ type: "FeatureCollection", features: [] });
     }
@@ -215,7 +179,7 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
       [totals, cuts] = await Promise.all([hexTotals(res, s), loadOnce<HexCuts>(data(`hexcuts/r${res}.json`))]);
     } catch (err) {
       // the download failed (say, a phone lost signal): rather no hexagons than old numbers under the new legend
-      if (isCurrent() && build === hexBuild[res] && hexData[shownRes]?.key !== key) showOnly(0);
+      if (isCurrent() && build === hexBuild[res] && hexData[hexes.shown()]?.key !== key) hexes.showOnly(0);
       throw err;
     }
     if (!isCurrent() || build !== hexBuild[res]) return;
@@ -224,18 +188,13 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
     if (source) source.setData(hexShapes(res, totals, cuts));
     else {
       map.addSource(id, { type: "geojson", data: hexShapes(res, totals, cuts) });
-      // No minzoom/maxzoom per size: showOnly() switches sizes once the next one is ready. All sizes stop at
-      // HEX_FADE_OUT, where the dots have taken over.
-      map.addLayer({
-        id, type: "fill", source: id, maxzoom: HEX_FADE_OUT, layout: { visibility: "none" },
-        paint: { "fill-opacity": hexOpacity(0), "fill-outline-color": "rgba(0,0,0,0.35)" }, // showOnly() fades it in
-      }, lowestOf([...BORDER_LAYERS, "place-casing", ...HOTSPOT_LAYERS, ...dotLayerIds()])); // under the state borders, dots, hot spots and a town border
+      map.addLayer(hexLayer(id), lowestOf([...BORDER_LAYERS, "place-casing", ...HOTSPOT_LAYERS, ...dotLayerIds()])); // under the state borders, dots, hot spots and a town border
     }
   }
   hexBreaks[res] = colorBreaks([...hexData[res].totals.values()].map((t) => t[s.show]));
   map.setPaintProperty(id, "fill-color", hexColor(s.show, hexBreaks[res], isLight()));
   // swap only if the zoom still wants this size (it may have moved on while the data loaded)
-  if (hexRes() === res) showOnly(res);
+  if (hexRes() === res) hexes.showOnly(res);
   updateLegend();
 }
 
@@ -450,7 +409,7 @@ map.on("mousemove", (e) => {
   const onSpot = spotAt(e.point.x, e.point.y, 4) !== undefined; // a hot spot's glow: click to fly there
   map.getCanvas().style.cursor = onSpot ? "pointer" : "";
   if (onSpot) return hideHexTip();
-  const res = shownRes || hexRes();
+  const res = hexes.shown() || hexRes();
   const layerId = res ? `hex${res}` : "";
   const hit = layerId && map.getLayer(layerId) ? map.queryRenderedFeatures(e.point, { layers: [layerId] })[0] : null;
   const props = hit?.properties as Record<string, number> | undefined;
@@ -570,7 +529,7 @@ function updateLegend() {
   const zoom = map.getZoom();
   $("show-label").textContent = zoom >= DOT_ZOOM ? "Map metric (zoom out for hexes)" : "Hexagons count";
   if (zoom >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(US), ...hotspotLegend(true));
-  const res = shownRes || hexRes() || 5; // describe the hexagons on screen, even if the next size is still loading
+  const res = hexes.shown() || hexRes() || 5; // describe the hexagons on screen, even if the next size is still loading
   $("legend").replaceChildren(
     ...hexLegend(MEASURE_WORDS[state.show], res, hexBreaks[res] ?? [], yearsText(state), isLight()),
     el("div", { className: "legend-hint", textContent: "Hover a hexagon for counts, or zoom in to see each crash." }),

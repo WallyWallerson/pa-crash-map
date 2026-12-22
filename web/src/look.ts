@@ -11,19 +11,69 @@ import { STATES, type UsState } from "./usStates";
 
 export const DOT_ZOOM = 13; // dots from here (Stage 4 tiles start at zoom 13); hexagons below
 // Each hexagon size covers a range of zoom levels: big ones zoomed out, small ones zoomed in.
-// The smallest size stays half a zoom step past DOT_ZOOM, fading out over the dots, so there's never an empty map.
-export const HEX_FADE_OUT = DOT_ZOOM + 0.5;
+// The smallest size stays one zoom step past DOT_ZOOM, fading out under the dots, so there's never an empty map.
+export const HEX_FADE_OUT = DOT_ZOOM + 1;
 export const HEX_ZOOMS: Record<number, [number, number]> = { 5: [0, 8], 6: [8, 10.5], 7: [10.5, HEX_FADE_OUT] };
 export const HEX_SIZES: Record<number, string> = { 5: "about 250 km²", 6: "about 36 km²", 7: "about 5 km²" };
 // Hexagon colors: "magma", a color scale that still reads in order for color-blind people.
 const HEX_COLORS = ["#3b0f70", "#8c2981", "#de4968", "#fe9f6d", "#fcfdbf"];
-// Hexagons fade as you zoom in, so streets and town names show more and more, but stay easy to see until the
-// crash dots appear at DOT_ZOOM; then they fade out over the dots (decision 67). The legend shows the
+// Hexagons fade evenly as you zoom in, so streets and town names show more and more, but can still be seen when the
+// crash dots appear at DOT_ZOOM; then they fade out under the dots (decisions 67 and 110). The legend shows the
 // zoomed-out strength, so its colors stay easy to read.
 const HEX_OPACITY_MAX = 0.8;
 /** The hexagon strength by zoom, times k (0 to 1), which fades a size in or out when the sizes swap. */
 export const hexOpacity = (k = 1): ExpressionSpecification => ["interpolate", ["linear"], ["zoom"],
-  6, HEX_OPACITY_MAX * k, 12, 0.45 * k, DOT_ZOOM, 0.35 * k, HEX_FADE_OUT, 0];
+  6, HEX_OPACITY_MAX * k, DOT_ZOOM, 0.25 * k, HEX_FADE_OUT, 0];
+const HEX_SWAP_MS = 350; // how long one size takes to fade into the next (decision 69)
+
+/** The map layer for one hexagon size, hidden until hexSwapper() shows it. It has no zoom range of its own: a size
+ *  leaves when the next one is ready, not at a fixed zoom (decision 68). */
+export const hexLayer = (id: string): LayerSpecification => ({
+  id, type: "fill", source: id, maxzoom: HEX_FADE_OUT, layout: { visibility: "none" },
+  paint: {
+    "fill-opacity": hexOpacity(0), "fill-outline-color": "rgba(0,0,0,0.35)",
+    // none if the visitor asked for less motion
+    "fill-opacity-transition": { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : HEX_SWAP_MS, delay: 0 },
+  },
+});
+
+/** Shows one hexagon size at a time. The old size stays until the new one can be drawn, then one fades into the
+ *  other (decisions 68, 69 and 110). onShown runs once the new size is the one on screen. */
+export function hexSwapper(map: MapLibreMap, onShown: (res: number) => void) {
+  let shown = 0; // the hexagon size on screen (0 = none yet)
+  let hideTimer = 0;
+  let stopWaiting = () => {};
+  const sizes = () => Object.keys(HEX_ZOOMS).map(Number).filter((r) => map.getLayer(`hex${r}`));
+  const show = (r: number, on: boolean) => map.setLayoutProperty(`hex${r}`, "visibility", on ? "visible" : "none");
+  // Set once per swap: MapLibre animates it. Setting it every frame would restart that animation every frame.
+  const fade = (r: number, k: number) => map.setPaintProperty(`hex${r}`, "fill-opacity", hexOpacity(k));
+  return {
+    shown: () => shown,
+    showOnly(res: number) {
+      stopWaiting();
+      clearTimeout(hideTimer);
+      const swap = () => {
+        shown = res;
+        for (const r of sizes()) fade(r, r === res ? 1 : 0);
+        const hideOthers = () => { for (const r of sizes()) if (r !== res) show(r, false); };
+        if (res) hideTimer = window.setTimeout(hideOthers, HEX_SWAP_MS + 50); // a little later, so the fade has ended
+        else hideOthers();
+        onShown(res);
+      };
+      if (res) show(res, true);
+      if (!res || res === shown) return swap();
+      // A hidden layer has nothing to draw yet: MapLibre prepares it from the next frame on. Fade when that's done.
+      const check = () => {
+        if (!map.getLayer(`hex${res}`) || !map.isSourceLoaded(`hex${res}`)) return;
+        stopWaiting();
+        swap();
+      };
+      stopWaiting = () => { map.off("render", check); };
+      map.on("render", check);
+      map.triggerRepaint();
+    },
+  };
+}
 // Dot colors: Okabe-Ito, made to be told apart by color-blind people; size also shows severity (decision 17).
 export const DOTS = {
   killed: { color: "#D55E00", size: 14, radius: [6, 10] },
