@@ -10,7 +10,7 @@ Updated on 2026-12-21, after Connecticut went online and the site moved to Cloud
    2015-2018 is possible later, if the open data portal's crash table is downloaded by hand.
 6. **New Hampshire** shows fatal crashes only (decision 129). If NHDOT sends its crash file: `docs/nh/DATA_NOTES.md`, "When the state sends its data".
    **Rhode Island** too. When RIDOT publishes its data: `docs/ri/DATA_NOTES.md`, last part.
-7. **Oregon** is built on the branch `add-oregon` and ready to merge: ODOT said yes (decision 140, `docs/or/DATA_NOTES.md`).
+7. **Oregon** is done: ODOT said yes (decision 140, `docs/or/DATA_NOTES.md`).
 8. **More states**, with `docs/ADD_A_STATE.md`. Size is no longer a problem: Cloudflare Pages' limits are 20,000 files (9,859 with Oregon) and 25 MB per file.
 
 | State | Public statewide crash data | Map location? |

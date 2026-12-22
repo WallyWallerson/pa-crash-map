@@ -20,7 +20,7 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
 ### Oregon, 2026-12-22 (decisions 133-139): for the visual lane
-- `?state=or` is new. It is on the branch `add-oregon`, not merged or online yet. No new classes and no change to `style.css`. New filter button words: "Deer or elk", "Rollover".
+- `?state=or` is new. No new classes and no change to `style.css`. New filter button words: "Deer or elk", "Rollover".
 - `both.html` has a new button "Western states" / "Eastern states" next to the state picker (made in `both.ts`, class `about-button glass pill`; the gap is an inline style on `#state-picker`).
 - `web/public/share.png` was remade: Oregon has its own box at the bottom left.
 
