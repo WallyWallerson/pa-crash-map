@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "nh" | "ri";
+  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "md" | "nh";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -36,6 +36,7 @@ export type UsState = {
   counties?: string; // what its "counties" are called, if they aren't all counties
   /** A year when the state changed which crashes it counts, and what to say next to anything that compares years across it. */
   ruleChange?: { year: number; text: string; underTotals?: boolean }; // underTotals: also say it under the totals
+  typeNote?: string; // said under the "type of crash" chart, when the state changed its list of types
   /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
   words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
   mapOnly?: string; // only on the all-states map, no page of its own: the part of that map the state picker opens
@@ -277,6 +278,41 @@ export const STATES: Record<UsState["key"], UsState> = {
     miles: false, // no official table we can download (docs/me/DATA_NOTES.md)
     ruleChange: { year: 2023, text: "On October 25, 2023, Maine raised the damage a crash without injuries needs to be counted from $1,000 to $2,000. " +
       "So years before and after that aren't counted exactly the same way." },
+  },
+  md: {
+    key: "md", name: "Maryland", agency: "Maryland State Police", agencyLong: "Maryland State Police (MDSP)",
+    dataDir: "data/md", tilesDir: "tiles/md",
+    bounds: [[-79.49, 37.89], [-75.05, 39.72]],
+    measures: ["crashes", "deaths", "injuries"],
+    injurySql: "nonfatal_injury_count",
+    words: { many: { deaths: "Fatal crashes", injuries: "Injury crashes" }, one: { deaths: "fatal crash", injuries: "injury crash" } },
+    // the words of pipeline/md_values.csv
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatal Crash"] },
+      injury: { label: "Someone injured", values: ["Injury Crash"] },
+      none: { label: "No one hurt", values: ["Property Damage Crash"] },
+    },
+    // Only filters whose yearly numbers run on smoothly across January 1, 2024, when police got a new crash report (decision 125).
+    // Not offered: intersection and interstate (they jump that day), and motorcycle, truck, alcohol and seat belt (only since 2024).
+    flags: ["pedestrian", "bicycle", "school_bus", "deer_related", "overturned", "work_zone", "wet_road", "icy_road", "snow_slush_road", "dark"],
+    codeFilters: { dark: { sql: "illumination in ('Dark - Lighted', 'Dark - Not Lighted', 'Dark - Unknown Lighting')", // same as pipeline/tours_md.py
+      title: "Lighting was dark: with lights, without lights, or unknown lighting" } },
+    flagWords: {
+      pedestrian: { title: "Hitting a pedestrian was the first or second harmful thing that happened" },
+      bicycle: { title: "Hitting a bicycle was the first or second harmful thing that happened" },
+      deer_related: { label: "Animal", title: "Hitting an animal was the first or second harmful thing that happened. The data doesn't say which animal" },
+      overturned: { title: "Rolling over was the first or second harmful thing that happened" },
+      school_bus: { title: "A school bus was involved, directly or indirectly" },
+    },
+    compareCounties: ["Baltimore City", "Baltimore County"],
+    counties: "counties and Baltimore City", // the city isn't inside a county (pipeline/places_md.py)
+    crnHeading: "", // the only number is the police report number, which this site leaves out
+    hotspots: true, // pipeline/hotspots_md.py
+    miles: true, milesSource: "Maryland State Highway Administration",
+    ruleChange: { year: 2024, text: "On January 1, 2024, Maryland's police started using a new crash report. Yearly totals run on without a jump, " +
+      "but details like lighting were written down a little differently before and after." },
+    typeNote: "Maryland's list of crash types changed on January 1, 2024. Older crashes use other words than newer ones (\"Same Direction Rear End\" " +
+      "and \"Front to Rear\"), so types can't be compared across that date.",
   },
   // Only on the all-states map, and only fatal crashes: New Hampshire publishes no file with every crash (docs/nh/DATA_NOTES.md).
   nh: {

@@ -1,6 +1,6 @@
 # New Hampshire data notes
 
-New Hampshire is only on the all-states map, with **fatal crashes only** (decision 124). A web search on 22 Dec 2026 found no public file with every
+New Hampshire is only on the all-states map, with **fatal crashes only** (decision 129). A web search on 22 Dec 2026 found no public file with every
 crash. The owner asked the state's transportation department (NHDOT) for one. If an answer comes, "When the state sends its data" below says what to replace.
 
 **Source:** U.S. NHTSA, [FARS](https://www.nhtsa.gov/research-data/fatality-analysis-reporting-system-fars) (Fatality Analysis Reporting System), the
