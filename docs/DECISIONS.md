@@ -276,3 +276,14 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     decision 67, where nearly all of the last fading happened in half a zoom level). The all-states map now swaps hexagon sizes the
     same way as a state's own page: the old size stays until the new one can be drawn, then they cross-fade (decisions 68 and 69,
     now `hexSwapper()` in web/src/look.ts). MapLibre does the animation, because setting the strength every frame made the fade late.
+111. Maine (`me`) is finished on the branch `add-maine`, but not merged or published: its license text doesn't say whether the data may be published
+    again (docs/me/DATA_NOTES.md has the exact words). It goes online when MaineDOT says yes in writing.
+112. Maine's crash points come from MaineDOT's dataset on ArcGIS Online, 2016-2026, so the federal FARS backup isn't needed. It opens nothing new on the
+    all-states map: the opening years stay 2021-2024, and Maine shows "–" before 2016.
+113. Maine's small townships have no population of their own, so their crashes count for the Census' bigger "unorganized" area they lie in, by the
+    crash points. Two crashes whose county and point disagree count for no town.
+114. A Maine hot spot is one of MaineDOT's primary nodes, so a whole traffic circle is one place. No distance of our own.
+115. Maine's stories use the 5 newest complete years. The damage limit changed in October 2023, so the build also checks that each claim was true in 2018-2022.
+116. Maine has the filters "Moose" and "Any animal". It has none for alcohol, drugs, distraction or seat belts, because the public data has no such fields. No rates
+    per mile: no official table could be downloaded.
+117. An address that already ends in the shown state's own letters ("Augusta, ME") is sent as typed. Before, only PA, MA and CT were recognized.

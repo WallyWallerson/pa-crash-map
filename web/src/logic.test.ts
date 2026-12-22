@@ -397,6 +397,7 @@ describe("near an address", () => {
     expect(asked("414 Grant St, Pittsburgh")).toBe("414 Grant St, Pittsburgh, PA");
     expect(asked("414 Grant St, Pittsburgh, pa ")).toBe("414 Grant St, Pittsburgh, pa");
     expect(asked("414 Grant St 15219")).toBe("414 Grant St 15219");
+    expect(asked("1 State St, Augusta, ME", STATES.me)).toBe("1 State St, Augusta, ME");
     expect(asked("10101 Main St, Alma", STATES.ma)).toBe("10101 Main St, Alma, MA"); // a house number isn't a ZIP, "Alma" isn't MA
   });
   test("typed text can't change the rest of the question", () => {
