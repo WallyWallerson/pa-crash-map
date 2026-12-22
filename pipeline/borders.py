@@ -22,11 +22,12 @@ from pipeline.summaries import _write
 
 WEB_DATA = Path("web/public/data")
 COUNTIES = "cb_2020_us_county_500k"
-STATES = {"42": "pa", "36": "ny", "09": "ct", "25": "ma", "10": "de", "51": "va", "23": "me", "33": "nh", "44": "ri"}  # Census number -> the site's name for it (usStates.ts)
+STATES = {"42": "pa", "36": "ny", "09": "ct", "25": "ma", "10": "de", "51": "va", "50": "vt", "23": "me", "33": "nh", "44": "ri"}  # Census number -> the site's name for it (usStates.ts)
 # Folder -> the states whose hexagons it cuts. New York has none: its towns are shaded instead (decision 92).
 # New Hampshire and Rhode Island have none either: they only show fatal crashes, as dots.
 CUTS = {"hexcuts": ["42"], "ct/hexcuts": ["09"], "ma/hexcuts": ["25"], "de/hexcuts": ["10"],
-        "va/hexcuts": ["51"], "me/hexcuts": ["23"], "hexcuts_all": ["42", "09", "25", "10", "51", "23"]}
+        "va/hexcuts": ["51"], "vt/hexcuts": ["50"], "me/hexcuts": ["23"],
+        "hexcuts_all": ["42", "09", "25", "10", "51", "50", "23"]}
 
 
 def simplify(shapes: str):
