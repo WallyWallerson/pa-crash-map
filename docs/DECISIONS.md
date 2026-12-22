@@ -310,3 +310,5 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     every name that is both a city and a county, like Virginia's Fairfax.
 127. Maryland's five stories (pipeline/tours_md.py) use 2021-2025 and only fields that run on smoothly across 2024. An I-95 story was dropped, because
     ramps became their own road type in 2024.
+128. The Maryland State Police said yes (told to us by the owner, 22 Dec 2026), so Maryland may be merged and published (ends the waiting in decision 124).
+    The answer itself isn't on file here. The site names the State Police as the source and shows their warning.

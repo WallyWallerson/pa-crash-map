@@ -20,7 +20,7 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
 ### Maryland, 2026-12-22 (decisions 124-127): for the visual lane
-- `?state=md` is new, on the branch `add-maryland`, not published. No new classes and no change to `style.css`. New: a muted note under the "type of crash" chart
+- `?state=md` is new, not published yet. No new classes and no change to `style.css`. New: a muted note under the "type of crash" chart
   (`typeNote`), and the search answers "Did you mean Baltimore City or Baltimore County?" in `#status`.
 - `web/public/share.png` was remade with all nine states.
 

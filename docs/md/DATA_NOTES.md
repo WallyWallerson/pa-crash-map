@@ -1,7 +1,7 @@
 # Maryland data notes
 
-**Permission: not clear, so nothing may be merged or published until the owner decides.** No page of the State Police says the data may be
-reused. What they do say:
+**Permission: yes.** The Maryland State Police said the data may be used on this site (told to us by the owner, 22 Dec 2026, decision 128; the answer
+itself isn't on file here). They were asked because none of their pages says so. What the pages do say:
 - Under both dashboards: "MDSP makes no representations or warranties expressed or implied regarding the reuse of the data provided herewith
   regardless of its format or the means of its transmission. There is no guarantee or representation to the user as to the accuracy, currency,
   suitability, or reliability of this data for any purpose. The user accepts the data 'as is.' Data is updated daily."

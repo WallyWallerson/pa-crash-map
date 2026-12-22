@@ -100,7 +100,7 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 - **Maine (`me`)**: only public roads count. Small townships are listed under a bigger
   Census area, "(unorganized)" (`places_me.py`).
 - **Maryland (`md`)** counts crashes too. "County" means a county or Baltimore City, which isn't in Baltimore County. Its crash report changed on 2024-01-01: check
-  `docs/md/DATA_NOTES.md` before using a field on both sides of that date (decisions 124-127). Not published: no clear permission yet.
+  `docs/md/DATA_NOTES.md` before using a field on both sides of that date (decisions 124-127). The State Police said yes (decision 128).
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
 - How to add a state, step by step: `docs/ADD_A_STATE.md`.
