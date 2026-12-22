@@ -397,6 +397,7 @@ describe("near an address", () => {
     expect(asked("414 Grant St, Pittsburgh")).toBe("414 Grant St, Pittsburgh, PA");
     expect(asked("414 Grant St, Pittsburgh, pa ")).toBe("414 Grant St, Pittsburgh, pa");
     expect(asked("414 Grant St 15219")).toBe("414 Grant St 15219");
+    expect(asked("1 State St, Augusta, ME", STATES.me)).toBe("1 State St, Augusta, ME");
     expect(asked("10101 Main St, Alma", STATES.ma)).toBe("10101 Main St, Alma, MA"); // a house number isn't a ZIP, "Alma" isn't MA
   });
   test("typed text can't change the rest of the question", () => {
@@ -492,6 +493,25 @@ describe("Virginia", () => {
   });
   test("a hot spot explains VDOT's node", () => {
     expect(spotRule({ from: 2022, to: 2026, all_from: 2017, radius_m: 76, method: "node", spots: [] })).toContain("within 250 feet");
+  });
+});
+
+describe("Maine", () => {
+  const me = STATES.me, YEARS_ME = [2022, 2023, 2024, 2025, 2026];
+  test("its own filters: animals, and dark in MaineDOT's words", () => {
+    const sql = (search: string) => whereSql(parseState(search, YEARS_ME, me), me);
+    expect(sql("?flags=moose_related,animal_related,rural")).toBe("moose_related = 1 and animal_related = 1 and urban = 0");
+    expect(sql("?flags=dark")).toContain("'Dark - Not Lighted'");
+    expect(sql("?sev=killed")).toBe("severity in ('Fatal Injury (K)')");
+    expect(sql("?flags=alcohol_related,distracted")).toBe(sql("")); // not in Maine's data
+  });
+  test("only Maine has the animal filters", () => {
+    expect(Object.values(STATES).filter((us) => us.flags.includes("moose_related")).map((us) => us.key)).toEqual(["me"]);
+  });
+  test("a hot spot explains MaineDOT's own number, not Virginia's 250 feet", () => {
+    const rule = spotRule({ from: 2022, to: 2026, all_from: 2016, radius_m: 0, method: "primary", spots: [] });
+    expect(rule).toContain("MaineDOT");
+    expect(rule).not.toContain("VDOT");
   });
 });
 

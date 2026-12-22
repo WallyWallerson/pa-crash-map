@@ -1,0 +1,78 @@
+field,code,maine_word,our_word
+severity,K,K,Fatal Injury (K)
+severity,A,A,Suspected Serious Injury (A)
+severity,B,B,Suspected Minor Injury (B)
+severity,C,C,Possible Injury (C)
+severity,PD,PD,No Apparent Injury (O)
+collision_type,1,Object in Road,Object in Road
+collision_type,2,Rear End / Sideswipe,Rear End / Sideswipe
+collision_type,3,Head-on / Sideswipe,Head-on / Sideswipe
+collision_type,4,Intersection Movement,Intersection Movement
+collision_type,5,Pedestrians,Pedestrians
+collision_type,6,Train,Train
+collision_type,7,Went Off Road,Went Off Road
+collision_type,8,All Other Animal,All Other Animal
+collision_type,9,Bicycle,Bicycle
+collision_type,10,Other,Other
+collision_type,11,Jackknife,Jackknife
+collision_type,12,Rollover,Rollover
+collision_type,13,Fire,Fire
+collision_type,14,Submersion,Submersion
+collision_type,15,Thrown or Falling Object,Thrown or Falling Object
+collision_type,16,Bear,Bear
+collision_type,17,Deer,Deer
+collision_type,18,Moose,Moose
+collision_type,19,Turkey,Turkey
+weather1,1,Clear,Clear
+weather1,2,Cloudy,Cloudy
+weather1,3,"Fog, Smog, Smoke","Fog, Smog, Smoke"
+weather1,4,Rain,Rain
+weather1,5,"Sleet, Hail (Freezing Rain or Drizzle)","Sleet, Hail (Freezing Rain or Drizzle)"
+weather1,6,Snow,Snow
+weather1,7,Blowing Snow,Blowing Snow
+weather1,8,Severe Crosswinds,Severe Crosswinds
+weather1,9,"Blowing Sand, Soil, Dirt","Blowing Sand, Soil, Dirt"
+weather1,10,Other,Other
+illumination,1,Daylight,Daylight
+illumination,2,Dawn,Dawn
+illumination,3,Dusk,Dusk
+illumination,4,Dark - Lighted,Dark - Lighted
+illumination,5,Dark - Not Lighted,Dark - Not Lighted
+illumination,6,Dark - Unknown Lighting,Dark - Unknown Lighting
+illumination,7,Unknown,Unknown
+road_condition,1,Dry,Dry
+road_condition,2,Wet,Wet
+road_condition,3,Snow,Snow
+road_condition,4,Slush,Slush
+road_condition,5,Ice/Frost,Ice/Frost
+road_condition,6,"Water (Standing, Moving)","Water (Standing, Moving)"
+road_condition,7,Sand,Sand
+road_condition,8,"Mud, Dirt, Gravel","Mud, Dirt, Gravel"
+road_condition,9,Oil,Oil
+road_condition,10,Other,Other
+road_condition,11,Unknown,Unknown
+place,1,Straight Road,Straight Road
+place,2,Curved Road,Curved Road
+place,3,Three Leg Intersection,Three Leg Intersection
+place,4,Four Leg Intersection,Four Leg Intersection
+place,5,Five or More Leg Intersection,Five or More Leg Intersection
+place,6,Driveways,Driveways
+place,7,Bridges,Bridges
+place,8,Interchanges,Interchanges
+place,9,Other,Other
+place,10,Trail,Trail
+place,11,Open Field,Open Field
+place,12,Gravel Pit,Gravel Pit
+place,13,Woods,Woods
+place,15,River/Stream,River/Stream
+place,17,Parking Lot,Parking Lot
+place,18,Private Way,Private Way
+place,19,Cross Over,Cross Over
+place,20,Railroad Crossing,Railroad Crossing
+place,21,Traffic Circle/Roundabout,Traffic Circle/Roundabout
+school_bus,1,"Yes, School Bus Directly Involved","Yes, School Bus Directly Involved"
+school_bus,2,"Yes, School Bus Indirectly Involved","Yes, School Bus Indirectly Involved"
+school_bus,3,No,No
+work_zone,1,Yes,Yes
+work_zone,2,No,No
+work_zone,3,Unknown,Unknown

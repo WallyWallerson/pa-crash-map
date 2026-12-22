@@ -2,9 +2,9 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, with Delaware, Connecticut and Virginia, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=de`, `?state=ct`, `?state=ma` and `?state=va` open one state with its filters, charts and stories.
+together, with Delaware, Connecticut, Virginia and Maine, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=de`, `?state=ct`, `?state=ma`, `?state=va` and `?state=me` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware and Virginia).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia and Maine).
 
 ## Where the data comes from (free, no account)
 
@@ -220,7 +220,7 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
-## New York, Connecticut, Delaware and Virginia
+## New York, Connecticut, Delaware, Virginia and Maine
 
 New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 ```
@@ -247,6 +247,13 @@ python -m pipeline.miles_va
 python -m pipeline.build_va
 python -m pipeline.summaries_va
 python -m pipeline.tiles_va
+```
+Maine (`docs/me/DATA_NOTES.md`), `?state=me`:
+```
+python -m pipeline.download_me
+python -m pipeline.build_me
+python -m pipeline.summaries_me
+python -m pipeline.tiles_me
 ```
 To add another state, follow `docs/ADD_A_STATE.md`.
 
@@ -321,9 +328,9 @@ GitHub also runs them on every push (the **Actions** tab of the repo; `.github/w
 ## Project layout
 
 ```
-data/raw/         PennDOT zips, data/raw/census, ma, ny, ct, de and va (not in git)
+data/raw/         PennDOT zips, data/raw/census, ma, ny, ct, de, va and me (not in git)
 data/processed/   cleaned data we build (not in git)
-docs/             data dictionary PDF + our notes (docs/ma, docs/ny, docs/ct, docs/de, docs/va: the other states)
+docs/             data dictionary PDF + our notes (docs/ma, docs/ny, docs/ct, docs/de, docs/va, docs/me: the other states)
 pipeline/         Python data steps
 tests/            pytest tests
 web/              the website (Stage 5)

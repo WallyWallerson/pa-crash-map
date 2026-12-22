@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "nh";
+  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "me" | "nh";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -205,6 +205,43 @@ export const STATES: Record<UsState["key"], UsState> = {
     hotspots: true, // pipeline/hotspots_va.py
     miles: true, milesSource: "VDOT traffic report 1206",
     ruleChange: { year: 2025, text: "Since July 2025, Virginia leaves out more crashes where no one was hurt (damage under $3,000; before, $1,500).", underTotals: true },
+  },
+  me: {
+    key: "me", name: "Maine", agency: "MaineDOT", agencyLong: "Maine Department of Transportation (MaineDOT)",
+    dataDir: "data/me", tilesDir: "tiles/me",
+    bounds: [[-71.09, 42.97], [-66.94, 47.46]],
+    measures: ["crashes", "deaths", "serious_injuries"],
+    injurySql: "serious_injury_count",
+    // the worst injury in the crash (pipeline/me_values.csv)
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatal Injury (K)"] },
+      serious: { label: "Serious injury", values: ["Suspected Serious Injury (A)"] },
+      injury: { label: "Other injury", values: ["Suspected Minor Injury (B)", "Possible Injury (C)"] },
+      none: { label: "No one hurt", values: ["No Apparent Injury (O)"] },
+    },
+    // no alcohol, drugs, distraction, seat belts, ages or trucks: MaineDOT doesn't publish them (docs/me/DATA_NOTES.md)
+    flags: ["pedestrian", "bicycle", "motorcycle", "school_bus", "speeding_related", "deer_related", "moose_related", "animal_related",
+      "intersection", "work_zone", "interstate", "urban", "rural", "curved_road", "wet_road", "icy_road", "snow_slush_road", "dark"],
+    codeFilters: {
+      dark: { sql: "illumination in ('Dark - Lighted', 'Dark - Not Lighted', 'Dark - Unknown Lighting')",
+        title: "Lighting was dark: with lights, without lights, or unknown lighting" },
+      rural: { sql: "urban = 0", title: "On a road MaineDOT calls rural" },
+    },
+    flagWords: {
+      speeding_related: { title: "A driver was recorded as over the speed limit, or too fast for the conditions. Only the first two vehicles of a crash are in the data" },
+      deer_related: { title: "The type of crash was \"deer\". Crashes after swerving for one can have another type" },
+      moose_related: { title: "The type of crash was \"moose\". Crashes after swerving for one can have another type" },
+      animal_related: { title: "The type of crash was a deer, moose, bear, turkey or another animal" },
+      intersection: { title: "Where three or more roads meet, or at a traffic circle or roundabout" },
+      urban: { title: "On a road MaineDOT calls urban" },
+      icy_road: { title: "Ice or frost on the road" },
+    },
+    compareCounties: ["Cumberland", "Penobscot"],
+    crnHeading: "maine_crash_number",
+    hotspots: true, // pipeline/hotspots_me.py
+    miles: false, // no official table we can download (docs/me/DATA_NOTES.md)
+    ruleChange: { year: 2023, text: "On October 25, 2023, Maine raised the damage a crash without injuries needs to be counted from $1,000 to $2,000. " +
+      "So years before and after that aren't counted exactly the same way." },
   },
   // Only on the all-states map, and only fatal crashes: New Hampshire publishes no file with every crash (docs/nh/DATA_NOTES.md).
   nh: {

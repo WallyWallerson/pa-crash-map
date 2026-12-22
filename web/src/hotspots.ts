@@ -14,14 +14,19 @@ export type Spot = {
 };
 /** method: how crashes were put together into one intersection. "names" (Pennsylvania, pipeline/hotspots.py):
  *  same two street names within radius_m. "point" (Massachusetts, pipeline/hotspots_ma.py): crashes MassDOT
- *  placed on the same intersection point. "node" (Virginia, pipeline/hotspots_va.py): VDOT's own number for each intersection. */
-export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point" | "node"; spots: Spot[] };
+ *  placed on the same intersection point. "node" (Virginia, pipeline/hotspots_va.py): VDOT's own number for each intersection.
+ *  "primary" (Maine, pipeline/hotspots_me.py): MaineDOT's number for a whole intersection, however many corners it has. */
+export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point" | "node" | "primary"; spots: Spot[] };
 
 /** How one intersection is counted, in plain words (the hot spot card and the list's "How is one intersection counted?"). */
 export function spotRule(h: Hotspots): string {
   if (h.method === "node") {
     return "Counts the intersection crashes VDOT placed within 250 feet of this intersection, by its own number for it (the \"node\": " +
       "the nearest intersection on VDOT's map of all roads). Intersection crashes without that number aren't counted.";
+  }
+  if (h.method === "primary") {
+    return "Counts the crashes MaineDOT coded to this intersection, by its own number for it. A big intersection made of several smaller " +
+      "ones, like a traffic circle, has one number.";
   }
   return h.method === "point"
     ? "Counts crashes MassDOT placed on this intersection's point on the map (\"At Intersection\"). Crashes it placed by " +
