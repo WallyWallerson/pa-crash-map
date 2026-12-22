@@ -288,3 +288,27 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     per mile: no official table could be downloaded.
 117. An address that already ends in the shown state's own letters ("Augusta, ME") is sent as typed. Before, only PA, MA and CT were recognized.
 118. MaineDOT said yes (told to us by the owner, 22 Dec 2026), so Maine is merged and goes online (ends the waiting in decision 111).
+119. Vermont (`vt`) is built, 2010-2026, from the public map layer behind VTrans' query tool (docs/vt/DATA_NOTES.md). It counts crashes, not people, like
+    Connecticut. No license was found, only "All rights reserved" at the bottom of VTrans' website, so it stays on its branch until the owner decides.
+120. Vermont leaves out rows without a crash type (24,396, nearly all marked "non-reportable") and counts a report that is in the data twice once. No motorcycle filter:
+    the data has none from August 2020 to April 2022. "Night" is a filter of its own next to "Dark", because VTrans goes by the clock, not by the light. Years
+    before and after 2020 carry a warning (`ruleChange`): VTrans says fewer crashes without injuries are reported since the pandemic.
+121. A Vermont hot spot is a point with the intersection crashes within 250 feet, because streets are written in too many ways to match by name and
+    intersections have no number. At most 25 places, each with at least 20 crashes in 5 years: Vermont is small, and further down chance decides the order.
+122. Vermont has four stories (pipeline/tours_vt.py): snow and ice, moose and deer, ski season weekends, and after dark. Moose crashes are rare, so that story uses
+    every complete year, and says so. Essex Junction is counted with Essex, with both populations, because the data rarely names it.
+123. Vermont may be merged and published: VTrans said the data can be used, as the owner reported on December 22, 2026 (replaces the wait in 119).
+    The reply itself is not on file here. The site names VTrans as the source.
+124. Maryland (`md`) is built, 2019-2026, from the State Police's own dashboards, downloaded by hand (docs/md/DATA_NOTES.md). It counts crashes, not
+    people, because the numbers of people are in tables about persons, which we don't download. Police report numbers are left out. No page clearly
+    allows reuse, so it isn't merged or published until the owner decides.
+125. Maryland's police got a new crash report on January 1, 2024. A field is only a filter when its numbers run on smoothly across that date. The type of
+    crash changed its list, so the site shows it with a note (`typeNote` in usStates.ts) and never as a trend. Weather, alcohol, seat belts,
+    motorcycles and trucks exist on one side of the date only, so they aren't offered.
+126. A Maryland hot spot is every crash marked "Intersection or Related" within 250 feet of the corner's middle, from 2024 on. Matching street names
+    alone missed up to half of a corner's crashes. "Baltimore" alone in the search now asks: Baltimore City or Baltimore County? The same goes for
+    every name that is both a city and a county, like Virginia's Fairfax.
+127. Maryland's five stories (pipeline/tours_md.py) use 2021-2025 and only fields that run on smoothly across 2024. An I-95 story was dropped, because
+    ramps became their own road type in 2024.
+128. The Maryland State Police said yes (told to us by the owner, 22 Dec 2026), so Maryland may be merged and published (ends the waiting in decision 124).
+    The answer itself isn't on file here. The site names the State Police as the source and shows their warning.

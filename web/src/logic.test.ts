@@ -4,7 +4,7 @@ import { finderUrl, readMatches } from "./address";
 import { countyName, crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
 import { STATES, csvColumns, inState, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
-import { colorBreaks, findPlace, legendLabels, sumTable, toCsv } from "./stats";
+import { colorBreaks, findPlace, legendLabels, sumTable, toCsv, twoPlaces } from "./stats";
 import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
 import { PART_BYTES, readParts } from "./tiles";
@@ -251,6 +251,25 @@ describe("Massachusetts (Stage MA-4)", () => {
   });
 });
 
+describe("Vermont", () => {
+  test("counts crashes, not people, on a hot spot's card", () => {
+    const vt: Spot = { rank: 1, name: "PUTNEY RD & US-5", county: "Windham", municipality: "Brattleboro", lon: -72.6, lat: 42.9, crashes: 111, deaths: 0,
+      injuries: 1, crashes_all_years: 527, types: [["Rear End", 8]] };
+    const h: Hotspots = { from: 2022, to: 2026, all_from: 2010, radius_m: 76, method: "distance", spots: [vt] };
+    const codes = wordsAsCodes({ collision_type: ["Rear End"] }, { rows: [["county", "Windham", "Windham"], ["town", "Brattleboro", "Brattleboro"]] });
+    const card = spotCard(codes, h, vt, [2026], STATES.vt);
+    expect(card.title).toBe("Hot spot: Putney Rd & US-5");
+    expect(card.lines[2]).toBe("2022–2026: 111 crashes · 0 fatal crashes · 1 injury crash.");
+    expect(card.footer[0]).toContain("within 250 feet of this point");
+    expect(card.footer[1]).toContain("VTrans");
+  });
+  test("has the moose and night filters, and no motorcycles", () => {
+    const s = parseState("?state=vt&flags=moose_related,night,motorcycle&sev=serious,killed", [2025, 2026], STATES.vt);
+    expect(whereSql(s, STATES.vt)).toBe("severity in ('Fatal') and moose_related = 1 and illumination = 'Night'");
+  });
+  test("writes routes in capitals", () => expect(titleCase("VT ROUTE 2A & 5TH ST")).toBe("VT Route 2A & 5th St"));
+});
+
 describe("hot spot card", () => {
   const spot = (over: Partial<Spot> = {}): Spot => ({
     rank: 2, name: "FIFTH AV & PENN AV", county: 2, municipality: 2301, lon: -80.0, lat: 40.44, crashes: 40, deaths: 1,
@@ -281,7 +300,7 @@ describe("hot spot card", () => {
     const codes = wordsAsCodes({ collision_type: ["Angle"] }, { rows: [["county", "HAMPSHIRE", "Hampshire"], ["town", "NORTHAMPTON", "Northampton"]] });
     const ma = spot({ name: "BRIDGE ST & DAMON RD", county: "HAMPSHIRE", municipality: "NORTHAMPTON", crashes: 10,
       serious_injuries: undefined, injuries: 4, types: [["Angle", 5]] });
-    const card = spotCard(codes, { ...data([ma]), from: 2022, to: 2026, method: "point" }, ma, [2024, 2025, 2026], "MassDOT");
+    const card = spotCard(codes, { ...data([ma]), from: 2022, to: 2026, method: "point" }, ma, [2024, 2025, 2026], STATES.ma);
     expect(card.title).toBe("Hot spot: Bridge St & Damon Rd");
     expect(card.lines[0]).toBe("Northampton, Hampshire County");
     expect(card.lines[2]).toBe("2022–2026: 10 crashes · 1 person killed · 4 people injured.");
@@ -510,9 +529,12 @@ describe("Maine", () => {
     expect(columns()).not.toContain("vehicle_count");
     expect(columns()).toContain("serious_injury_count");
     expect(columns(STATES.va)).toContain("vehicle_count");
+    expect(columns(STATES.md)).not.toContain("weather1"); // nor Maryland's: it has no weather
   });
-  test("only Maine has the animal filters", () => {
-    expect(Object.values(STATES).filter((us) => us.flags.includes("moose_related")).map((us) => us.key)).toEqual(["me"]);
+  test("moose is a filter in Vermont and Maine only, and any animal only in Maine", () => {
+    const having = (flag: string) => Object.values(STATES).filter((us) => us.flags.includes(flag)).map((us) => us.key);
+    expect(having("moose_related")).toEqual(["vt", "me"]);
+    expect(having("animal_related")).toEqual(["me"]);
   });
   test("a hot spot explains MaineDOT's own number, not Virginia's 250 feet", () => {
     const rule = spotRule({ from: 2022, to: 2026, all_from: 2016, radius_m: 0, method: "primary", spots: [] });
@@ -532,5 +554,34 @@ describe("Delaware", () => {
   test("only filters by what its data has", () => {
     const s = parseState("?state=de&flags=wet_road,deer_related,speeding_related&sev=serious,killed", [2024, 2025], STATES.de);
     expect(whereSql(s, STATES.de)).toBe("severity in ('Fatality Crash') and wet_road = 1 and deer_related = 1");
+  });
+});
+
+describe("Maryland", () => {
+  const md = STATES.md, YEARS_MD = [2022, 2023, 2024, 2025, 2026];
+  test("only offers filters that mean the same before and after the new crash report of 2024", () => {
+    const s = parseState("?state=md&flags=dark,deer_related,intersection,interstate,alcohol_related&sev=killed,serious", YEARS_MD, md);
+    expect(whereSql(s, md)).toBe("severity in ('Fatal Crash') and illumination in ('Dark - Lighted', 'Dark - Not Lighted', 'Dark - Unknown Lighting') and deer_related = 1");
+  });
+  test("Baltimore City and Baltimore County keep their own names", () => {
+    expect(["Baltimore City", "Baltimore County", "Prince George's"].map(countyName)).toEqual(["Baltimore City", "Baltimore County", "Prince George's County"]);
+  });
+  test("searching for just Baltimore asks which one", () => {
+    const names = (...all: string[]) => new Map(all.map((name) => [name, { name }]));
+    expect(twoPlaces(" baltimore ", names("Baltimore City", "Baltimore County", "Kent County"))).toEqual(["Baltimore City", "Baltimore County"]);
+    expect(twoPlaces("Baltimore City", names("Baltimore City", "Baltimore County"))).toEqual([]);
+    expect(twoPlaces("york", names("York City, York County", "York County"))).toEqual([]); // Pennsylvania: unchanged
+  });
+  test("a hot spot counts crashes, not people, and says how", () => {
+    const codes = wordsAsCodes({ collision_type: ["Angle"] }, { rows: [["county", "Baltimore City", "Baltimore City"]] });
+    const spot = { rank: 1, name: "ORLEANS ST & GAY ST", county: "Baltimore City", municipality: "", lon: -76.6, lat: 39.3, crashes: 4, deaths: 1, injuries: 2, crashes_all_years: 4, types: [["Angle", 2]] as [string, number][] };
+    const card = spotCard(codes, { from: 2024, to: 2026, all_from: 2024, radius_m: 76, method: "near", spots: [spot] }, spot, [2026], md);
+    expect(card.lines).toEqual(["Baltimore City", "#1 of the 1 intersections with the most crashes in 2024–2026.",
+      "2024–2026: 4 crashes · 1 fatal crash · 2 injury crashes.", "Most common kinds of crash: Angle 50%."]);
+    expect(card.footer[0]).toContain("within 250 feet");
+  });
+  test("a typed address that already ends in MD isn't given a second one", () => {
+    expect(new URL(finderUrl("100 N Holliday St, Baltimore, MD", md, "x")).searchParams.get("address")).toBe("100 N Holliday St, Baltimore, MD");
+    expect(new URL(finderUrl("100 N Holliday St, Baltimore", md, "x")).searchParams.get("address")).toBe("100 N Holliday St, Baltimore, MD");
   });
 });

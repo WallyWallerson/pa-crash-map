@@ -30,7 +30,7 @@ export const FLAG_GROUPS: Record<string, Record<string, string>> = {
     intersection: "Intersection", work_zone: "Work zone", school_zone: "School zone", interstate: "Interstate",
     urban: "Urban area", rural: "Rural area",
     turnpike: "Turnpike", curved_road: "Curve", wet_road: "Wet road", icy_road: "Icy road",
-    snow_slush_road: "Snowy road", dark: "Dark",
+    snow_slush_road: "Snowy road", dark: "Dark", night: "Night",
   },
 };
 

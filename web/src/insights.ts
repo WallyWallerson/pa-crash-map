@@ -205,11 +205,13 @@ export function initInsights(ctx: Ctx) {
     const chart = bars(`${words(s)} by ${CONDITIONS[condition].toLowerCase()}`, items, words(s).toLowerCase());
     if (picker) {
       const select: HTMLSelectElement = document.createElement("select");
-      for (const [k, v] of Object.entries(CONDITIONS)) select.add(new Option(v, k, false, k === condition));
+      // Maryland's crash table has no weather, so labels.json has none either
+      for (const [k, v] of Object.entries(CONDITIONS).filter(([k]) => codes[k])) select.add(new Option(v, k, false, k === condition));
       select.addEventListener("change", () => { condition = select.value as Condition; void update(); });
       select.setAttribute("aria-label", "What to group the bars by");
       chart.querySelector("h3")?.after(select);
     }
+    if (US.typeNote && condition === "collision_type") chart.append(el("p", { className: "muted", textContent: US.typeNote }));
     return chart;
   }
 
@@ -547,7 +549,7 @@ export function initInsights(ctx: Ctx) {
           "streets involved. Crashes count for the same intersection when PennDOT marked them as at an intersection, " +
           `with the same two street names, mapped within about ${h.radius_m} m of each other. Crashes with only one street ` +
           "name, or no map location, can't be matched to an intersection and are left out.") +
-          " If there's a tie for the last place, the tied intersections are all left out, so the list can have fewer than 50." })),
+          ` If there's a tie for the last place, the tied intersections are all left out, so the list can have fewer than ${h.method === "distance" ? 25 : 50}.` })),
     ];
   }
 

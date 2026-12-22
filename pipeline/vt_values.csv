@@ -1,0 +1,73 @@
+field,vt_value,our_word
+severity,Fatal,Fatal
+severity,Injury,Injury
+severity,Property Damage Only,Property Damage Only
+weather,Clear,Clear
+weather,Cloudy,Cloudy
+weather,Rain,Rain
+weather,Freezing Precipitation,Freezing Precipitation
+weather,Wind,Wind
+weather,Unknown,Unknown
+illumination,Day,Day
+illumination,Night,Night
+road_condition,Dry,Dry
+road_condition,Wet,Wet
+road_condition,Snow,Snow
+road_condition,Ice,Ice
+road_condition,Slush,Slush
+road_condition,"Sand, mud, dirt, oil, gravel","Sand, mud, dirt, oil, gravel"
+road_condition,Water (standing / moving),Water (standing / moving)
+road_condition,Other - Explain in Narrative,Other
+road_condition,Unknown,Unknown
+road_condition,Not Reported,
+collision_type,Single Vehicle Crash,Single Vehicle Crash
+collision_type,Rear End,Rear End
+collision_type,Same Direction Sideswipe,Same Direction Sideswipe
+collision_type,Opp Direction Sideswipe,Opposite Direction Sideswipe
+collision_type,Head On,Head On
+collision_type,Rear-to-rear,Rear-to-rear
+collision_type,"No Turns, Thru moves only, Broadside ^<","No Turns, Broadside"
+collision_type,"Left Turn and Thru, Angle Broadside -->v--","Left Turn and Thru, Angle Broadside"
+collision_type,"Left Turn and Thru, Broadside v<--","Left Turn and Thru, Broadside"
+collision_type,"Left Turn and Thru, Same Direction Sideswipe/Angle Crash vv--","Left Turn and Thru, Same Direction Sideswipe/Angle Crash"
+collision_type,"Left Turn and Thru, Head On ^v--","Left Turn and Thru, Head On"
+collision_type,"Left Turns, Opposite Directions, Head On/Angle Crash --^v--","Left Turns, Opposite Directions, Head On/Angle Crash"
+collision_type,"Left Turns, Same Direciton, Rear End v--v--","Left Turns, Same Direction, Rear End"
+collision_type,"Left Turns, Same Direction, Rear End v--v--","Left Turns, Same Direction, Rear End"
+collision_type,"Left and Right Turns, Simultaneous Turn Crash --vv--","Left and Right Turns, Simultaneous Turn Crash"
+collision_type,"Right Turn and Thru, Broadside ^<--","Right Turn and Thru, Broadside"
+collision_type,"Right Turn and Thru, Same Direction Sideswipe/Angle Crash ^^--","Right Turn and Thru, Same Direction Sideswipe/Angle Crash"
+collision_type,"Right Turn and Thru, Angle Broadside -->^--","Right Turn and Thru, Angle Broadside"
+collision_type,"Right Turn and Thru, Head On v^--","Right Turn and Thru, Head On"
+collision_type,"Right Turn, Same Direciton, Rear End ^--^--","Right Turn, Same Direction, Rear End"
+collision_type,"Right Turn, Same Direction, Rear End ^--^--","Right Turn, Same Direction, Rear End"
+collision_type,Other - Explain in Narrative,Other
+place,Not at a Junction,no
+place,Four-way Intersection,yes
+place,T - Intersection,yes
+place,Y - Intersection,yes
+place,Five-point or more,yes
+place,Traffic circle / roundabout,yes
+place,Parking Lot,no
+place,Driveway,no
+place,Off Ramp,no
+place,On Ramp,no
+place,Crossover,no
+place,Shared-use path or trail,no
+place,Railway grade crossing,no
+place,Other - Explain in Narrative,no
+place,Unknown,
+animal,None/Other,None/Other
+animal,Deer,Deer
+animal,Moose,Moose
+animal,Wild,Wild
+animal,Domestic,Domestic
+impairment,None,None
+impairment,Alcohol,Alcohol
+impairment,Drugs,Drugs
+impairment,Alcohol and Drugs,Alcohol and Drugs
+involving,None,None
+involving,Heavy Truck,Heavy Truck
+involving,Motorcycle,Motorcycle
+involving,Pedestrian,Pedestrian
+involving,Bicycle,Bicycle

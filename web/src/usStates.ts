@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "me";
+  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "md";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -37,6 +37,7 @@ export type UsState = {
   counties?: string; // what its "counties" are called, if they aren't all counties
   /** A year when the state changed which crashes it counts, and what to say next to anything that compares years across it. */
   ruleChange?: { year: number; text: string; underTotals?: boolean }; // underTotals: also say it under the totals
+  typeNote?: string; // said under the "type of crash" chart, when the state changed its list of types
   /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
   words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
   mapOnly?: boolean; // only on the all-states map, no page of its own
@@ -205,6 +206,41 @@ export const STATES: Record<UsState["key"], UsState> = {
     miles: true, milesSource: "VDOT traffic report 1206",
     ruleChange: { year: 2025, text: "Since July 2025, Virginia leaves out more crashes where no one was hurt (damage under $3,000; before, $1,500).", underTotals: true },
   },
+  vt: {
+    key: "vt", name: "Vermont", agency: "VTrans", agencyLong: "Vermont Agency of Transportation (VTrans)",
+    dataDir: "data/vt", tilesDir: "tiles/vt",
+    bounds: [[-73.44, 42.72], [-71.46, 45.02]],
+    measures: ["crashes", "deaths", "injuries"],
+    injurySql: "nonfatal_injury_count",
+    words: { many: { deaths: "Fatal crashes", injuries: "Injury crashes" }, one: { deaths: "fatal crash", injuries: "injury crash" } },
+    // VTrans' own words (pipeline/vt_values.csv)
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatal"] },
+      injury: { label: "Someone injured", values: ["Injury"] },
+      none: { label: "No one hurt", values: ["Property Damage Only"] },
+    },
+    // no motorcycles: the data has none from August 2020 to April 2022 (decision 120)
+    flags: ["pedestrian", "bicycle", "hvy_truck_related", "alcohol_related", "drug_related", "deer_related", "moose_related", "intersection",
+      "wet_road", "icy_road", "snow_slush_road", "night"],
+    codeFilters: { night: { sql: "illumination = 'Night'", // same as pipeline/tours_vt.py
+      title: "By the clock, as VTrans counts it: 6 pm to 7 am from October to March, 8 pm to 6 am from April to September" } },
+    flagWords: {
+      pedestrian: { title: "VTrans lists one kind per crash, so a crash with both a pedestrian and a truck counts for only one of them" },
+      bicycle: { title: "VTrans lists one kind per crash, so a crash with both a bicycle and a truck counts for only one of them" },
+      hvy_truck_related: { title: "VTrans lists one kind per crash, so a crash with both a truck and a pedestrian counts for only one of them" },
+      alcohol_related: { title: "VTrans lists alcohol, or alcohol and drugs, as the impairment in the crash" },
+      drug_related: { title: "VTrans lists drugs, or alcohol and drugs, as the impairment in the crash" },
+      deer_related: { title: "VTrans lists a deer as the animal in the crash" },
+      moose_related: { title: "VTrans lists a moose as the animal in the crash" },
+      intersection: { title: "At an intersection or a roundabout. From 2018 to 2022, 11% to 19% of crashes don't say, so some are missed" },
+    },
+    compareCounties: ["Chittenden", "Rutland"],
+    crnHeading: "",
+    hotspots: true, // pipeline/hotspots_vt.py
+    miles: true, milesSource: "VTrans",
+    ruleChange: { year: 2020, text: "Since 2020, police in Vermont have reported fewer crashes without injuries, VTrans says. So a drop from 2019 to 2020 " +
+      "or later doesn't have to mean that fewer crashes happened." },
+  },
   me: {
     key: "me", name: "Maine", agency: "MaineDOT", agencyLong: "Maine Department of Transportation (MaineDOT)",
     dataDir: "data/me", tilesDir: "tiles/me",
@@ -243,6 +279,41 @@ export const STATES: Record<UsState["key"], UsState> = {
     ruleChange: { year: 2023, text: "On October 25, 2023, Maine raised the damage a crash without injuries needs to be counted from $1,000 to $2,000. " +
       "So years before and after that aren't counted exactly the same way." },
   },
+  md: {
+    key: "md", name: "Maryland", agency: "Maryland State Police", agencyLong: "Maryland State Police (MDSP)",
+    dataDir: "data/md", tilesDir: "tiles/md",
+    bounds: [[-79.49, 37.89], [-75.05, 39.72]],
+    measures: ["crashes", "deaths", "injuries"],
+    injurySql: "nonfatal_injury_count",
+    words: { many: { deaths: "Fatal crashes", injuries: "Injury crashes" }, one: { deaths: "fatal crash", injuries: "injury crash" } },
+    // the words of pipeline/md_values.csv
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatal Crash"] },
+      injury: { label: "Someone injured", values: ["Injury Crash"] },
+      none: { label: "No one hurt", values: ["Property Damage Crash"] },
+    },
+    // Only filters whose yearly numbers run on smoothly across January 1, 2024, when police got a new crash report (decision 125).
+    // Not offered: intersection and interstate (they jump that day), and motorcycle, truck, alcohol and seat belt (only since 2024).
+    flags: ["pedestrian", "bicycle", "school_bus", "deer_related", "overturned", "work_zone", "wet_road", "icy_road", "snow_slush_road", "dark"],
+    codeFilters: { dark: { sql: "illumination in ('Dark - Lighted', 'Dark - Not Lighted', 'Dark - Unknown Lighting')", // same as pipeline/tours_md.py
+      title: "Lighting was dark: with lights, without lights, or unknown lighting" } },
+    flagWords: {
+      pedestrian: { title: "Hitting a pedestrian was the first or second harmful thing that happened" },
+      bicycle: { title: "Hitting a bicycle was the first or second harmful thing that happened" },
+      deer_related: { label: "Animal", title: "Hitting an animal was the first or second harmful thing that happened. The data doesn't say which animal" },
+      overturned: { title: "Rolling over was the first or second harmful thing that happened" },
+      school_bus: { title: "A school bus was involved, directly or indirectly" },
+    },
+    compareCounties: ["Baltimore City", "Baltimore County"],
+    counties: "counties and Baltimore City", // the city isn't inside a county (pipeline/places_md.py)
+    crnHeading: "", // the only number is the police report number, which this site leaves out
+    hotspots: true, // pipeline/hotspots_md.py
+    miles: true, milesSource: "Maryland State Highway Administration",
+    ruleChange: { year: 2024, text: "On January 1, 2024, Maryland's police started using a new crash report. Yearly totals run on without a jump, " +
+      "but details like lighting were written down a little differently before and after." },
+    typeNote: "Maryland's list of crash types changed on January 1, 2024. Older crashes use other words than newer ones (\"Same Direction Rear End\" " +
+      "and \"Front to Rear\"), so types can't be compared across that date.",
+  },
 };
 
 /** Which state the address asks for. Anything else (or nothing) means Pennsylvania, so old links keep working. */
@@ -273,6 +344,7 @@ export const csvColumns = (us: UsState): [string, string, string?][] => [
   ["hour", "hour"], ["county", "county", "county"], ["municipality", "municipality", "municipality"], ["street", "street"],
   ["severity", "worst_injury", "severity"], ["fatal_count", us.words ? "fatal_crash" : "people_killed"],
   us.words ? ["nonfatal_injury_count", "injury_crash"] : us.measures[2] === "serious_injuries" ? ["serious_injury_count", "people_seriously_injured"] : ["nonfatal_injury_count", "people_injured"],
-  ...(us.words || us.noVehicles ? [] : [["vehicle_count", "vehicles"] as [string, string]]), ["collision_type", "collision_type", "collision_type"], ["weather1", "weather", "weather"],
+  ...(us.words || us.noVehicles ? [] : [["vehicle_count", "vehicles"] as [string, string]]), ["collision_type", "collision_type", "collision_type"],
+  ...(us.key === "md" ? [] : [["weather1", "weather", "weather"] as [string, string, string]]), // not in Maryland's crash table
   ["illumination", "lighting", "illumination"], ["road_condition", "road_surface", "road_condition"], ["lat", "latitude"], ["lon", "longitude"],
 ];
