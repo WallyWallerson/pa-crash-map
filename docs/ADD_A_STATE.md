@@ -8,6 +8,7 @@ files of the state that is most like the new one:
 | counts people killed and seriously hurt | Virginia (`*_va.py`) or Pennsylvania |
 | only says how bad the worst injury was | Connecticut (`*_ct.py`) |
 | has no map location for each crash | New York (`build_ny.py`), map only |
+| isn't public at all: only the federal file of fatal crashes | New Hampshire (`build_nh.py`), map only |
 
 **Stop and ask the owner** when: the terms of use are unclear, the data has personal details that can't be left out, a
 number can't be explained, or something is about to be published. Work in a git worktree if another session is busy in

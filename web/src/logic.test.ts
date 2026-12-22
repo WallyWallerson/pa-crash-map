@@ -3,13 +3,13 @@ import { describe, expect, test, vi } from "vitest";
 import { finderUrl, readMatches } from "./address";
 import { countyName, crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
-import { STATES, inState, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
+import { STATES, inState, listName, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
 import { colorBreaks, findPlace, legendLabels, sumTable, toCsv } from "./stats";
 import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
 import { PART_BYTES, readParts } from "./tiles";
 import { hexBoundary, hexFlatKm2 } from "./hexgrid";
-import { hexShapes, outlineBox, unfinishedNote } from "./look";
+import { dotLayer, hexShapes, outlineBox, unfinishedNote } from "./look";
 import { OUTLINES, REGIONS } from "./outlines";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
 import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, statePeople, type People } from "./rates";
@@ -526,5 +526,24 @@ describe("Delaware", () => {
   test("only filters by what its data has", () => {
     const s = parseState("?state=de&flags=wet_road,deer_related,speeding_related&sev=serious,killed", [2024, 2025], STATES.de);
     expect(whereSql(s, STATES.de)).toBe("severity in ('Fatality Crash') and wet_road = 1 and deer_related = 1");
+  });
+});
+
+describe("New Hampshire (fatal crashes only)", () => {
+  test("has no page of its own, and lists say what it leaves out", () => {
+    expect(stateFromSearch("?state=nh").key).toBe("pa");
+    expect(listName(STATES.nh)).toBe("New Hampshire (fatal crashes only)");
+    expect(listName(STATES.ny)).toBe("New York");
+  });
+  test("its dots show zoomed out, because it has no hexagons; other states' only where hexagons end", () => {
+    expect(dotLayer(STATES.nh, "x").minzoom).toBe(0);
+    expect(dotLayer(STATES.ny, "x").minzoom).toBe(13);
+  });
+  test("a dot names the federal file, and the newest year is preliminary", () => {
+    const card = crashCard(wordsAsCodes({ county: ["Coos"] }), { crn: "330001", severity: "killed", county: "Coos", fatal_count: 1 }, 2024, [2024], STATES.nh.agency);
+    expect([card.title, card.lines[1]]).toEqual(["Someone was killed", "Coos County"]);
+    expect(titleCase("US-3 & SR-101A")).toBe("US-3 & SR-101A");
+    expect(card.footer[0]).toBe("U.S. NHTSA (FARS) crash number 330001");
+    expect(card.footer[1]).toContain("preliminary");
   });
 });

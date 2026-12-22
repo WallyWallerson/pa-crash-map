@@ -75,7 +75,8 @@ export function severityText(codes: Codes, severity: number | string | null): st
 
 /** "HARLEYSVILLE PK & ALLENTOWN RD" -> "Harleysville Pk & Allentown Rd" (PennDOT writes streets in capitals). */
 export function titleCase(text: string): string {
-  return text.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/'S\b/g, "'s"); // "Bearse's Way"
+  return text.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/'S\b/g, "'s") // "Bearse's Way"
+    .replace(/\b(Us|Sr)-\d+[a-z]?\b/g, (road) => road.toUpperCase()); // "US-3", "SR-101A": the federal file's routes
 }
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;

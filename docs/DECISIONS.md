@@ -288,3 +288,7 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     per mile: no official table could be downloaded.
 117. An address that already ends in the shown state's own letters ("Augusta, ME") is sent as typed. Before, only PA, MA and CT were recognized.
 118. MaineDOT said yes (told to us by the owner, 22 Dec 2026), so Maine is merged and goes online (ends the waiting in decision 111).
+119. New Hampshire (`nh`) is on the all-states map only, with fatal crashes only, from the federal FARS file New York's dots also use (docs/nh/DATA_NOTES.md). No public file with
+    all its crashes was found; the owner asked the state for one. The totals say "not published" for all crashes, never 0. It has no hexagons, because a few pale ones would make it
+    look like a safe state. Its dots show from far out instead, very small there, so they don't cover the whole state either. No page, rates, hot spots or stories: too few crashes.
+120. New Hampshire shows 2021-2024, the years the all-states map opens on, and "–" in other years. 2024 is marked preliminary: NHTSA finishes a year when the next one comes out.
