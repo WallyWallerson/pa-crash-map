@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { finderUrl, readMatches } from "./address";
 import { countyName, crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
-import { STATES, inState, listName, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
+import { STATES, csvColumns, inState, listName, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
 import { colorBreaks, findPlace, legendLabels, sumTable, toCsv, twoPlaces } from "./stats";
 import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
@@ -523,6 +523,13 @@ describe("Maine", () => {
     expect(sql("?flags=dark")).toContain("'Dark - Not Lighted'");
     expect(sql("?sev=killed")).toBe("severity in ('Fatal Injury (K)')");
     expect(sql("?flags=alcohol_related,distracted")).toBe(sql("")); // not in Maine's data
+  });
+  test("the CSV download asks only for columns Maine's files have", () => {
+    const columns = (us = me) => csvColumns(us).map(([column]) => column);
+    expect(columns()).not.toContain("vehicle_count");
+    expect(columns()).toContain("serious_injury_count");
+    expect(columns(STATES.va)).toContain("vehicle_count");
+    expect(columns(STATES.md)).not.toContain("weather1"); // nor Maryland's: it has no weather
   });
   test("moose is a filter in Vermont and Maine only, and any animal only in Maine", () => {
     const having = (flag: string) => Object.values(STATES).filter((us) => us.flags.includes(flag)).map((us) => us.key);

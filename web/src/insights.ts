@@ -11,7 +11,7 @@ import { withinSql } from "./near";
 import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, roundRate, statePeople, type People, type PlacesFile } from "./rates";
 import { colorBreaks, noTotals, sumTable, toCsv, type Table, type Totals } from "./stats";
 import { MEASURES, MEASURE_ONE, isFiltered, parseState, whereSql, yearRange, type Measure, type State } from "./state";
-import { STATES, US, measureSql, sqlValue, type UsState } from "./usStates";
+import { STATES, US, csvColumns, measureSql, sqlValue, type UsState } from "./usStates";
 import { $, el, fmt, loadOnce, query, yearsText } from "./ui";
 
 export type Ctx = {
@@ -615,15 +615,7 @@ export function initInsights(ctx: Ctx) {
 
 // ----- CSV download -----
 const CSV_LIMIT = 100_000;
-const CSV_COLUMNS: [string, string, string?][] = [ // [column in the file, CSV heading, code table for words]
-  ...(US.crnHeading ? [["crn", US.crnHeading] as [string, string]] : []), ["year", "year"], ["month", "month"], ["day_of_week", "day_of_week", "day_of_week"],
-  ["hour", "hour"], ["county", "county", "county"], ["municipality", "municipality", "municipality"], ["street", "street"],
-  ["severity", "worst_injury", "severity"], ["fatal_count", US.words ? "fatal_crash" : "people_killed"],
-  US.words ? ["nonfatal_injury_count", "injury_crash"] : US.measures[2] === "serious_injuries" ? ["serious_injury_count", "people_seriously_injured"] : ["nonfatal_injury_count", "people_injured"],
-  ...(US.words ? [] : [["vehicle_count", "vehicles"] as [string, string]]), ["collision_type", "collision_type", "collision_type"],
-  ...(US.key === "md" ? [] : [["weather1", "weather", "weather"] as [string, string, string]]), // not in Maryland's crash table
-  ["illumination", "lighting", "illumination"], ["road_condition", "road_surface", "road_condition"], ["lat", "latitude"], ["lon", "longitude"],
-];
+const CSV_COLUMNS = csvColumns(US);
 
 /** Downloads the crashes matching the filters (and `where`) as a CSV file, with codes turned into words. */
 export async function downloadCsv(ctx: Pick<Ctx, "codes">, s: State, where: string, filename: string, button: HTMLButtonElement) {
