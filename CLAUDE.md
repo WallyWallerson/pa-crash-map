@@ -38,6 +38,7 @@ python -m pipeline.download_ma # MassDOT crashes from its ArcGIS REST service (n
                                # already there, so name the open years to refresh them: ... download_ma 2024 2025 2026
 python -m pipeline.summaries_ma  # only web/public/data/ma/*; pipeline.tiles_ma for web/public/tiles/ma
 python -m pipeline.download_ny ; python -m pipeline.build_ny   # New York (all-states map only)
+python -m pipeline.download_nh ; python -m pipeline.build_nh   # New Hampshire: fatal crashes only (all-states map only)
 python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut
 python -m pipeline.download_de # then summaries_de (runs build_de first), tiles_de: Delaware; miles_de only for a new HPMS report
 python -m pipeline.download_va # then build_va, summaries_va, tiles_va: Virginia (miles_va: its yearly miles driven)
@@ -46,7 +47,7 @@ python -m pipeline.download_me # then build_me, summaries_me, tiles_me: Maine
 python -m pipeline.download_ri ; python -m pipeline.build_ri   # Rhode Island (fatal crashes only, all-states map only)
 python -m pipeline.borders     # the states' outlines, and hexagons cut to fit them (borders.geojson, hexcuts/); only when a state is added
 python -m pipeline.outlines    # the state picker's drawing (web/src/outlines.ts); already holds all 50 states
-pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; VT: tests/test_vt.py; Maine: tests/test_me.py; RI: tests/test_ri.py
+pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; VT: tests/test_vt.py; Maine: tests/test_me.py; New Hampshire: tests/test_nh.py
 ```
 
 Website (from `web/`, or use `npm --prefix web ...` from the root):
@@ -100,8 +101,8 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 - **Maine (`me`)**: only public roads count. Small townships are listed under a bigger
   Census area, "(unorganized)" (`places_me.py`).
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
-- **Rhode Island (`ri`)** is `mapOnly` and `fatalOnly`: only fatal crashes, as dots, from the federal FARS file, like New Hampshire (`build_nh.run()`).
-  Its other crashes are "not published", never 0. RIDOT's draft layer isn't used (decisions R1, R2, `docs/ri/DATA_NOTES.md`).
+- **New Hampshire (`nh`)** is `mapOnly` and `fatalOnly`: only FARS' fatal crashes, as dots from every zoom, no hexagons. Its other crashes are
+  "not published", never 0 (decision 124). `download_ny.fars()` and `build_ny.fars_sql()` are shared with New York.
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
 - How to add a state, step by step: `docs/ADD_A_STATE.md`.
 - A new state needs its number in `borders.STATES` and `borders.CUTS`, or its hexagons don't load (decision 100).

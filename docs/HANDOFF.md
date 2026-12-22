@@ -19,6 +19,12 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
+### New Hampshire, 2026-12-22 (decisions 124-125): for the visual lane
+- On `both.html` only. No change to `style.css`. Its dots (`dotLayer()` in `look.ts`) also show zoomed out, smaller, because it has no hexagons. **Don't make them bigger there:** on a phone
+  they would melt into one orange shape and make the state look dangerous.
+- The legend has one more row for those dots, and the totals say "not published" (class `.muted`) instead of a number.
+- `web/public/share.png` was remade with New Hampshire.
+
 ### Vermont, 2026-12-21 (decisions 119-122): for the visual lane
 - `?state=vt` is new, not published yet. No new classes and no change to `style.css`. New filter buttons: Moose, Night.
 - A hot spot's card says "fatal crashes" and "injury crashes" there, because Vermont counts crashes, not people.

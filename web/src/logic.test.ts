@@ -550,11 +550,21 @@ describe("Delaware", () => {
   });
 });
 
-describe("Rhode Island (fatal crashes only)", () => {
-  test("has no page of its own, and never looks like a complete state", () => {
-    expect(stateFromSearch("?state=ri").key).toBe("pa");
-    expect(listName(STATES.ri)).toBe("Rhode Island (fatal crashes only)");
-    expect(dotLayer(STATES.ri, "x").minzoom).toBe(0); // no hexagons, so its dots show from far out
-    expect(inState(STATES.ri, [-71.41, 41.82])).toBe(true); // Providence
+describe("New Hampshire (fatal crashes only)", () => {
+  test("has no page of its own, and lists say what it leaves out", () => {
+    expect(stateFromSearch("?state=nh").key).toBe("pa");
+    expect(listName(STATES.nh)).toBe("New Hampshire (fatal crashes only)");
+    expect(listName(STATES.ny)).toBe("New York");
+  });
+  test("its dots show zoomed out, because it has no hexagons; other states' only where hexagons end", () => {
+    expect(dotLayer(STATES.nh, "x").minzoom).toBe(0);
+    expect(dotLayer(STATES.ny, "x").minzoom).toBe(13);
+  });
+  test("a dot names the federal file, and the newest year is preliminary", () => {
+    const card = crashCard(wordsAsCodes({ county: ["Coos"] }), { crn: "330001", severity: "killed", county: "Coos", fatal_count: 1 }, 2024, [2024], STATES.nh.agency);
+    expect([card.title, card.lines[1]]).toEqual(["Someone was killed", "Coos County"]);
+    expect(titleCase("US-3 & SR-101A")).toBe("US-3 & SR-101A");
+    expect(card.footer[0]).toBe("U.S. NHTSA (FARS) crash number 330001");
+    expect(card.footer[1]).toContain("preliminary");
   });
 });

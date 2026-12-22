@@ -9,6 +9,7 @@ files of the state that is most like the new one:
 | only says how bad the worst injury was | Connecticut (`*_ct.py`) |
 | isn't public, or may not be used | Rhode Island (`build_ri.py`): fatal crashes from the national FARS file, map only |
 | has no map location for each crash | New York (`build_ny.py`), map only |
+| isn't public at all: only the federal file of fatal crashes | New Hampshire (`build_nh.py`), map only |
 
 **Stop and ask the owner** when: the terms of use are unclear, the data has personal details that can't be left out, a
 number can't be explained, or something is about to be published. Work in a git worktree if another session is busy in

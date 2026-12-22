@@ -124,10 +124,10 @@ export function dotLayer(us: UsState, id: string, light = false): LayerSpecifica
     layout: { "circle-sort-key": by(2, 1, 0, 0) }, // fatal on top, then serious
     paint: {
       "circle-color": by(DOTS.killed.color, DOTS.serious.color, DOTS.injury.color, DOTS.other.color),
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], ...(us.fatalOnly ? [6, 2, 9, 4] : []), DOT_ZOOM, radius(0), 17, radius(1)] as ExpressionSpecification,
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], ...(us.fatalOnly ? [3, 0.4, 5, 1.2, 9, 4] : []), DOT_ZOOM, radius(0), 17, radius(1)] as ExpressionSpecification,
       "circle-opacity": by(1, 1, 0.75, 0.75),
       "circle-stroke-color": light ? "#fff" : "#000",
-      "circle-stroke-width": 0.85,
+      "circle-stroke-width": us.fatalOnly ? ["interpolate", ["linear"], ["zoom"], 5, 0, 9, 0.85] : 0.85,
     },
   };
 }

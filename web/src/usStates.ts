@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "nh" | "ri";
+  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "nh";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -288,17 +288,6 @@ export const STATES: Record<UsState["key"], UsState> = {
     severityGroups: { killed: { label: "Someone killed", values: ["killed"] } },
     flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: false,
     mapOnly: "#7/44/-71.6", fatalOnly: true,
-  },
-  // The same: Rhode Island has no official public file yet (docs/ri/DATA_NOTES.md).
-  ri: {
-    key: "ri", name: "Rhode Island", agency: "U.S. NHTSA (FARS)", agencyLong: "U.S. National Highway Traffic Safety Administration (NHTSA), FARS",
-    dataDir: "data/ri", tilesDir: "tiles/ri",
-    bounds: [[-71.91, 41.10], [-71.12, 42.02]],
-    measures: ["crashes", "deaths", "injuries"],
-    injurySql: "nonfatal_injury_count",
-    severityGroups: { killed: { label: "Someone killed", values: ["killed"] } },
-    flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: false,
-    mapOnly: "#8.7/41.6/-71.5", fatalOnly: true,
   },
 };
 

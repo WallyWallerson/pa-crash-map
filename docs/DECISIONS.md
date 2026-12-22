@@ -299,8 +299,7 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     every complete year, and says so. Essex Junction is counted with Essex, with both populations, because the data rarely names it.
 123. Vermont may be merged and published: VTrans said the data can be used, as the owner reported on December 22, 2026 (replaces the wait in 119).
     The reply itself is not on file here. The site names VTrans as the source.
-R1. Rhode Island (`ri`) is on the all-states map with its fatal crashes only, 2021-2024, from the national FARS file, like New Hampshire and with the same
-    code (`build_nh.run()`). The state has no official public crash data page yet (checked 22 Dec 2026). Its other crashes are shown as "not published", never as 0.
-    227 fatal crashes, 224 with a map point. No hexagons, hot spots, stories, rates or page of its own.
-R2. A public draft layer of Rhode Island's crashes, 2021-2025, isn't used (docs/ri/DATA_NOTES.md). It belongs to a consulting company's account, its own viewer says the
-    text "needs review and approval", it has no license, and crashes seem to be missing from it. When RIDOT publishes it, Rhode Island can become a state like Virginia.
+124. New Hampshire (`nh`) is on the all-states map only, with fatal crashes only, from the federal FARS file New York's dots also use (docs/nh/DATA_NOTES.md). No public file with
+    all its crashes was found; the owner asked the state for one. The totals say "not published" for all crashes, never 0. It has no hexagons, because a few pale ones would make it
+    look like a safe state. Its dots show from far out instead, very small there, so they don't cover the whole state either. No page, rates, hot spots or stories: too few crashes.
+125. New Hampshire shows 2021-2024, the years the all-states map opens on, and "–" in other years. 2024 is marked preliminary: NHTSA finishes a year when the next one comes out.
