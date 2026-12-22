@@ -321,15 +321,30 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     227 fatal crashes, 224 with a map point. No hexagons, hot spots, stories, rates or page of its own.
 132. A public draft layer of Rhode Island's crashes, 2021-2025, isn't used (docs/ri/DATA_NOTES.md). It belongs to a consulting company's account, its own viewer says the
     text "needs review and approval", it has no license, and crashes seem to be missing from it. When RIDOT publishes it, Rhode Island can become a state like Virginia.
-133. California (`ca`) is built, 2016-2026, from the Highway Patrol's CCRS crash files on data.ca.gov (docs/ca/DATA_NOTES.md). The page says "Other (Public Domain)" and "No restrictions on
+133. Oregon (`or`) is built, 2007-2025, but waits on the branch `add-oregon`. ODOT's documents don't clearly say that its crash data may be published again (their words are in
+    docs/or/DATA_NOTES.md), so the owner asks ODOT first.
+134. Oregon counts people killed and seriously injured. "Serious Injury" as a kind of crash is ours: an injury crash with at least one seriously injured person. Crashes ODOT couldn't place
+    (`UNLOCT_FLG`, 19,561) are in the charts but nowhere on the map, because their points are made up.
+135. A state can have more than one break between years: `moreRuleChanges` in usStates.ts. Oregon has 2011, 2016, 2018 and 2021. From 2021 on ODOT counts far more people as seriously injured
+    and doesn't say why, so the site warns about it and no story uses it.
+136. Oregon has no filters for motorcycles, trucks, ages, distraction or seat belts, because those are only in tables about vehicles and people, which are never read. Hit and run only
+    counts crashes where someone was hurt. No rates per mile: ODOT's miles by county are for state highways only.
+137. Oregon's hot spots use Pennsylvania's rule (two street names, 150 m). 17% of the intersection crashes have only one name and can't be counted; the site says so.
+138. Oregon's six stories (pipeline/tours_or.py) use 2020-2024, so none crosses 2011, 2016 or 2018: deer and elk, rain in the Willamette Valley, ice on I-84, the coast highway in summer,
+    Portland by the hour, and 2020.
+139. The all-states map still opens on the eastern states. A small button jumps to the western states and back (`EAST` and `REGIONS.West` in both.ts), and new western states join it by
+    themselves. The share picture shows Oregon in its own box.
+140. ODOT said Oregon's data can be used (told to us by the owner, 22 Dec 2026), so Oregon may be merged and published (ends the waiting in decision 133).
+    The answer itself isn't on file here. The site names ODOT as the source and shows its disclaimer.
+141. California (`ca`) is built, 2016-2026, from the Highway Patrol's CCRS crash files on data.ca.gov (docs/ca/DATA_NOTES.md). The page says "Other (Public Domain)" and "No restrictions on
     public use", so it may be published. Only the Crashes files were downloaded, never the ones about people, and report numbers are thrown away before anything is saved.
-134. California has no hexagons: 53% to 78% of a year's crashes have a map point, and in San Francisco about a third. Its cities, and the rest of each county, are colored instead, like New York
+142. California has no hexagons: 53% to 78% of a year's crashes have a map point, and in San Francisco about a third. Its cities, and the rest of each county, are colored instead, like New York
     (decision 92), also on its own page (`towns` in usStates.ts). There a color is the number per 100 km² of land. It isn't in `borders.CUTS`, because it has no hexagons to cut.
-135. California counts people killed and injured. Crashes on private property are left out, because then the totals match the Highway Patrol's own booklet. 0:00 counts as an unknown
+143. California counts people killed and injured. Crashes on private property are left out, because then the totals match the Highway Patrol's own booklet. 0:00 counts as an unknown
     hour. 2025 and 2026 are both unfinished: thousands of crashes don't say yet how many people were hurt.
-136. Some California police departments send in almost no crashes without injuries. The site says so next to every total and comparison (`undercount`), and that Los Angeles' numbers halved in 2021 (`ruleChange`).
-137. California has no hot spots and no before/after tool. Both need map points, and the biggest cities miss 4 to 7 of every 10. A ranking would leave out Los Angeles' and San Francisco's corners.
-138. The all-states map opens on the eastern states, and a button jumps to the western ones and back (`REGIONS.West` in outlines.ts decides which are which), so a far state doesn't
-    shrink the map. A state without data for the chosen years says "no data" there (it was "–", decision 130).
-139. California's five stories (pipeline/tours_ca.py) use 2020-2024: valley fog, Los Angeles freeways by the hour, drunk or drugged driving, hit and run, and April 2020. No motorcycle story: the file
+144. Some California police departments send in almost no crashes without injuries. The site says so next to every total and comparison (`undercount`), and that Los Angeles' numbers halved in 2021 (`ruleChange`).
+145. California has no hot spots and no before/after tool. Both need map points, and the biggest cities miss 4 to 7 of every 10. A ranking would leave out Los Angeles' and San Francisco's corners.
+146. On the all-states map California joins the western states behind the button (decision 139). A state without data for the chosen years says "no data" there
+    (it was "–", decision 130).
+147. California's five stories (pipeline/tours_ca.py) use 2020-2024: valley fog, Los Angeles freeways by the hour, drunk or drugged driving, hit and run, and April 2020. No motorcycle story: the file
     doesn't say which vehicles were in a crash. No "first rain" story: it would need the exact dates, which aren't kept.

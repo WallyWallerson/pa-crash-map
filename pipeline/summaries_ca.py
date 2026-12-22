@@ -4,8 +4,8 @@ Run from the project folder:   python -m pipeline.summaries_ca        (after pyt
 
 Two things are different (docs/ca/DATA_NOTES.md):
 - No hexagons. A quarter of the crashes have no map point, and in some big cities nearly all. The city is always known, so
-  the site colors whole cities and the rest of each county: the yearly counts are in towns.geojson (decision 134).
-- No hot spots: they would miss Los Angeles, San Francisco, San Diego and Sacramento (decision 137).
+  the site colors whole cities and the rest of each county: the yearly counts are in towns.geojson (decision 142).
+- No hot spots: they would miss Los Angeles, San Francisco, San Diego and Sacramento (decision 145).
 """
 
 import csv
