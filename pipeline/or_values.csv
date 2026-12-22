@@ -1,0 +1,38 @@
+field,code,odot_word,our_word
+severity,2,Fatal crash,Fatal Injury
+severity,4A,Non-fatal injury crash (with TOT_INJ_LVL_A_CNT above 0),Serious Injury
+severity,4,Non-fatal injury crash,Non-Fatal Injury
+severity,5,Property damage only crash (PDO),Property Damage Only
+collision_type,&,Miscellaneous,Miscellaneous
+collision_type,-,Backing,Backing
+collision_type,0,Pedestrian,Pedestrian
+collision_type,1,Angle,Angle
+collision_type,2,Head-On,Head-On
+collision_type,3,Rear-End,Rear-End
+collision_type,4,Sideswipe-meeting,Sideswipe - Meeting
+collision_type,5,Sideswipe-overtaking,Sideswipe - Overtaking
+collision_type,6,Turning Movement,Turning Movement
+collision_type,7,Parking Maneuver,Parking Maneuver
+collision_type,8,Non-collision,Non-Collision
+collision_type,9,Fixed-Object or Other-Object,Fixed Object or Other Object
+weather1,0,Unknown,
+weather1,1,Clear,Clear
+weather1,2,Cloudy,Cloudy
+weather1,3,Rain,Rain
+weather1,4,Sleet / Freezing Rain / Hail,Sleet / Freezing Rain / Hail
+weather1,5,Fog,Fog
+weather1,6,Snow,Snow
+weather1,7,Dust,Dust
+weather1,8,Smoke,Smoke
+weather1,9,Ash,Ash
+illumination,0,Unknown,
+illumination,1,Daylight,Daylight
+illumination,2,Darkness - with street lights,Darkness - With Street Lights
+illumination,3,Darkness - no street lights,Darkness - No Street Lights
+illumination,4,Dawn (Twilight),Dawn
+illumination,5,Dusk (Twilight),Dusk
+road_condition,0,Unknown,
+road_condition,1,Dry,Dry
+road_condition,2,Wet,Wet
+road_condition,3,Snow,Snow
+road_condition,4,Ice,Ice

@@ -3,13 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Keystone Crash Map: Virginia to Maine, and Utah</title>
-    <meta name="description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine and Utah, and of fatal crashes in New Hampshire and Rhode Island, from public data. A student project." />
+    <title>Keystone Crash Map: Virginia to Maine, Oregon and Utah</title>
+    <meta name="description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, Oregon and Utah, and of fatal crashes in New Hampshire and Rhode Island, from public data. A student project." />
     <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
     <link rel="canonical" href="https://keystone-crash-map.pages.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine, and Utah" />
-    <meta property="og:description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine and Utah, and of fatal crashes in New Hampshire and Rhode Island, from public data." />
+    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine, Oregon and Utah" />
+    <meta property="og:description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, Oregon and Utah, and of fatal crashes in New Hampshire and Rhode Island, from public data." />
     <meta property="og:url" content="https://keystone-crash-map.pages.dev/" />
     <meta property="og:image" content="https://keystone-crash-map.pages.dev/share.png" />
     <meta property="og:image:width" content="1200" />
@@ -19,7 +19,7 @@
   </head>
   <body>
     <!-- All states on one map (src/both.ts): the page the site opens on. Map only: filters, charts and stories are on each state's own page. -->
-    <div id="map" role="region" aria-label="Map of crashes from Virginia to Maine, and in Utah"></div>
+    <div id="map" role="region" aria-label="Map of crashes from Virginia to Maine, and in Oregon and Utah"></div>
 
     <header class="topbar">
       <div class="brand-row">
@@ -34,7 +34,6 @@
       <!-- Which state's crashes are shown, and a small map to pick another (statePicker() in look.ts) -->
       <div class="state-picker" id="state-picker"></div>
       <!-- Jumps between the eastern and the western states (both.ts) -->
-      <button type="button" class="chip" id="west-view"></button>
     </header>
 
     <details class="panel glass" id="panel" open>

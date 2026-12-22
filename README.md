@@ -4,7 +4,7 @@ A free, public, interactive map of every reportable traffic crash in Pennsylvani
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
 together, with Delaware, Maryland, Connecticut, Virginia, Vermont, Maine and Utah, joined by New York (towns, and dots where a public map point exists) and by New Hampshire and Rhode Island (fatal crashes only); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt`, `?state=me` and `?state=ut` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, Utah, and the fatal crashes of New Hampshire and Rhode Island).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, Oregon, Utah, and the fatal crashes of New Hampshire and Rhode Island).
 
 ## Where the data comes from (free, no account)
 
@@ -220,7 +220,7 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
-## New York, New Hampshire, Rhode Island, Connecticut, Delaware, Virginia, Vermont, Maine, Maryland and Utah
+## New York, New Hampshire, Rhode Island, Connecticut, Delaware, Virginia, Vermont, Maine, Maryland, Oregon and Utah
 
 New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 ```
@@ -277,6 +277,12 @@ Maryland: download the files by hand first (`docs/md/DATA_NOTES.md` has the step
 python -m pipeline.miles_md
 python -m pipeline.summaries_md
 python -m pipeline.tiles_md
+```
+Oregon (`docs/or/DATA_NOTES.md`), `?state=or`; `summaries_or` also runs `build_or`:
+```
+python -m pipeline.download_or
+python -m pipeline.summaries_or
+python -m pipeline.tiles_or
 ```
 Utah (`docs/ut/DATA_NOTES.md`), `?state=ut`. `miles_ut` is only for a new year of miles:
 ```

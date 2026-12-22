@@ -6,12 +6,12 @@
     <title>Keystone Crash Map: every reported crash in Pennsylvania</title>
     <!-- The plain address opens all states (decision 84). Any settings or map position = a link to one state. -->
     <script>if (!location.search && !location.hash) location.replace("both.html");</script>
-    <meta name="description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine and Utah, and of fatal crashes in New Hampshire and Rhode Island, from public data. A student project." />
+    <meta name="description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, Oregon and Utah, and of fatal crashes in New Hampshire and Rhode Island, from public data. A student project." />
     <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
     <link rel="canonical" href="https://keystone-crash-map.pages.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine, and Utah" />
-    <meta property="og:description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine and Utah, and of fatal crashes in New Hampshire and Rhode Island, from public data." />
+    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine, Oregon and Utah" />
+    <meta property="og:description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, Oregon and Utah, and of fatal crashes in New Hampshire and Rhode Island, from public data." />
     <meta property="og:url" content="https://keystone-crash-map.pages.dev/" />
     <meta property="og:image" content="https://keystone-crash-map.pages.dev/share.png" />
     <meta property="og:image:width" content="1200" />
@@ -176,6 +176,20 @@
         of the Delaware Department of Safety and Homeland Security (DSHS). It is a student project,
         <strong>not an official Delaware website</strong>. The states record crashes differently, so their numbers aren't always comparable.
       </p>
+      <p data-us="or">
+        This map shows every crash in the public crash data of the
+        <a href="https://www.oregon.gov/odot/Data/Pages/Crash.aspx" target="_blank" rel="noopener">Oregon Department of Transportation (ODOT)</a> from
+        <span class="about-years"></span>. It is a student project, <strong>not an official Oregon website</strong>.
+        The states record crashes differently, so their numbers aren't always comparable.
+      </p>
+      <p data-us="or">
+        <strong>Many of these reports come only from drivers.</strong> ODOT says that about 60% of the crashes in recent years came with a police report
+        (about 50% in its older notes). For the others there are only the reports that drivers sent in, so causes like speeding or alcohol are often missing.
+      </p>
+      <p data-us="or">
+        <strong>ODOT's warning:</strong> ODOT can't guarantee that all crashes are in the data, or that every detail is right. It takes no responsibility for
+        the content, use and interpretation of crash data that others publish again, like this site.
+      </p>
       <p data-us="vt">
         This map shows the police-reported crashes in the
         <a href="http://apps.vtrans.vermont.gov/CrashPublicQueryTool/" target="_blank" rel="noopener">public crash data</a> of the Vermont Agency of
@@ -236,6 +250,12 @@
         <a href="https://mdotapps.maine.gov/MaineCrashPublic/" target="_blank" rel="noopener">MaineDOT's own crash tool</a>, which is updated on other days.
       </p>
 
+      <h3 data-us="or">Which crashes are in the data</h3>
+      <p data-us="or">
+        Oregon asks drivers for a report when someone was killed or hurt, or when the damage is more than $2,500. Before 2018, that was $1,500. So there are
+        fewer crashes without injuries since then, and years before and after 2018 can't be compared.
+      </p>
+
       <h3 data-us="ut">Which crashes are in the data</h3>
       <p data-us="ut">
         Utah law asks for a police report when someone was killed or hurt, or when the damage looks like $2,500 or more. Before May 14, 2019, that
@@ -292,7 +312,20 @@
           seat belt field says "not used" in only 23 of 1,731 fatal crashes from 2010 to 2025, and more often in minor crashes, so it doesn't look complete.</li>
         <li data-us="de">Crash rates: per 10,000 people a year (U.S. Census Bureau population) and, for counties, per 100 million miles
           driven (DelDOT's yearly HPMS reports, 2016 onward). Places with few people, like small towns, can swing a lot by chance.</li>
-        <li>Each crash is counted once, <span data-us="pa">by its crash number, </span><span data-us="ct">by its crash number, </span><span data-us="ma">by its crash number, </span><span data-us="va">by its crash number, </span><span data-us="me">by its crash number, </span><span data-us="ut">by its crash number, </span><span data-us="md">by its report number, </span>however many vehicles or people were in it.</li>
+        <li data-us="or">Two more changes: since 2011 the data includes reports that ODOT couldn't use before, so it has more crashes, and since 2016 ODOT records
+          fewer details for crashes without injuries. Hit and run isn't recorded for those any more, so that filter only finds crashes where someone was
+          hurt or killed, in every year.</li>
+        <li data-us="or">The number of people counted as seriously injured more than doubled from 2020 to 2022, while the number of all injured people grew by a third.
+          ODOT's documents don't say why, so don't read it as a trend.</li>
+        <li data-us="or">Animal crashes are under-reported, ODOT says, because many cause little damage and no injuries.</li>
+        <li data-us="or">Hot spots need both street names. Outside cities, ODOT often writes only the highway's name, so 17% of the intersection crashes
+          in 2021 to 2025 can't be matched to an intersection, and rural ones can be missing from the list.</li>
+        <li data-us="or">The street on a crash card can be a highway's official name, like "Oregon Coast Hwy (US 101)". In 2025 the route numbers are missing in the data.</li>
+        <li data-us="or">Filters for motorcycles, trucks, drivers' ages, distraction and seat belts aren't offered: they are in ODOT's tables about vehicles and people,
+          which this site doesn't use.</li>
+        <li data-us="or">Crash rates: per 10,000 people a year (U.S. Census Bureau population). There are none per mile driven, because ODOT's miles by county only
+          count state highways. Places with few people, like small towns, can swing a lot by chance.</li>
+        <li>Each crash is counted once, <span data-us="pa">by its crash number, </span><span data-us="ct">by its crash number, </span><span data-us="ma">by its crash number, </span><span data-us="va">by its crash number, </span><span data-us="me">by its crash number, </span><span data-us="ut">by its crash number, </span><span data-us="md">by its report number, </span><span data-us="or">by its crash number, </span>however many vehicles or people were in it.</li>
         <li data-us="ma">MassDOT doesn't count seriously injured people separately, so Massachusetts shows all injured
           people together, and some Pennsylvania filters (like speeding or alcohol) aren't offered.</li>
         <li>Crashes are placed where they happened. People in them may live somewhere else, so "per person" numbers

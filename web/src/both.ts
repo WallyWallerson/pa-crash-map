@@ -43,11 +43,9 @@ async function loadSide(us: UsState): Promise<Side> {
 }
 const SIDES = await Promise.all(Object.values(STATES).map(loadSide)).catch(cantStart);
 const YEARS = sharedYears(SIDES.map((s) => s.meta.years), 2);
-// The page opens on the eastern states, and a button jumps to the western ones and back: all at once, they'd be tiny (decision 137).
 const isWest = ({ us }: Side) => REGIONS.West.includes(us.key);
-const WEST = SIDES.filter(isWest), EAST = SIDES.filter((s) => !isWest(s));
-// It opens on years that every eastern state has, so at first a color never means "fewer years of data" there.
-const START = defaultState(sharedYears(EAST.map((s) => s.meta.years)));
+// It opens on years that every eastern state has, so at first a color never means "fewer years of data" there (decision 145).
+const START = defaultState(sharedYears(SIDES.filter((s) => !isWest(s)).map((s) => s.meta.years)));
 let state: State = parseState(location.search, YEARS, STATES.pa, START);
 /** The chosen years that this state has data for. */
 const yearsOf = (side: Side) => yearRange(state).filter((y) => side.meta.years.includes(y));
@@ -58,23 +56,26 @@ const shown = (): Shown => (state.show === "deaths" ? "deaths" : "crashes");
 statePicker(null);
 
 // ---------- the map ----------
+// It opens on the eastern states. The western ones are far away, so a button jumps to them and back.
 const boxOf = (sides: Side[]) => sides.reduce((box, { us }) => box.extend(us.bounds), new LngLatBounds());
+const EAST = boxOf(SIDES.filter((s) => !isWest(s))), WEST = boxOf(SIDES.filter(isWest));
 const FIT = { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 };
 const map = new MapLibreMap({
   container: "map",
   style: "https://tiles.openfreemap.org/styles/dark",
-  bounds: boxOf(EAST),
+  bounds: EAST,
   fitBoundsOptions: FIT,
   hash: true,
 });
 plainMapIfDown(map);
 map.addControl(new NavigationControl(), "top-right");
-const jump = $("west-view");
-const inWest = () => map.getCenter().lng < -102; // Colorado's eastern border
-const nameJump = () => { jump.textContent = inWest() ? "Go to the eastern states" : "Go to the western states"; };
-jump.onclick = () => map.fitBounds(boxOf(inWest() ? EAST : WEST), { ...FIT, animate: !matchMedia("(prefers-reduced-motion: reduce)").matches });
-map.on("moveend", nameJump);
+const inWest = () => map.getCenter().lng < -102; // the West region's eastern edge (Colorado, New Mexico)
+const jump = el("button", { type: "button", className: "about-button glass pill", onclick: () => map.fitBounds(inWest() ? EAST : WEST, FIT) });
+$("state-picker").style.cssText = "display: flex; gap: 8px";
+const nameJump = () => { jump.textContent = inWest() ? "Eastern states" : "Western states"; };
 nameJump();
+map.on("moveend", nameJump);
+$("state-picker").append(jump);
 
 // ---------- hexagons: one layer per size, every state's totals in it ----------
 type HexTotals = Map<string, Totals>;

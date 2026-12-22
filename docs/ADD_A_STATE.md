@@ -39,6 +39,7 @@ the main folder (CLAUDE.md, "Git worktrees").
 
 ## Stage 4: The website
 - `web/src/usStates.ts`: one entry. New filters also need a label in `state.ts`.
+- A break between years goes in `ruleChange`, further ones in `moreRuleChanges` (Oregon). A western state joins the "Western states" button by itself.
 - `card.ts` (`PLAIN`): plain words for each severity. `index.html`: the `data-us="xx"` parts of the About window, with the
   state's own warnings. `both.html` and `index.html`: the state's name in the descriptions.
 - `web/scripts/deploy.mjs`: add the state's folder to the checks.
