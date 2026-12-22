@@ -11,11 +11,11 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { findAddress } from "./address";
 import { BORDER_LAYERS, addStateBorders, setBorderTheme,
-  DOTS, DOT_ZOOM, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLayer, hexLegend, hexShapes, hexSizeAt, hexSwapper, showCrashCards,
-  statePicker, swatch, unfinishedNote, type HexCuts,
+  DOTS, DOT_ZOOM, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLayer, hexLegend, hexShapes, hexSizeAt, hexSwapper, perArea, showCrashCards,
+  statePicker, swatch, townShapes, townValues, unfinishedNote, type HexCuts,
 } from "./look";
 import { NEAR_MILES, circle, nearestSpot, withinSql } from "./near";
-import { matchingStories, wordsAsCodes, type Codes, type Story } from "./card";
+import { countyName, matchingStories, wordsAsCodes, type Codes, type Story } from "./card";
 import { SPOT_MILES } from "./change";
 import { hourName } from "./charts";
 import { HOTSPOT_LAYERS, addHotspotLayers, setHotspotTheme, spotCard, spotPlace, type Hotspots, type Spot } from "./hotspots";
@@ -120,7 +120,7 @@ function setLight(light: boolean) {
   });
 }
 
-// ---------- hexagons ----------
+// ---------- hexagons (or whole towns, for a state without them: US.towns) ----------
 /** Adds up each hexagon's crashes, deaths and injuries (serious ones in PA) over the chosen years (and filters). */
 async function hexTotals(res: number, s: State): Promise<HexTotals> {
   const totals: HexTotals = new Map();
@@ -130,9 +130,12 @@ async function hexTotals(res: number, s: State): Promise<HexTotals> {
     totals.set(hex, t);
   };
   if (isFiltered(s)) {
-    const rows = await query(yearRange(s), `select r${res} as hex, ${measureSql()}
-      from crashes where r${res} is not null and ${whereSql(s)} group by 1`);
+    const area = US.towns ? "municipality" : `r${res}`;
+    const rows = await query(yearRange(s), `select ${area} as hex, ${measureSql()}
+      from crashes where ${area} is not null and ${whereSql(s)} group by 1`);
     for (const r of rows) add(r.hex as string, r.crashes as number, r.deaths as number, r[INJURY] as number);
+  } else if (US.towns) {
+    return sumTable(await loadOnce<Table>(data("by_town.json")), s.from, s.to, ["municipality"]);
   } else {
     // No filters: the small ready-made files from Stage 3 are much faster than asking DuckDB.
     // Each file is downloaded once (all 60 together are about 6.6 MB), so going back to some years is instant.
@@ -146,8 +149,8 @@ async function hexTotals(res: number, s: State): Promise<HexTotals> {
 const hexBreaks: Record<number, number[]> = {};
 const isLight = () => document.documentElement.classList.contains("light");
 /** The hexagon size for the current zoom (5, 6 or 7), or 0 when zoomed in far enough for dots. */
-const hexRes = () => hexSizeAt(map.getZoom());
-const hexData: Record<number, { key: string; totals: HexTotals }> = {}; // what each size was last built for
+const hexRes = () => (US.towns ? Math.min(hexSizeAt(map.getZoom()), 5) : hexSizeAt(map.getZoom())); // towns: one size
+const hexData: Record<number, { key: string; totals: HexTotals; shapes: GeoJSON.FeatureCollection }> = {}; // what each size was last built for
 const hexBuild: Record<number, number> = {}; // counts builds per size, so a slow old build can't overwrite a newer one
 const hexes = hexSwapper(map, () => updateLegend());
 
@@ -174,25 +177,28 @@ async function updateHexes(s: State, isCurrent: () => boolean) {
   const id = `hex${res}`;
   if (hexData[res]?.key !== key || !map.getSource(id)) {
     const build = (hexBuild[res] = (hexBuild[res] ?? 0) + 1);
-    let totals: HexTotals, cuts: HexCuts;
+    let totals: HexTotals, shapes: GeoJSON.FeatureCollection;
     try {
-      [totals, cuts] = await Promise.all([hexTotals(res, s), loadOnce<HexCuts>(data(`hexcuts/r${res}.json`))]);
+      const [t, file] = await Promise.all([hexTotals(res, s), loadOnce<HexCuts | GeoJSON.FeatureCollection>(data(US.towns ? "towns.geojson" : `hexcuts/r${res}.json`))]);
+      totals = t;
+      shapes = US.towns ? townShapes(file as GeoJSON.FeatureCollection, t) : hexShapes(res, t, file as HexCuts);
     } catch (err) {
       // the download failed (say, a phone lost signal): rather no hexagons than old numbers under the new legend
       if (isCurrent() && build === hexBuild[res] && hexData[hexes.shown()]?.key !== key) hexes.showOnly(0);
       throw err;
     }
     if (!isCurrent() || build !== hexBuild[res]) return;
-    hexData[res] = { key, totals };
+    hexData[res] = { key, totals, shapes };
     const source = map.getSource<GeoJSONSource>(id);
-    if (source) source.setData(hexShapes(res, totals, cuts));
+    if (source) source.setData(shapes);
     else {
-      map.addSource(id, { type: "geojson", data: hexShapes(res, totals, cuts) });
+      map.addSource(id, { type: "geojson", data: shapes });
       map.addLayer(hexLayer(id), lowestOf([...BORDER_LAYERS, "place-casing", ...HOTSPOT_LAYERS, ...dotLayerIds()])); // under the state borders, dots, hot spots and a town border
     }
   }
-  hexBreaks[res] = colorBreaks([...hexData[res].totals.values()].map((t) => t[s.show]));
-  map.setPaintProperty(id, "fill-color", hexColor(s.show, hexBreaks[res], isLight()));
+  hexBreaks[res] = colorBreaks(US.towns ? townValues(hexData[res].shapes, s.show)
+    : [...hexData[res].totals.values()].map((t) => t[s.show]));
+  map.setPaintProperty(id, "fill-color", hexColor(US.towns ? perArea(s.show) : s.show, hexBreaks[res], isLight()));
   // swap only if the zoom still wants this size (it may have moved on while the data loaded)
   if (hexRes() === res) hexes.showOnly(res);
   updateLegend();
@@ -318,7 +324,7 @@ async function showNear(here: [number, number], address?: string) {
   }
   box.append(el("div", { className: "footer" },
     el("div", { textContent: (address ? "The U.S. Census Bureau found this address; check that it's the one you meant. "
-      : "Your location stays on this device: it isn't sent or saved. ") + `Crashes are counted where ${US.agency} mapped them.` }),
+      : "Your location stays on this device: it isn't sent or saved. ") + `Crashes are counted where ${US.agency} mapped them.${US.mapGaps ? ` ${US.mapGaps} Those aren't counted here.` : ""}` }),
     ...(unfinished.some((y) => y >= s.from && y <= s.to)
       ? [el("div", { textContent: `Includes years ${US.agency} is still receiving reports for (marked * in the year lists).` })] : [])));
   nearStatus.textContent = "";
@@ -397,6 +403,8 @@ map.getCanvas().addEventListener("keydown", (e) => {
   const spot = spotAt(x, y, 20);
   if (spot) showSpotCard(spot);
 });
+/** "Fresno, Fresno County"; a city that is its own county has one name. */
+const placeName = (name: string, county: string) => (name === county ? name : `${name}, ${countyName(county)}`);
 const hexTip = $("hex-tip");
 const hideHexTip = () => { hexTip.hidden = true; };
 map.on("mousemove", (e) => {
@@ -413,12 +421,13 @@ map.on("mousemove", (e) => {
   const layerId = res ? `hex${res}` : "";
   const hit = layerId && map.getLayer(layerId) ? map.queryRenderedFeatures(e.point, { layers: [layerId] })[0] : null;
   const props = hit?.properties as Record<string, number> | undefined;
-  if (!props || !props[state.show]) return hideHexTip();
+  if (!props || (!props[state.show] && !US.towns)) return hideHexTip();
   const mainVal = props[state.show] ?? 0;
   const sub = state.show === "crashes"
     ? `${counted(props.deaths ?? 0, "deaths")} · ${US.words ? counted(props[INJURY] ?? 0, INJURY) : `${fmt(props[INJURY] ?? 0)} ${INJURY === "serious_injuries" ? "serious" : "injured"}`}`
     : `${fmt(props.crashes ?? 0)} total ${props.crashes === 1 ? "crash" : "crashes"}`;
   hexTip.replaceChildren(
+    ...(US.towns ? [el("div", { className: "hex-tip-sub", textContent: placeName(String(props.name), String(props.county)) })] : []),
     el("div", { className: "hex-tip-main", textContent: counted(mainVal, state.show) }),
     el("div", { className: "hex-tip-sub", textContent: sub }),
   );
@@ -502,7 +511,7 @@ async function updateTotals(s: State, isCurrent: () => boolean) {
   }
   if (!isCurrent()) return;
   const kpi = (value: number, label: string, dotColor?: string) => el("div", { className: "kpi-card" },
-    el("div", { className: "kpi-value", textContent: fmt(value) }),
+    Object.assign(el("div", { className: "kpi-value", textContent: fmt(value) }), value >= 1e6 ? { style: "font-size: 12.5px" } : {}), // a million doesn't fit (California)
     el("div", { className: "kpi-label" }, ...(dotColor ? [swatch("kpi-dot", `background:${dotColor}`)] : []), label));
   const injuryShort = INJURY === "serious_injuries" ? "Serious inj." : US.words ? "Injury" : "Injured";
   $("totals").replaceChildren(
@@ -512,6 +521,7 @@ async function updateTotals(s: State, isCurrent: () => boolean) {
       kpi(injured, injuryShort, DOTS.serious.color),
     ),
     el("div", { className: "kpi-note", textContent: `${US.name}, ${yearsText(s)}.${unfinishedNote(US, unfinished, s)}` }),
+    ...(US.undercount ? [el("div", { className: "kpi-note", textContent: US.undercount })] : []),
   );
 }
 
@@ -527,12 +537,14 @@ function hotspotLegend(zoomedIn: boolean): HTMLElement[] {
 
 function updateLegend() {
   const zoom = map.getZoom();
-  $("show-label").textContent = zoom >= DOT_ZOOM ? "Map metric (zoom out for hexes)" : "Hexagons count";
-  if (zoom >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(US), ...hotspotLegend(true));
+  $("show-label").textContent = zoom >= DOT_ZOOM ? `Map metric (zoom out for ${US.towns ? "towns" : "hexes"})` : US.towns ? "Town colors count" : "Hexagons count";
+  const gaps = US.mapGaps ? [el("div", { className: "legend-hint", textContent: `${US.mapGaps} Those have no dot.` })] : [];
+  if (zoom >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(US), ...gaps, ...hotspotLegend(true));
   const res = hexes.shown() || hexRes() || 5; // describe the hexagons on screen, even if the next size is still loading
   $("legend").replaceChildren(
-    ...hexLegend(MEASURE_WORDS[state.show], res, hexBreaks[res] ?? [], yearsText(state), isLight()),
-    el("div", { className: "legend-hint", textContent: "Hover a hexagon for counts, or zoom in to see each crash." }),
+    ...hexLegend(MEASURE_WORDS[state.show], res, hexBreaks[res] ?? [], yearsText(state), isLight(), US.towns),
+    el("div", { className: "legend-hint", textContent: US.towns ? "Hover a town for its real numbers, or zoom in to see the crashes that have a map point."
+      : "Hover a hexagon for counts, or zoom in to see each crash." }),
     ...hotspotLegend(false),
   );
 }
@@ -576,8 +588,8 @@ $("open-about").onclick = async () => {
   $("about-prelim").textContent = !meta.open_years
     ? `${meta.preliminary_year} is preliminary: ${US.agency} ${US.key === "pa" ? "is" : "may"} still ${US.key === "pa" ? "adding" : "add"} crash reports to it, so its numbers may still go up. ` +
       `It's marked with a * in the year lists.`
-    : `${yearsText({ from: unfinished[0], to: unfinished[unfinished.length - 1] })} are "open" years: MassDOT is still ` +
-      `updating them and says they are not final. They're marked with a * in the year lists.`;
+    : `${yearsText({ from: unfinished[0], to: unfinished[unfinished.length - 1] })} are ${US.key === "ma"
+      ? `"open" years: MassDOT is still updating them and says they are not final.` : `still being updated by ${US.agency}. ${US.openNote ?? ""}`} They're marked with a * in the year lists.`;
   $("about-non-reportable").textContent = $("about-no-type").textContent = fmt(meta.non_reportable ?? 0);
   const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" });
   $("about-built").textContent = `Data built on ${day(meta.built)}, with crashes through ${meta.last_day ? day(meta.last_day) : last}.`;

@@ -89,7 +89,7 @@ def build_tiles(points: list[Path], tippecanoe: list[str], out: Path = TILES, fi
         else:
             # WSL is very slow with files on the Windows drive (3 minutes per year instead of 3 seconds),
             # so copy the CSV into Linux's own /tmp, make the tiles there, then move the result back.
-            work = f"/tmp/pa-crash-{csv.stem}"
+            work = f"/tmp/pa-crash-{out.name}-{csv.stem}"  # the state too, so two states can be built at the same time
             steps = [["cp", linux_path(csv, True), f"{work}.csv"],
                      ["tippecanoe", "-o", f"{work}.pmtiles", *options, f"{work}.csv"],
                      ["mv", f"{work}.pmtiles", linux_path(target, True)],

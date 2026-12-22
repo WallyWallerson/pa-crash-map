@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "md" | "nh" | "ri";
+  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "md" | "nh" | "ri" | "ca";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -40,6 +40,11 @@ export type UsState = {
   typeNote?: string; // said under the "type of crash" chart, when the state changed its list of types
   /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
   words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
+  /** Whole towns are colored instead of hexagons, because many crashes have no map point (decisions 92 and 134). */
+  towns?: boolean;
+  mapGaps?: string; // said where only crashes with a map point are shown or counted, when many have none
+  undercount?: string; // said next to every total and comparison, when some police departments don't report every crash
+  openNote?: string; // what is still missing in the years marked *, if that's more than the last few reports
   mapOnly?: string; // only on the all-states map, no page of its own: the part of that map the state picker opens
   /** Its file only has fatal crashes: dots from far out instead of hexagons, and "not published" instead of a total. */
   fatalOnly?: boolean;
@@ -114,7 +119,7 @@ export const STATES: Record<UsState["key"], UsState> = {
       none: { label: "No one hurt", values: ["none"] },
     },
     flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: false,
-    mapOnly: "#6.2/42.9/-75.8",
+    towns: true, mapOnly: "#6.2/42.9/-75.8",
   },
   ct: {
     key: "ct", name: "Connecticut", agency: "CTDOT", agencyLong: "Connecticut Department of Transportation (CTDOT) and University of Connecticut",
@@ -337,6 +342,51 @@ export const STATES: Record<UsState["key"], UsState> = {
     severityGroups: { killed: { label: "Someone killed", values: ["killed"] } },
     flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: false,
     mapOnly: "#8.7/41.6/-71.5", fatalOnly: true,
+  },
+  // One statewide file from the California Highway Patrol, with the reports of every police department (docs/ca/DATA_NOTES.md).
+  ca: {
+    key: "ca", name: "California", agency: "CHP", agencyLong: "California Highway Patrol (CHP)",
+    dataDir: "data/ca", tilesDir: "tiles/ca",
+    bounds: [[-124.49, 32.52], [-114.13, 42.02]],
+    measures: ["crashes", "deaths", "injuries"],
+    injurySql: "nonfatal_injury_count",
+    // our words for the number of people killed and hurt (pipeline/build_ca.py): the file has no column for how bad a crash was
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatal"] },
+      injury: { label: "Someone injured", values: ["Injury"] },
+      none: { label: "No one hurt", values: ["Property Damage Only"] },
+      unknown: { label: "Unknown", values: ["Not recorded"] },
+    },
+    flags: ["pedestrian", "bicycle", "speeding_related", "alcohol_related", "hit_run", "animal_related", "overturned", "work_zone", "highway",
+      "wet_road", "snow_slush_road", "fog", "dark"],
+    codeFilters: { dark: { sql: "illumination in ('Dark (street lights)', 'Dark (no street lights)', 'Dark (street lights not working)')",
+      title: "Lighting was dark: with street lights, without them, or with street lights that didn't work" } },
+    flagWords: {
+      pedestrian: { title: "A vehicle hit a pedestrian, or police described what a pedestrian was doing" },
+      bicycle: { title: "The motor vehicle hit a bicycle. Other crashes with a bicycle are missed" },
+      speeding_related: { title: "Police named speed as the main cause: too fast for the conditions or over the maximum limit (Vehicle Code 22350 and 22349)" },
+      alcohol_related: { label: "Alcohol or drugs", title: "Police named driving under the influence of alcohol or drugs as the main cause (Vehicle Code 23152 and 23153)" },
+      hit_run: { title: "Police marked the crash as a hit and run" },
+      animal_related: { title: "The motor vehicle hit an animal. The data doesn't say which animal" },
+      overturned: { title: "The type of crash was overturned" },
+      work_zone: { title: "Police marked a construction or repair zone" },
+      highway: { title: "Police marked the crash as on a state highway, freeways included" },
+      wet_road: { title: "The road surface was wet" },
+      snow_slush_road: { label: "Snowy or icy road", title: "The road surface was snowy or icy" },
+      fog: { title: "Police wrote down fog or low visibility as the weather" },
+    },
+    compareCounties: ["Riverside", "San Bernardino"],
+    crnHeading: "", noVehicles: true,
+    hotspots: false, // too many map points are missing in the biggest cities (decision 137)
+    miles: true, milesSource: "Caltrans' yearly California Public Road Data",
+    towns: true,
+    mapGaps: "Many crashes in California have no map point: about 1 in 4 since 2022, and more before. In Los Angeles and San Diego it's over " +
+      "4 in 10, and in Oakland, San Francisco and Sacramento over half.",
+    undercount: "Some California police departments, like San Diego's, send in almost no crashes without injuries. So California has more crashes than shown " +
+      "here, and its totals can't be compared well with another state's or between cities.",
+    openNote: "Many of those crashes don't say yet how many people were killed or hurt, so deaths and injuries are too low.",
+    ruleChange: { year: 2021, text: "Los Angeles police crashes in the data fell from 30,045 in 2020 to 13,908 in 2021, mostly ones without injuries. " +
+      "So California's totals before and after 2021 aren't fully comparable." },
   },
 };
 

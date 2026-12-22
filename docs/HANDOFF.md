@@ -19,6 +19,13 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
+### California, 2026-12-22 (decisions 133-139): for the visual lane
+- `?state=ca` is new, on the branch `add-california` until it's merged. No new classes and no change to `style.css`. It colors whole towns instead of hexagons, in the same map layer (`hex5`).
+- Its totals are over a million, which didn't fit in the number cards, so `updateTotals()` in `main.ts` sets a smaller font on those (inline). A rule in `style.css` would be nicer.
+- `both.html` has a new button in the top bar, `#jump-west` (existing classes `about-button glass pill`). It says "← Western states" or "Eastern states →". New York's map layer is now called `towns-ny`.
+- The text under California's totals is long on purpose: please keep it visible.
+- `web/public/share.png` wasn't remade: it shows the eastern view, which looks the same.
+
 ### New Hampshire, 2026-12-22 (decisions 129-130): for the visual lane
 - On `both.html` only. No change to `style.css`. Its dots (`dotLayer()` in `look.ts`) also show zoomed out, smaller, because it has no hexagons. **Don't make them bigger there:** on a phone
   they would melt into one orange shape and make the state look dangerous.

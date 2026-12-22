@@ -170,6 +170,9 @@ export function initInsights(ctx: Ctx) {
   const ruleChangeNote = (from: number, to: number) => (US.ruleChange && Math.min(from, to) <= US.ruleChange.year && Math.max(from, to) >= US.ruleChange.year
     ? [el("p", { className: "muted", textContent: US.ruleChange.text })] : []);
 
+  /** Said next to totals and comparisons, for a state where not every police department reports every crash. */
+  const undercount = () => (US.undercount ? [el("p", { className: "muted", textContent: US.undercount })] : []);
+
   const words = (s: State) => ctx.measureWords[s.show];
   const filteredNote = (s: State) => (isFiltered(s) ? " (matching your filters)" : "");
 
@@ -241,7 +244,7 @@ export function initInsights(ctx: Ctx) {
     if (!milesOk) modeButtons.after(el("p", { className: "muted", textContent: noMilesText }));
     return [
       el("p", { className: "muted", textContent: `${yearsText(s)}, all of ${US.name}${filteredNote(s)}. Click a ${US.counties ? "county or city" : "county"} for its report card.` }),
-      ...time,
+      ...undercount(), ...time,
       clockChart(s, clockData),
       cond, board,
       el("p", { className: "muted", textContent: RATE_SOURCES }),
@@ -337,7 +340,7 @@ export function initInsights(ctx: Ctx) {
         `(Census ${info.people.byYear.length > 1 ? "estimate" : "count"}, ${popFirst + info.people.byYear.length - 1}). ` : "") +
         "People who crash here may live elsewhere, so the per-person numbers are only a rough guide. " +
         "Places with few people, like small towns, can swing a lot by chance: a few crashes more or less changes their rate a lot." }),
-      facts, ...time,
+      facts, ...undercount(), ...time,
       clockChart(s, clockData),
       cond, streetList, download,
       el("p", { className: "muted", textContent: RATE_SOURCES }),
@@ -501,7 +504,7 @@ export function initInsights(ctx: Ctx) {
     return [
       modeButtons(),
       el("div", { className: "compare-pick" }, picker(0), el("span", { textContent: "vs" }), picker(1)),
-      el("p", { className: "muted", textContent: note }),
+      el("p", { className: "muted", textContent: note }), ...undercount(),
       table, ...(mode === "year" ? ruleChangeNote(A.from, B.from) : []),
       clock(`${A.name}: ${what} by day and hour`, A.grid, what, shared),
       clock(`${B.name}: ${what} by day and hour`, B.grid, what, shared),
@@ -509,7 +512,9 @@ export function initInsights(ctx: Ctx) {
     ];
   }
   function modeButtons() {
-    return el("div", { className: "segmented" }, ...(Object.keys(MODE_WORDS) as Mode[]).filter((m) => m !== "states" || US.key === "pa" || US.key === "ma").map((m) => {
+    return el("div", { className: "segmented" }, ...(Object.keys(MODE_WORDS) as Mode[])
+      // before/after needs map points that are as complete in every year, which a state with colored towns doesn't have
+      .filter((m) => (m === "states" ? US.key === "pa" || US.key === "ma" : m !== "change" || !US.towns)).map((m) => {
       const b = el("button", { type: "button", textContent: MODE_WORDS[m], onclick: () => { compare.mode = m; void update(); } });
       b.setAttribute("aria-pressed", String(compare.mode === m));
       return b;

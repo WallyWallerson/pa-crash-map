@@ -35,7 +35,7 @@ the main folder (CLAUDE.md, "Git worktrees").
 - `pipeline/hotspots_xx.py`: use the state's own intersection number if it has one. Explain it in its own words.
 - Miles driven, only if the state publishes them by county (`miles.json`).
 - `pipeline/tiles_xx.py`. Build the biggest year first and look at its size.
-- `pipeline/borders.py`: add the state to `STATES` and `CUTS`, then run it. Look at the hexagons on borders with states we have.
+- `pipeline/borders.py`: add the state to `STATES` and `CUTS`, then run it. (Under 80% of crashes with a map point: color whole towns instead, like California. Then `STATES` only, `towns: true` in `usStates.ts`, and copy the `*_ca.py` files.) Look at the hexagons on borders with states we have.
 
 ## Stage 4: The website
 - `web/src/usStates.ts`: one entry. New filters also need a label in `state.ts`.

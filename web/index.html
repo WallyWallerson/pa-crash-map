@@ -6,12 +6,12 @@
     <title>Keystone Crash Map: every reported crash in Pennsylvania</title>
     <!-- The plain address opens all states (decision 84). Any settings or map position = a link to one state. -->
     <script>if (!location.search && !location.hash) location.replace("both.html");</script>
-    <meta name="description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont and Maine, and of fatal crashes in New Hampshire and Rhode Island, from public data. A student project." />
+    <meta name="description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine and California, and of fatal crashes in New Hampshire and Rhode Island, from public data. A student project." />
     <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
     <link rel="canonical" href="https://keystone-crash-map.pages.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine" />
-    <meta property="og:description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont and Maine, and of fatal crashes in New Hampshire and Rhode Island, from public data." />
+    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine, and California" />
+    <meta property="og:description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine and California, and of fatal crashes in New Hampshire and Rhode Island, from public data." />
     <meta property="og:url" content="https://keystone-crash-map.pages.dev/" />
     <meta property="og:image" content="https://keystone-crash-map.pages.dev/share.png" />
     <meta property="og:image:width" content="1200" />
@@ -187,6 +187,12 @@
         federal law (Title 23, United States Code, Section 409), this crash information can't be used as evidence in a lawsuit for damages about the
         place where a crash happened.
       </p>
+      <p data-us="ca">
+        This map uses the "California Crash Reporting System (CCRS)", the
+        <a href="https://data.ca.gov/dataset/ccrs" target="_blank" rel="noopener">public crash data</a> of the California Highway Patrol (CHP), from
+        <span class="about-years"></span>. It holds the reports of the Highway Patrol and of city police and sheriffs. It is a student project,
+        <strong>not an official California website</strong>. The states record crashes differently, so their numbers aren't always comparable.
+      </p>
       <p>
         Code and feedback: <a href="https://github.com/WallyWallerson/pa-crash-map" target="_blank" rel="noopener">github.com/WallyWallerson/pa-crash-map</a>
         (to report a mistake, open an "issue" there).
@@ -232,8 +238,31 @@
         they are left out: VTrans marks nearly all of them as "non-reportable", and the rest can't be told apart from those.
       </p>
 
+      <h3 data-us="ca">Which crashes are in the data</h3>
+      <p data-us="ca">
+        The crash reports that police sent to the Highway Patrol. <strong>Crashes without injuries are patchy.</strong> San Diego's and San
+        Jose's police send in almost none: 1 to 4 of every 100 crashes they report. Los Angeles police crashes fell from 30,045 in 2020 to 13,908 in
+        2021, mostly ones without injuries. Fresno's police have almost no crashes in the data for 2016 to 2019, and Santa Ana's for 2019 and
+        2020. So compare injuries or deaths between places rather than all crashes. Crashes marked as on private property, like parking
+        lots, are left out, because the Highway Patrol's own yearly totals leave them out too.
+      </p>
+
       <h3>How things are counted</h3>
       <ul>
+        <li data-us="ca">The map colors whole towns instead of hexagons, because so many crashes have no map point. Nearly every crash names its city or
+          county, so the colors count all of them. A color is the number per 100 km² of land. A map point more than about 3 km outside the crash's own
+          county must be wrong, so that crash has no dot.</li>
+        <li data-us="ca">There are no hot spots and no before/after tool: they need map points, and the biggest cities miss too many of them.</li>
+        <li data-us="ca">Crashes in no city are listed as "Outside a town" in their county. San Francisco is both a city and a county, and is counted
+          once. Mountain House became a city in 2024, so it's still counted outside a town.</li>
+        <li data-us="ca">"Speeding" and "Alcohol or drugs" mean that police named it as the <em>main</em> cause. Crashes where it was a smaller part are
+          missed. "Bicycle" and "Any animal" mean the motor vehicle hit one. There are no filters for motorcycles, trucks, drivers' ages or seat belts, because those are only
+          in files about the people and vehicles, which this site doesn't use.</li>
+        <li data-us="ca">The data has the number of people hurt, but not how badly.</li>
+        <li data-us="ca">A time of 0:00 can mean midnight or an unknown time: a quarter of those crashes happened in daylight. So this site counts
+          them as "no recorded hour".</li>
+        <li data-us="ca">Crash rates: per 10,000 people a year (U.S. Census Bureau population) and, for counties, per 100 million miles driven (Caltrans, 2018
+          to 2024). A year that isn't over counts only for the part the data covers. Places with few people can swing a lot by chance.</li>
         <li data-us="vt">Vermont's data says whether a crash was fatal or caused an injury, not how many people were killed or hurt. So this site counts
           <em>fatal crashes</em> and <em>injury crashes</em> here, never deaths.</li>
         <li data-us="vt">When two rows share one report number, day and town, they are counted as one crash. VTrans updates its data every night, so its own
@@ -319,7 +348,7 @@
       <h3>No personal information</h3>
       <p>
         The public crash data has no names, license plates or birth dates, and this site never adds any. For
-        Massachusetts, Virginia, Vermont and Maryland, house numbers and police report numbers are left out on purpose, and for Maine police report numbers. A crash card only shows when, where,
+        Massachusetts, Virginia, Vermont, Maryland and California, house numbers and police report numbers are left out on purpose, and for Maine police report numbers. For California, the files about the people in each crash were never downloaded. A crash card only shows when, where,
         how bad, and what kind of crash.
       </p>
 

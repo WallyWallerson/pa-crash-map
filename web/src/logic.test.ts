@@ -9,7 +9,7 @@ import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
 import { PART_BYTES, readParts } from "./tiles";
 import { hexBoundary, hexFlatKm2 } from "./hexgrid";
-import { dotLayer, hexShapes, outlineBox, unfinishedNote } from "./look";
+import { dotLayer, hexLegendLabels, hexShapes, outlineBox, townShapes, townValues, unfinishedNote } from "./look";
 import { OUTLINES, REGIONS } from "./outlines";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
 import { milesDriven, milesRate, perMiles, perPeople, personYears, placePeople, rateText, roundRate, statePeople, type People } from "./rates";
@@ -543,10 +543,10 @@ describe("Maine", () => {
     expect(columns(STATES.va)).toContain("vehicle_count");
     expect(columns(STATES.md)).not.toContain("weather1"); // nor Maryland's: it has no weather
   });
-  test("moose is a filter in Vermont and Maine only, and any animal only in Maine", () => {
+  test("moose is a filter in Vermont and Maine only, and any animal only in Maine and California", () => {
     const having = (flag: string) => Object.values(STATES).filter((us) => us.flags.includes(flag)).map((us) => us.key);
     expect(having("moose_related")).toEqual(["vt", "me"]);
-    expect(having("animal_related")).toEqual(["me"]);
+    expect(having("animal_related")).toEqual(["me", "ca"]);
   });
   test("a hot spot explains MaineDOT's own number, not Virginia's 250 feet", () => {
     const rule = spotRule({ from: 2022, to: 2026, all_from: 2016, radius_m: 0, method: "primary", spots: [] });
@@ -623,5 +623,43 @@ describe("Rhode Island (fatal crashes only)", () => {
     expect(listName(STATES.ri)).toBe("Rhode Island (fatal crashes only)");
     expect(dotLayer(STATES.ri, "x").minzoom).toBe(0); // no hexagons, so its dots show from far out
     expect(inState(STATES.ri, [-71.41, 41.82])).toBe(true); // Providence
+  });
+});
+
+describe("California (colored towns, patchy reports)", () => {
+  const ca = STATES.ca;
+  const square = (code: string, km2: number) => ({ type: "Feature" as const, properties: { code, name: code, county: "Kern", km2, c2024: 9 }, geometry: { type: "Point" as const, coordinates: [0, 0] } });
+  const totals = new Map([["Big", { crashes: 1000, deaths: 5, serious_injuries: 0, injuries: 20 }]]);
+  const shapes = townShapes({ type: "FeatureCollection", features: [square("Big", 1000), square("Empty", 50)] }, totals);
+
+  test("a town carries its real numbers, and one without crashes has 0, not nothing", () => {
+    expect(shapes.features.map((f) => f.properties!.crashes)).toEqual([1000, 0]);
+    expect(shapes.features[0].properties).toMatchObject({ name: "Big", county: "Kern", deaths: 5 });
+  });
+  test("color steps are per 100 km², and a big area weighs more", () => {
+    expect(townValues(shapes, "crashes")).toEqual([...Array(10).fill(100), 0]);
+    expect(hexLegendLabels([5, 20], true)).toEqual(["under 5", "5–19", "20 or more"]); // a town can have fewer than 1 per 100 km²
+    expect(hexLegendLabels([5, 20])[0]).toBe("1–4");
+  });
+  test("filters use the data's own words and columns; no hot spots, crash numbers or vehicles", () => {
+    const s = parseState("?flags=fog,highway,dark,motorcycle&sev=killed,serious", YEARS, ca);
+    expect(whereSql(s, ca)).toBe("severity in ('Fatal') and fog = 1 and highway = 1 and illumination in ('Dark (street lights)', 'Dark (no street lights)', 'Dark (street lights not working)')");
+    expect([ca.hotspots, ca.crnHeading]).toEqual([false, ""]);
+    expect(csvColumns(ca).map(([c]) => c)).not.toContain("vehicle_count");
+  });
+  test("unfinished years say that deaths are too low; finished ones don't", () => {
+    expect(unfinishedNote(ca, [2025, 2026], { from: 2022, to: 2026 })).toContain("deaths and injuries are too low");
+    expect(unfinishedNote(ca, [2025, 2026], { from: 2020, to: 2024 })).toBe("");
+    expect(ca.undercount).toContain("can't be compared");
+  });
+  test("a crash with no numbers yet never says that no one was hurt", () => {
+    const card = crashCard(wordsAsCodes({ weather: ["Clear"] }), { crn: "2025-000001", severity: "Not recorded", street: "I-5 N/B", county: "", municipality: "" }, 2025, [2025, 2026], "CHP", false);
+    expect(card.title).toBe("Unknown if anyone was hurt");
+    expect(card.lines[1]).toBe("I-5 N/B");
+    expect(card.footer[0]).toBe("Source: CHP. No crash number is shown.");
+  });
+  test("an address gets CA once", () => {
+    expect(finderUrl("1300 Van Ness Ave, Fresno", ca, "x")).toContain("Fresno%2C+CA");
+    expect(finderUrl("1300 Van Ness Ave, Fresno, CA", ca, "x")).not.toContain("CA%2C+CA");
   });
 });

@@ -22,8 +22,8 @@ from pipeline.summaries import _write
 
 WEB_DATA = Path("web/public/data")
 COUNTIES = "cb_2020_us_county_500k"
-STATES = {"42": "pa", "36": "ny", "09": "ct", "25": "ma", "10": "de", "51": "va", "50": "vt", "23": "me", "24": "md", "33": "nh", "44": "ri"}  # Census number -> the site's name for it (usStates.ts)
-# Folder -> the states whose hexagons it cuts. New York has none: its towns are shaded instead (decision 92).
+STATES = {"42": "pa", "36": "ny", "09": "ct", "25": "ma", "10": "de", "51": "va", "50": "vt", "23": "me", "24": "md", "33": "nh", "44": "ri", "06": "ca"}  # Census number -> the site's name for it (usStates.ts)
+# Folder -> the states whose hexagons it cuts. New York and California have none: their towns are shaded instead (decisions 92 and 134).
 # New Hampshire and Rhode Island have none either: they only show fatal crashes, as dots.
 CUTS = {"hexcuts": ["42"], "ct/hexcuts": ["09"], "ma/hexcuts": ["25"], "de/hexcuts": ["10"],
         "va/hexcuts": ["51"], "vt/hexcuts": ["50"], "me/hexcuts": ["23"], "md/hexcuts": ["24"],

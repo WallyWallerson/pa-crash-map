@@ -119,13 +119,14 @@ def write_all(parquet: Path = PROCESSED, out: Path = WEB_DATA, census: Path | No
     write_crash_files(con, out, years)
 
 
-def write_crash_files(con, out: Path, years: list[int]) -> None:
+def write_crash_files(con, out: Path, years: list[int], hexes: bool = True) -> None:
     """One parquet file per year with every crash, for filters, charts and CSV download in the browser.
-    Needs the `crashes` view and the `located` table from _write_hexes. Massachusetts uses it too."""
+    Needs the `crashes` view and the `located` table from _write_hexes. Massachusetts uses it too.
+    hexes=False: a state without hexagons, whose towns are shaded instead (California)."""
     (out / "crashes").mkdir(parents=True, exist_ok=True)
     for year in years:
-        con.sql(f"""copy (select c.* exclude (year), l.r5, l.r6, l.r7
-                          from crashes c left join located l using (crn) where c.year = {year} order by crn)
+        con.sql(f"""copy (select c.* exclude (year){", l.r5, l.r6, l.r7" if hexes else ""}
+                          from crashes c {"left join located l using (crn)" if hexes else ""} where c.year = {year} order by crn)
                     to '{(out / "crashes" / f"{year}.parquet").as_posix()}' (format parquet, compression zstd,
                                                                          row_group_size 1000000)""")
     # Privacy (Stage 12, "Near me"): with ONE row group per file, DuckDB in the browser downloads the same parts

@@ -1,0 +1,63 @@
+field,code,our_word,source_word
+collision_type,A,Head-on,HEAD-ON
+collision_type,B,Sideswipe,SIDE SWIPE
+collision_type,C,Rear end,REAR END
+collision_type,D,Broadside,BROADSIDE
+collision_type,E,Hit object,HIT OBJECT
+collision_type,F,Overturned,OVERTURNED
+collision_type,G,Vehicle and pedestrian,VEHICLE/PEDESTRAIN
+collision_type,H,Other,OTHER
+illumination,A,Daylight,DAYLIGHT
+illumination,B,Dusk or dawn,DUSK-DAWN
+illumination,C,Dark (street lights),DARK-STREET LIGHTS
+illumination,D,Dark (no street lights),DARK-NO STREET LIGHTS
+illumination,E,Dark (street lights not working),DARK-STREET LIGHTS NOT FUNCTIONING*
+road_condition,A,Dry,DRY
+road_condition,B,Wet,WET
+road_condition,C,Snowy or icy,SNOWY-ICY
+road_condition,D,"Slippery (mud, oil)","SLIPPERY (MUDDY, OILY, ETC)"
+weather,CLEAR,Clear,Clear
+weather,CLOUDY,Cloudy,Cloudy
+weather,RAINING,Raining,Raining
+weather,SNOWING,Snowing,Snowing
+weather,FOG/VISIBILITY,Fog or low visibility,Fog
+weather,OTHER,Other,Other
+weather,WIND,Windy,Wind
+weather,UNKNOWN,,(typed by the police)
+involved,A,Nothing hit,NON-COLLISION
+involved,B,Pedestrian,PEDESTRIAN
+involved,C,Another vehicle,OTHER MOTOR VEHICLE
+involved,D,A vehicle on another road,MOTOR VEHICLE ON OTHER ROADWAY
+involved,E,Parked vehicle,PARKED MOTOR VEHICLE
+involved,F,Train,TRAIN
+involved,G,Bicycle,BICYCLE
+involved,H,Animal,ANIMAL
+involved,I,Fixed object,FIXED OBJECT
+involved,J,Other object,OTHER OBJECT
+pedestrian_action,A,No pedestrian,NO PEDESTRIANS INVOLVED
+pedestrian_action,B,In a crosswalk at an intersection,CROSSING IN CROSS WALK AT INTERSECTION
+pedestrian_action,C,In a crosswalk away from an intersection,CROSSING IN CROSS WALK - NOT AT INTERSECTION
+pedestrian_action,D,Crossing outside a crosswalk,CROSSING - NOT IN CROSSWALK
+pedestrian_action,E,In the road,IN ROAD - INCLUDES SHOULDER
+pedestrian_action,F,Not in the road,NOT IN ROAD
+pedestrian_action,G,At a school bus,APPROACHING/LEAVING SCHOOL BUS
+hit_run,F,Felony,FELONY
+hit_run,M,Misdemeanor,MISDEMEANOR
+special,Private Property,left out,Private Property
+special,On-Duty Emergency Vehicle,kept,On-Duty Emergency Vehicle
+special,Late-Reported,kept,Late-Reported
+special,Fatal,kept,Fatal
+special,School Bus Collision,kept,School Bus Collision
+special,No Pupils on School Bus,kept,No Pupils on School Bus
+special,Courtesy Report,kept,Courtesy Report
+special,Counter Report,kept,Counter Report
+special,550,kept,550
+special,Hazardous Material,kept,Hazardous Material
+special,Tribal Land Reportable,kept,Tribal Land Reportable
+special,Preliminary,kept,Preliminary
+special,Autonomous Vehicle,kept,Autonomous Vehicle
+special,MAIT SUPPLEMENTAL,kept,MAIT SUPPLEMENTAL
+special,MAIT (PRIMARY),kept,MAIT (PRIMARY)
+special,Farm Labor Vehicle,kept,Farm Labor Vehicle
+special,Passenger Farm Labor Vehicle,kept,(not in the guide)
+special,Farm Labor Vehicle - Uncertified,kept,(not in the guide)

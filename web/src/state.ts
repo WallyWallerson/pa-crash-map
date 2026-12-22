@@ -27,10 +27,10 @@ export const FLAG_GROUPS: Record<string, Record<string, string>> = {
     hit_run: "Hit and run", deer_related: "Deer", moose_related: "Moose", animal_related: "Any animal", lane_departure: "Left its lane", overturned: "Rollover",
   },
   "Where and conditions": {
-    intersection: "Intersection", work_zone: "Work zone", school_zone: "School zone", interstate: "Interstate",
+    intersection: "Intersection", work_zone: "Work zone", school_zone: "School zone", interstate: "Interstate", highway: "State highway",
     urban: "Urban area", rural: "Rural area",
     turnpike: "Turnpike", curved_road: "Curve", wet_road: "Wet road", icy_road: "Icy road",
-    snow_slush_road: "Snowy road", dark: "Dark", night: "Night",
+    snow_slush_road: "Snowy road", fog: "Fog", dark: "Dark", night: "Night",
   },
 };
 

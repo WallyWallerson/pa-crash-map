@@ -4,7 +4,7 @@ import type { ExpressionSpecification, LayerSpecification, LngLat, MapGeoJSONFea
 import { crashCard, type Codes, type CrashProps } from "./card";
 import { hexBoundary } from "./hexgrid";
 import type { Measure } from "./state";
-import { legendLabels } from "./stats";
+import { legendLabels, noTotals } from "./stats";
 import { OUTLINES, REGIONS } from "./outlines";
 import { $, el, fresh, yearsText } from "./ui";
 import { STATES, listName, type UsState } from "./usStates";
@@ -107,6 +107,20 @@ export const hexShapes = (res: number, totals: Map<string, Record<Measure, numbe
     ({ type: "Feature", properties: t, geometry: cuts[hex] ?? { type: "Polygon", coordinates: [hexBoundary(hex, res)] } })),
 });
 
+/** Towns as map shapes with their totals, for a state without hexagons (UsState.towns). */
+export const townShapes = (towns: GeoJSON.FeatureCollection, totals: Map<string, Record<Measure, number>>): GeoJSON.FeatureCollection => ({
+  type: "FeatureCollection",
+  features: towns.features.map((f) => {
+    const { code, name, county, km2 } = f.properties!;
+    return { ...f, properties: { name, county, km2, ...(totals.get(code) ?? noTotals()) } };
+  }),
+});
+/** A town's color is by area, so a big city isn't brighter only because it's big. */
+export const perArea = (m: Measure) => ["*", 100, ["/", ["get", m], ["get", "km2"]]] as ExpressionSpecification;
+/** The same numbers for colorBreaks(), once per 100 km²: then the color steps fit the whole map, not only its many small cities. */
+export const townValues = (shapes: GeoJSON.FeatureCollection, m: Measure): number[] =>
+  shapes.features.flatMap(({ properties: p }) => Array<number>(Math.ceil(p!.km2 / 100)).fill((100 * p![m]) / p!.km2));
+
 /** The map layer with one state's crash dots for one year. A state with only fatal crashes has no hexagons, so its dots also
  *  show zoomed out, smaller. */
 export function dotLayer(us: UsState, id: string, light = false): LayerSpecification {
@@ -152,15 +166,19 @@ export const dotLegend = (us: UsState): HTMLElement[] => [
     g === "other" ? "No one hurt / unknown" : us.severityGroups[g]!.label)),
 ];
 
-/** The legend when zoomed out: what each hexagon color means. */
-export function hexLegend(what: string, res: number, breaks: number[], years: string, light = false): HTMLElement[] {
-  const colors = hexColors(breaks, light), labels = legendLabels(breaks);
+/** Each color's words. town: a number per 100 km², which can be less than 1. */
+export const hexLegendLabels = (breaks: number[], town = false) =>
+  legendLabels(breaks).map((text, i) => (town && !i && breaks.length ? `under ${breaks[0].toLocaleString("en-US")}` : text));
+
+/** The legend when zoomed out: what each hexagon color means. town: whole towns are colored instead (perArea). */
+export function hexLegend(what: string, res: number, breaks: number[], years: string, light = false, town = false): HTMLElement[] {
+  const colors = hexColors(breaks, light), labels = hexLegendLabels(breaks, town);
   const bar = el("div", { className: "legend-bar" }, ...colors.map((color, i) =>
     Object.assign(swatch("legend-seg", `background:${color};opacity:${HEX_OPACITY_MAX}`), { title: labels[i] })));
   bar.style.gridTemplateColumns = `repeat(${colors.length}, 1fr)`;
   const ticks = labels.length > 2 ? [labels[0], labels[Math.floor(labels.length / 2)], labels[labels.length - 1]] : labels;
   return [
-    el("div", { className: "legend-title", textContent: `${what} per hexagon (${HEX_SIZES[res]}), ${years}` }),
+    el("div", { className: "legend-title", textContent: `${what} ${town ? "in each town, per 100 km² of land" : `per hexagon (${HEX_SIZES[res]})`}, ${years}` }),
     bar,
     el("div", { className: "legend-ticks" }, ...ticks.map((t) => el("span", { textContent: t }))),
   ];
@@ -171,7 +189,7 @@ export function unfinishedNote(us: UsState, unfinished: number[], s: { from: num
   const open = unfinished.filter((y) => y >= s.from && y <= s.to);
   const rule = us.ruleChange?.underTotals && s.to >= us.ruleChange.year ? ` ${us.ruleChange.text}` : "";
   return (!open.length ? "" : us.key === "pa" ? ` *${open[0]} is preliminary.`
-    : ` *${yearsText({ from: open[0], to: open[open.length - 1] })} still being updated by ${us.agency}.`) + rule;
+    : ` *${yearsText({ from: open[0], to: open[open.length - 1] })} still being updated by ${us.agency}.${us.openNote ? ` ${us.openNote}` : ""}`) + rule;
 }
 
 /** Where a crash dot came from: which state, year and code list explain it. */
@@ -251,7 +269,7 @@ export function statePicker(current: UsState["key"] | null) {
   const svg = (keys: string[], inside: string) => `<svg viewBox="${outlineBox(keys).join(" ")}" aria-hidden="true">${inside}</svg>`;
   const path = (key: string) => `<path d="${OUTLINES[key].path}"/>`;
   const button = el("button", { type: "button", className: "state-button glass pill" });
-  const onButton = current ? [current] : states.map((us) => us.key); // its little icon
+  const onButton = current ? [current] : states.map((us) => us.key).filter((key) => !REGIONS.West.includes(key)); // its little icon: coast to coast, each state would be a dot
   button.innerHTML = `${svg(onButton, onButton.map(path).join(""))}<span></span>`;
   button.querySelector("span")!.textContent = name;
   button.setAttribute("aria-label", `Showing ${name}. Pick another state`);

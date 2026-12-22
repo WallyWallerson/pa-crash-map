@@ -2,9 +2,9 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, with Delaware, Maryland, Connecticut, Virginia, Vermont and Maine, joined by New York (towns, and dots where a public map point exists) and by New Hampshire and Rhode Island (fatal crashes only); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt` and `?state=me` open one state with its filters, charts and stories.
+together, with Delaware, Maryland, Connecticut, Virginia, Vermont, Maine and California (colored by town), joined by New York (towns, and dots where a public map point exists) and by New Hampshire and Rhode Island (fatal crashes only); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt` `?state=me` and `?state=ca` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, and the fatal crashes of New Hampshire and Rhode Island).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, and the fatal crashes of New Hampshire and Rhode Island; California is built but not online yet).
 
 ## Where the data comes from (free, no account)
 
@@ -220,7 +220,7 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
-## New York, New Hampshire, Rhode Island, Connecticut, Delaware, Virginia, Vermont, Maine and Maryland
+## New York, New Hampshire, Rhode Island, Connecticut, Delaware, Virginia, Vermont, Maine, Maryland and California
 
 New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 ```
@@ -277,6 +277,14 @@ Maryland: download the files by hand first (`docs/md/DATA_NOTES.md` has the step
 python -m pipeline.miles_md
 python -m pipeline.summaries_md
 python -m pipeline.tiles_md
+```
+California (`docs/ca/DATA_NOTES.md`), `?state=ca`. `miles_ca` is only for a new year of miles (save Caltrans' PDF first, see the file):
+```
+python -m pipeline.download_ca
+python -m pipeline.build_ca
+python -m pipeline.miles_ca
+python -m pipeline.summaries_ca
+python -m pipeline.tiles_ca
 ```
 To add another state, follow `docs/ADD_A_STATE.md`.
 

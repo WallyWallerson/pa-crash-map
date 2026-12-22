@@ -13,7 +13,7 @@ def states(*boxes):
 
 
 def test_a_shared_border_is_one_line_with_both_states():
-    found = borders.borders(states(("09", -73), ("25", -72), ("06", -71)))  # 06 (California) isn't on the site
+    found = borders.borders(states(("09", -73), ("25", -72), ("72", -71)))  # 72 (Puerto Rico) isn't on the site
     lines = {f["properties"]["states"]: f["geometry"] for f in found["features"]}
     assert set(lines) == {"ct", "ct,ma", "ma"} and len(found["features"]) == 3
     assert sorted(lines["ct,ma"]["coordinates"]) == [[-72, 41], [-72, 42]]
