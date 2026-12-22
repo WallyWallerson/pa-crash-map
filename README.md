@@ -255,6 +255,11 @@ python -m pipeline.build_me
 python -m pipeline.summaries_me
 python -m pipeline.tiles_me
 ```
+Rhode Island (`docs/ri/DATA_NOTES.md`), fatal crashes only, on the all-states map:
+```
+python -m pipeline.download_ri
+python -m pipeline.build_ri
+```
 To add another state, follow `docs/ADD_A_STATE.md`.
 
 The states' outlines, and the hexagons cut to fit inside them (once, and again when a state is added):

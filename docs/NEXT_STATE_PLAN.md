@@ -10,6 +10,6 @@ Updated on 2026-12-21, after Connecticut went online and the site moved to Cloud
 | State | Public statewide crash data | Map location? |
 |---|---|---|
 | New Jersey | Crash tables from 2001 | No. A Rutgers report from 2024 says they have no coordinates, and that 2021 was the newest year |
-| Rhode Island | Not checked | - |
+| Rhode Island | Not yet. Only its fatal crashes are on the site (`docs/ri/DATA_NOTES.md`). RIDOT said it would publish data, and a draft viewer exists | Yes in the draft, but crashes seem to be missing |
 
 New Jersey could be shaded by town, like New York. Check its terms and newest year first.

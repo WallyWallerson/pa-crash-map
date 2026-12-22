@@ -7,6 +7,7 @@ files of the state that is most like the new one:
 |---|---|
 | counts people killed and seriously hurt | Virginia (`*_va.py`) or Pennsylvania |
 | only says how bad the worst injury was | Connecticut (`*_ct.py`) |
+| isn't public, or may not be used | Rhode Island (`build_ri.py`): fatal crashes from the national FARS file, map only |
 | has no map location for each crash | New York (`build_ny.py`), map only |
 
 **Stop and ask the owner** when: the terms of use are unclear, the data has personal details that can't be left out, a

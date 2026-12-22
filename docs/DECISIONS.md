@@ -288,3 +288,8 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     per mile: no official table could be downloaded.
 117. An address that already ends in the shown state's own letters ("Augusta, ME") is sent as typed. Before, only PA, MA and CT were recognized.
 118. MaineDOT said yes (told to us by the owner, 22 Dec 2026), so Maine is merged and goes online (ends the waiting in decision 111).
+R1. Rhode Island (`ri`) is on the all-states map with its fatal crashes only, 2021-2024, from the national FARS file, like New Hampshire and with the same
+    code (`build_nh.run()`). The state has no official public crash data page yet (checked 22 Dec 2026). Its other crashes are shown as "not published", never as 0.
+    227 fatal crashes, 224 with a map point. No hexagons, hot spots, stories, rates or page of its own.
+R2. A public draft layer of Rhode Island's crashes, 2021-2025, isn't used (docs/ri/DATA_NOTES.md). It belongs to a consulting company's account, its own viewer says the
+    text "needs review and approval", it has no license, and crashes seem to be missing from it. When RIDOT publishes it, Rhode Island can become a state like Virginia.

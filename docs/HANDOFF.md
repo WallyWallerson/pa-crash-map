@@ -24,6 +24,10 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 - The all-states map now opens a little further out, because Maine is far to the northeast.
 - `web/public/share.png` was remade with all seven states.
 
+### Rhode Island, 2026-12-22 (decisions R1-R2): for the visual lane
+- Only on `both.html`: orange dots for its fatal crashes at every zoom, like New Hampshire (`fatalOnly` in `usStates.ts`). No new classes, `style.css` wasn't touched.
+- The totals table there now has two rows that say "(fatal crashes only)" and "not published", so it is taller. In the state picker the letters "RI" barely fit.
+
 ### Virginia, 2026-12-21 (decisions 104-109): for the visual lane
 - `?state=va` is new. No new classes and no change to `style.css`. New filter buttons: Drowsy, No seatbelt, Urban area, Rural area, and Virginia's own
   words "Truck or bus", "Driver 15–20" and "Driver 65+" (`flagWords` in `usStates.ts`).
