@@ -6,17 +6,17 @@
     <title>Keystone Crash Map: every reported crash in Pennsylvania</title>
     <!-- The plain address opens all states (decision 84). Any settings or map position = a link to one state. -->
     <script>if (!location.search && !location.hash) location.replace("both.html");</script>
-    <meta name="description" content="A free map of traffic crashes in Delaware, Pennsylvania, New York, Connecticut, Massachusetts and Virginia, from public data. A student project." />
+    <meta name="description" content="A free map of traffic crashes in Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Virginia and Maine, from public data. A student project." />
     <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
     <link rel="canonical" href="https://keystone-crash-map.pages.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Keystone Crash Map: Virginia to Massachusetts" />
-    <meta property="og:description" content="A free map of traffic crashes in Delaware, Pennsylvania, New York, Connecticut, Massachusetts and Virginia, from public data." />
+    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine" />
+    <meta property="og:description" content="A free map of traffic crashes in Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Virginia and Maine, from public data." />
     <meta property="og:url" content="https://keystone-crash-map.pages.dev/" />
     <meta property="og:image" content="https://keystone-crash-map.pages.dev/share.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Map of the states from Virginia to Massachusetts, brighter where there were more crashes" />
+    <meta property="og:image:alt" content="Map of the states from Virginia to Maine, brighter where there were more crashes" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
@@ -153,6 +153,12 @@
         data is preliminary and can change. Under federal law (Title 23, United States Code, Section 407), this crash information
         can't be used as evidence in a lawsuit for damages against VDOT or the State of Virginia about the place where a crash happened.
       </p>
+      <p data-us="me">
+        This map shows Maine's traffic crashes on <strong>public roads</strong> from <span class="about-years"></span>, using the
+        <a href="https://maine.hub.arcgis.com/" target="_blank" rel="noopener">public crash data</a> of the Maine Department of
+        Transportation (MaineDOT). Crashes in parking lots, in driveways and on private roads aren't in it. It is a student project,
+        <strong>not an official Maine website</strong>. The states record crashes differently, so their numbers aren't always comparable.
+      </p>
       <p data-us="de">
         This map shows Delaware's <strong>reportable</strong> traffic crashes from <span class="about-years"></span>, using the
         <a href="https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Transportation/DE_Public_Crash_Data/MapServer/0" target="_blank" rel="noopener">public crash data</a>
@@ -185,6 +191,13 @@
         2025 and later can't be compared with earlier years.
       </p>
 
+      <h3 data-us="me">Which crashes are in the data</h3>
+      <p data-us="me">
+        Maine law asks for a report when someone was killed or hurt, or when the damage looks like $2,000 or more. Before October 25,
+        2023, that was $1,000. MaineDOT then only counts the crashes on public roads. Totals here can differ by a few crashes from
+        <a href="https://mdotapps.maine.gov/MaineCrashPublic/" target="_blank" rel="noopener">MaineDOT's own crash tool</a>, which is updated on other days.
+      </p>
+
       <h3>How things are counted</h3>
       <ul>
         <li data-us="de">Delaware publishes no crash numbers. Rows that are exactly the same, down to the minute and the map point, are
@@ -200,7 +213,7 @@
           seat belt field says "not used" in only 23 of 1,731 fatal crashes from 2010 to 2025, and more often in minor crashes, so it doesn't look complete.</li>
         <li data-us="de">Crash rates: per 10,000 people a year (U.S. Census Bureau population) and, for counties, per 100 million miles
           driven (DelDOT's yearly HPMS reports, 2016 onward). Places with few people, like small towns, can swing a lot by chance.</li>
-        <li>Each crash is counted once, <span data-us="pa">by its crash number, </span><span data-us="ct">by its crash number, </span><span data-us="ma">by its crash number, </span><span data-us="va">by its crash number, </span>however many vehicles or people were in it.</li>
+        <li>Each crash is counted once, <span data-us="pa">by its crash number, </span><span data-us="ct">by its crash number, </span><span data-us="ma">by its crash number, </span><span data-us="va">by its crash number, </span><span data-us="me">by its crash number, </span>however many vehicles or people were in it.</li>
         <li data-us="ma">MassDOT doesn't count seriously injured people separately, so Massachusetts shows all injured
           people together, and some Pennsylvania filters (like speeding or alcohol) aren't offered.</li>
         <li>Crashes are placed where they happened. People in them may live somewhere else, so "per person" numbers
@@ -224,6 +237,14 @@
           people, like small towns, can swing a lot by chance.</li>
         <li data-us="va">Virginia writes midnight and an unknown time the same way (0). Almost half of those crashes happened in daylight,
           so this site counts them all as "no recorded hour".</li>
+        <li data-us="me">Large parts of Maine have no town government. The Census Bureau counts the people there in bigger areas, so this
+          site lists those crashes under such an area, with "(unorganized)" behind its name. Plantations and reservations have their own names.</li>
+        <li data-us="me">"Deer", "Moose" and "Any animal" look at the type of crash MaineDOT gives it. "Speeding" means a driver was recorded as over
+          the speed limit or too fast for the conditions. The data has that for the first two vehicles only.</li>
+        <li data-us="me">Filters for alcohol, drugs, distraction, seat belts and drivers' ages aren't offered, because the public data doesn't have them.</li>
+        <li data-us="me">Crash rates: per 10,000 people a year (U.S. Census Bureau population). A year that isn't over counts only for the part
+          the data covers. Places with few people, like most unorganized areas, can swing a lot by chance.</li>
+        <li data-us="me">A few crashes at exactly 12:00 AM may be ones where the time wasn't known: more of them were in daylight than in the minutes after midnight.</li>
         <li><span id="about-missing"></span></li>
         <li><span id="about-hour"></span></li>
         <li data-us="pa">Totals here can differ slightly from PennDOT's yearly <em>Crash Facts</em> booklets, which are made on a
@@ -236,7 +257,7 @@
       <h3>No personal information</h3>
       <p>
         The public crash data has no names, license plates or birth dates, and this site never adds any. For
-        Massachusetts and Virginia, house numbers and police report numbers are left out on purpose. A crash card only shows when, where,
+        Massachusetts and Virginia, house numbers and police report numbers are left out on purpose, and for Maine police report numbers. A crash card only shows when, where,
         how bad, and what kind of crash.
       </p>
 

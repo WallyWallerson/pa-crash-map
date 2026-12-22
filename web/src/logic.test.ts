@@ -495,6 +495,25 @@ describe("Virginia", () => {
   });
 });
 
+describe("Maine", () => {
+  const me = STATES.me, YEARS_ME = [2022, 2023, 2024, 2025, 2026];
+  test("its own filters: animals, and dark in MaineDOT's words", () => {
+    const sql = (search: string) => whereSql(parseState(search, YEARS_ME, me), me);
+    expect(sql("?flags=moose_related,animal_related,rural")).toBe("moose_related = 1 and animal_related = 1 and urban = 0");
+    expect(sql("?flags=dark")).toContain("'Dark - Not Lighted'");
+    expect(sql("?sev=killed")).toBe("severity in ('Fatal Injury (K)')");
+    expect(sql("?flags=alcohol_related,distracted")).toBe(sql("")); // not in Maine's data
+  });
+  test("only Maine has the animal filters", () => {
+    expect(Object.values(STATES).filter((us) => us.flags.includes("moose_related")).map((us) => us.key)).toEqual(["me"]);
+  });
+  test("a hot spot explains MaineDOT's own number, not Virginia's 250 feet", () => {
+    const rule = spotRule({ from: 2022, to: 2026, all_from: 2016, radius_m: 0, method: "primary", spots: [] });
+    expect(rule).toContain("MaineDOT");
+    expect(rule).not.toContain("VDOT");
+  });
+});
+
 describe("Delaware", () => {
   test("shows no crash number, because Delaware publishes none", () => {
     const codes = wordsAsCodes({ severity: ["Fatality Crash"] }, { rows: [["county", "Kent", "Kent"], ["town", "Outside a town (Kent)", "Outside a town"]] });
