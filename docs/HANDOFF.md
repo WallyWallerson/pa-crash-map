@@ -19,12 +19,17 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
-### California, 2026-12-22 (decisions 141-147): for the visual lane
-- `?state=ca` is new. No new classes and no change to `style.css`. It colors whole towns instead of hexagons, in the same map layer (`hex5`).
+### California, 2026-12-22 (decisions 155-161): for the visual lane
+- `?state=ca` is new. No new classes and no change to `style.css`. It colors whole towns instead of hexagons, with the same code as Colorado in 2021.
 - Its totals are over a million, which didn't fit in the number cards, so `updateTotals()` in `main.ts` sets a smaller font on those (inline). A rule in `style.css` would be nicer.
 - On `both.html`, California joins Oregon's "Western states" button by itself. New York's map layer is now called `towns-ny`.
 - The text under California's totals is long on purpose: please keep it visible.
 - `web/public/share.png` wasn't remade: it shows the eastern view, which looks the same.
+
+### Colorado, 2026-12-22 (decisions 141-147): for the visual lane
+- `?state=co` is new. No change to `style.css`. New filter button: Elk.
+- In 2009-2011 and 2021 Colorado's towns are colored instead of hexagons, with the hexagons' colors. The legend is longer then.
+- `web/public/share.png` was remade: its box now shows Oregon and Colorado together.
 
 ### Oregon, 2026-12-22 (decisions 133-139): for the visual lane
 - `?state=or` is new. No new classes and no change to `style.css`. New filter button words: "Deer or elk", "Rollover".

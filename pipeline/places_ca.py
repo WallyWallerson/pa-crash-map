@@ -89,7 +89,7 @@ def town_places(counts, folder: Path = CENSUS) -> tuple[list[list], dict]:
                select p.path[1] as n, ST_Collect(list(p.geom)) as geom from parts group by all""")
     con.register("counts", counts)
     found = con.sql(f"""select a.code, a.name, a.fips, a.county, {box.replace('(geom)', '(a.geom)')}, ST_AsGeoJSON(ST_ReducePrecision(s.geom, 0.0001)),
-            round(a.land_km2, 2) as km2, round(a.land_km2 / cos(radians(ST_Y(ST_Centroid(a.geom)))) ** 2, 2) as flat_km2, c.* exclude (municipality)
+            round(a.land_km2 / cos(radians(ST_Y(ST_Centroid(a.geom)))) ** 2, 2) as flat_km2, c.* exclude (municipality)
         from (select *, row_number() over (order by code) as n from areas) a join simple s using (n) left join counts c on c.municipality = a.code
         order by a.name = '{OUTSIDE}', a.code""")
     names, features = found.columns[9:], []

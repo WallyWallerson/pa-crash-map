@@ -47,10 +47,11 @@ python -m pipeline.download_vt # then summaries_vt (runs build_vt first), tiles_
 python -m pipeline.download_me # then build_me, summaries_me, tiles_me: Maine
 python -m pipeline.download_or # then summaries_or (runs build_or first), tiles_or: Oregon
 python -m pipeline.download_ri ; python -m pipeline.build_ri   # Rhode Island (fatal crashes only, all-states map only)
+python -m pipeline.download_co # then build_co, summaries_co, tiles_co: Colorado
 python -m pipeline.download_ca # then build_ca, summaries_ca, tiles_ca: California (miles_ca: only for a new Caltrans PDF)
 python -m pipeline.borders     # the states' outlines, and hexagons cut to fit them (borders.geojson, hexcuts/); only when a state is added
 python -m pipeline.outlines    # the state picker's drawing (web/src/outlines.ts); already holds all 50 states
-pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; VT: tests/test_vt.py; Maine: tests/test_me.py; MD: tests/test_md.py; New Hampshire: tests/test_nh.py; Rhode Island: tests/test_ri.py; Oregon: tests/test_or.py; California: tests/test_ca.py
+pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; VT: tests/test_vt.py; Maine: tests/test_me.py; MD: tests/test_md.py; New Hampshire: tests/test_nh.py; Rhode Island: tests/test_ri.py; Oregon: tests/test_or.py; Colorado: tests/test_co.py; California: tests/test_ca.py
 ```
 
 Website (from `web/`, or use `npm --prefix web ...` from the root):
@@ -94,7 +95,7 @@ through `fresh()`, which adds a `?v=<build tag>`. Without it, a browser can run 
 after a publish. Keep using `fresh()` for any new file the site loads.
 
 **States.** The plain address forwards to `both.html` (all states, map only, decision 84). `index.html` shows one state:
-`?state=pa`, `de`, `md`, `ct`, `ma`, `va`, `vt`, `me`, `or` or `ca`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
+`?state=pa`, `de`, `md`, `ct`, `ma`, `va`, `vt`, `me`, `or`, `co` or `ca`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
 - **Connecticut (`ct`)** counts crashes, not people (`words` in `usStates.ts`): never write "deaths" for it (decisions 91, 95).
 - **Delaware (`de`)** counts crashes too, has no crash numbers (`crnHeading: ""`), streets or hot spots, and a `ruleChange` note (decisions 102, 103).
 - **Virginia (`va`)**: "county" means a county or an independent city, and the names say which (`countyName()` in `card.ts`). Before 2025-07 and
@@ -108,15 +109,17 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 - **Oregon (`or`)** counts people. Never read its tables about vehicles and people. A crash with `UNLOCT_FLG` = 1 has a made-up point: charts only, never the map. It has four breaks between
   years (`moreRuleChanges`), and yes was -1 in 2017. ODOT said yes (decisions 133-138, 140).
 - The all-states map opens on the eastern states; a button jumps to the western ones and back (decision 139).
+- **Colorado (`co`)** counts people. CDOT said its data may be used (decision 147). Its columns changed in 2021: check `docs/co/DATA_NOTES.md` before using a
+  field on both sides. In years with too few map points whole towns are colored instead of hexagons (`poorlyMapped()`, decision 142). Denver and Broomfield are counties, counted once.
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - **New Hampshire (`nh`)** is `mapOnly` and `fatalOnly`: only FARS' fatal crashes, as dots from every zoom, no hexagons. Its other crashes are
   "not published", never 0 (decision 129). `download_ny.fars()` and `build_ny.fars_sql()` are shared with New York.
 - **Rhode Island (`ri`)** works like New Hampshire, with the same code (`build_nh.run()`, `build_ri.py`). RIDOT's draft layer isn't used
   (decisions 131 and 132, `docs/ri/DATA_NOTES.md`).
-- **California (`ca`)** has `towns: true`: whole cities are colored, no hexagons, hot spots or before/after, because too many crashes have no map point (decisions 142, 145).
-  Some police departments send in almost no crashes without injuries: keep `undercount` next to every total and comparison (decision 144). Only the Crashes files may be
+- **California (`ca`)** has `towns: true`: whole cities are colored, no hexagons, hot spots or before/after, because too many crashes have no map point (decisions 156, 159).
+  Some police departments send in almost no crashes without injuries: keep `undercount` next to every total and comparison (decision 158). Only the Crashes files may be
   downloaded, never Parties or InjuredWitnessPassengers (`docs/ca/DATA_NOTES.md`).
-- `both.html` opens on the eastern states; a button goes to the ones in `REGIONS.West` and back (decision 146).
+- `both.html` opens on the eastern states; a button goes to the ones in `REGIONS.West` and back (decision 160).
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
 - How to add a state, step by step: `docs/ADD_A_STATE.md`.
 - A new state needs its number in `borders.STATES` and `borders.CUTS`, or its hexagons don't load (decision 100). A state with `towns` goes in `STATES` only.

@@ -4,8 +4,8 @@ Run from the project folder:   python -m pipeline.summaries_ca        (after pyt
 
 Two things are different (docs/ca/DATA_NOTES.md):
 - No hexagons. A quarter of the crashes have no map point, and in some big cities nearly all. The city is always known, so
-  the site colors whole cities and the rest of each county: the yearly counts are in towns.geojson (decision 142).
-- No hot spots: they would miss Los Angeles, San Francisco, San Diego and Sacramento (decision 145).
+  the site colors whole cities and the rest of each county: the yearly counts are in towns.geojson (decision 156).
+- No hot spots: they would miss Los Angeles, San Francisco, San Diego and Sacramento (decision 159).
 """
 
 import csv
@@ -43,15 +43,15 @@ def write_all(parquet: Path = build_ca.PROCESSED, out: Path = WEB_DATA, census: 
         count(*) filter (where location_status <> 'ok') as not_on_map,
         count(*) filter (where severity = '{build_ca.UNKNOWN}') as not_counted_yet from crashes group by year order by year"""))
     _write(out / "by_county.json", _grouped(con, "county"))
-    _write(out / "by_town.json", _grouped(con, "municipality"))  # the map's colors
     _write(out / "by_hour_day.json", _grouped(con, "day_of_week", "hour"))
     _write(out / "by_month.json", _grouped(con, "month"))
     _write(out / "by_conditions.json", {name: _table(con, f"select year, {col} as code, {MEASURES} from crashes group by all order by all")
                                         for name, col in CONDITIONS.items()})
     if census:
-        # c2024, f2024: a city's crashes and fatal crashes in 2024, for its color on the all-states map
+        # c2024, f2024, d2024, s2024: a city's crashes, fatal crashes, people killed and people injured in 2024, for its color on the maps (the same letters as Colorado's)
         counts = con.sql("select municipality, " + ", ".join(
-            f"count(*) filter (where year = {y})::int as c{y}, count(*) filter (where year = {y} and {FATAL})::int as f{y}" for y in years)
+            f"count(*) filter (where year = {y})::int as c{y}, count(*) filter (where year = {y} and {FATAL})::int as f{y}, "
+            f"coalesce(sum(fatal_count) filter (where year = {y}), 0)::int as d{y}, coalesce(sum(nonfatal_injury_count) filter (where year = {y}), 0)::int as s{y}" for y in years)
             + " from crashes where municipality is not null group by 1").df()
         rows, towns = places_ca.town_places(counts, census)
         known = {r[1] for r in rows}

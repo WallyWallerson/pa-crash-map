@@ -336,15 +336,28 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     themselves. The share picture shows Oregon in its own box.
 140. ODOT said Oregon's data can be used (told to us by the owner, 22 Dec 2026), so Oregon may be merged and published (ends the waiting in decision 133).
     The answer itself isn't on file here. The site names ODOT as the source and shows its disclaimer.
-141. California (`ca`) is built, 2016-2026, from the Highway Patrol's CCRS crash files on data.ca.gov (docs/ca/DATA_NOTES.md). The page says "Other (Public Domain)" and "No restrictions on
+141. Colorado (`co`) is built, 2007-2026, from CDOT's yearly crash listings (docs/co/DATA_NOTES.md). It counts people killed and seriously injured, like Pennsylvania. No page clearly allows
+    using the data again, so it stays on the branch `add-colorado`, not merged or published, until CDOT says yes.
+142. In years when under 80% of Colorado's crashes have a map point (2009-2011 and 2021, and longer choices that fall under it), whole towns are colored instead of hexagons, on both pages. The missing
+    points aren't spread evenly, so hexagons would make some cities look safe. The colors work like New York's (decision 92). Dots stay: they are always real points. The rule is counted from the data
+    (`poorlyMapped()` in stats.ts).
+143. Colorado's columns and words changed in 2021. A field is only a filter when its yearly numbers run on smoothly across that year. The weather and the type of crash don't, so they carry a note. Stories use 2021 and later,
+    except the one that compares 2019 with 2020.
+144. Six Colorado police agencies wrote times without AM or PM for part of 2021-2024. Those crashes have no hour, instead of a guess. A crash at 0:00 before 2021 has none either: half of them were in daylight.
+145. Colorado's hot spots use 2024 and later, with Maryland's method and code: before that, too many crashes at intersections have no map point. An interchange is named after its highway, not after one of its ramps.
+146. Denver and Broomfield, each a city and a county at once, are in the list of counties and count once. Colorado shows no crash numbers, because 2007-2020 have none, and no rates per mile, because no official
+    table for all roads was found.
+147. CDOT said yes (told to us by the owner, 22 Dec 2026), so Colorado may be merged and published (ends the waiting in decision 141). The answer itself isn't on file here. The site
+    names CDOT as the source and shows its note about the data.
+155. California (`ca`) is built, 2016-2026, from the Highway Patrol's CCRS crash files on data.ca.gov (docs/ca/DATA_NOTES.md). The page says "Other (Public Domain)" and "No restrictions on
     public use", so it may be published. Only the Crashes files were downloaded, never the ones about people, and report numbers are thrown away before anything is saved.
-142. California has no hexagons: 53% to 78% of a year's crashes have a map point, and in San Francisco about a third. Its cities, and the rest of each county, are colored instead, like New York
-    (decision 92), also on its own page (`towns` in usStates.ts). There a color is the number per 100 km² of land. It isn't in `borders.CUTS`, because it has no hexagons to cut.
-143. California counts people killed and injured. Crashes on private property are left out, because then the totals match the Highway Patrol's own booklet. 0:00 counts as an unknown
+156. California has no hexagons: 53% to 78% of a year's crashes have a map point, and in San Francisco about a third. Its cities, and the rest of each county, are colored instead, like New York
+    (decision 92), also on its own page (`towns` in usStates.ts). The colors work like Colorado's (decision 142). It isn't in `borders.CUTS`, because it has no hexagons to cut.
+157. California counts people killed and injured. Crashes on private property are left out, because then the totals match the Highway Patrol's own booklet. 0:00 counts as an unknown
     hour. 2025 and 2026 are both unfinished: thousands of crashes don't say yet how many people were hurt.
-144. Some California police departments send in almost no crashes without injuries. The site says so next to every total and comparison (`undercount`), and that Los Angeles' numbers halved in 2021 (`ruleChange`).
-145. California has no hot spots and no before/after tool. Both need map points, and the biggest cities miss 4 to 7 of every 10. A ranking would leave out Los Angeles' and San Francisco's corners.
-146. On the all-states map California joins the western states behind the button (decision 139). A state without data for the chosen years says "no data" there
+158. Some California police departments send in almost no crashes without injuries. The site says so next to every total and comparison (`undercount`), and that Los Angeles' numbers halved in 2021 (`ruleChange`).
+159. California has no hot spots and no before/after tool. Both need map points, and the biggest cities miss 4 to 7 of every 10. A ranking would leave out Los Angeles' and San Francisco's corners.
+160. On the all-states map California joins the western states behind the button (decision 139). A state without data for the chosen years says "no data" there
     (it was "–", decision 130).
-147. California's five stories (pipeline/tours_ca.py) use 2020-2024: valley fog, Los Angeles freeways by the hour, drunk or drugged driving, hit and run, and April 2020. No motorcycle story: the file
+161. California's five stories (pipeline/tours_ca.py) use 2020-2024: valley fog, Los Angeles freeways by the hour, drunk or drugged driving, hit and run, and April 2020. No motorcycle story: the file
     doesn't say which vehicles were in a crash. No "first rain" story: it would need the exact dates, which aren't kept.

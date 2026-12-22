@@ -18,8 +18,9 @@ export type Spot = {
  *  placed on the same intersection point. "node" (Virginia, pipeline/hotspots_va.py): VDOT's own number for each intersection.
  *  "distance" (Vermont, pipeline/hotspots_vt.py): every intersection crash within radius_m, whatever the street names.
  *  "primary" (Maine, pipeline/hotspots_me.py): MaineDOT's number for a whole intersection, however many corners it has.
- *  "near" (Maryland, pipeline/hotspots_md.py): like "distance", but around the middle of the corner's own street names. */
-export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point" | "node" | "distance" | "primary" | "near"; spots: Spot[] };
+ *  "near" (Maryland, pipeline/hotspots_md.py): like "distance", but around the middle of the corner's own street names.
+ *  "roads" (Colorado, pipeline/hotspots_co.py): the same as "near". */
+export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point" | "node" | "distance" | "primary" | "near" | "roads"; spots: Spot[] };
 
 const feet = (h: Hotspots) => Math.round((h.radius_m * 3.281) / 50) * 50;
 
@@ -40,6 +41,10 @@ export function spotRule(h: Hotspots, agency = "PennDOT"): string {
   if (h.method === "near") {
     return "Counts the crashes police marked as at an intersection or related to one, and placed within 250 feet of the middle of this one. " +
       `Only from ${h.all_from} on: older reports used "intersection" for about twice as many crashes.`;
+  }
+  if (h.method === "roads") {
+    return "Counts the crashes police marked as at an intersection, related to one or in a roundabout, and placed within 250 feet of the middle of " +
+      `this one. Only from ${h.all_from} on: before that, too many crashes at intersections have no map point.`;
   }
   return h.method === "point"
     ? "Counts crashes MassDOT placed on this intersection's point on the map (\"At Intersection\"). Crashes it placed by " +

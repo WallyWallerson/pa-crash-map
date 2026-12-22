@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "md" | "nh" | "ri" | "or" | "ca";
+  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "md" | "nh" | "ri" | "or" | "co" | "ca";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -39,11 +39,14 @@ export type UsState = {
   ruleChange?: { year: number; text: string; underTotals?: boolean }; // underTotals: also say it under the totals
   moreRuleChanges?: { year: number; text: string }[]; // for a state with more than one
   typeNote?: string; // said under the "type of crash" chart, when the state changed its list of types
+  weatherNote?: string; // the same for the weather
+  /** Some years have too few map points (poorlyMapped() in stats.ts), and not evenly: hexagons would make some towns look safer than
+   *  they are, so whole towns are colored then. Says it in words, next to anything that counts crashes around one spot. */
+  mapGaps?: string;
   /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
   words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
-  /** Whole towns are colored instead of hexagons, because many crashes have no map point (decisions 92 and 142). */
+  /** Whole towns are colored instead of hexagons, because many crashes have no map point (decisions 92 and 156). */
   towns?: boolean;
-  mapGaps?: string; // said where only crashes with a map point are shown or counted, when many have none
   undercount?: string; // said next to every total and comparison, when some police departments don't report every crash
   openNote?: string; // what is still missing in the years marked *, if that's more than the last few reports
   mapOnly?: string; // only on the all-states map, no page of its own: the part of that map the state picker opens
@@ -389,6 +392,57 @@ export const STATES: Record<UsState["key"], UsState> = {
       { year: 2021, text: "ODOT counts far more people as seriously injured from 2021 on, and its documents don't say why. So don't compare serious injuries with earlier years." },
     ],
   },
+  co: {
+    key: "co", name: "Colorado", agency: "CDOT", agencyLong: "Colorado Department of Transportation (CDOT)",
+    dataDir: "data/co", tilesDir: "tiles/co",
+    bounds: [[-109.07, 36.99], [-102.04, 41.01]],
+    measures: ["crashes", "deaths", "serious_injuries"],
+    injurySql: "serious_injury_count",
+    // the worst injury in the crash, from CDOT's counts of people for each (pipeline/build_co.py)
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatal Injury (K)"] },
+      serious: { label: "Serious injury", values: ["Suspected Serious Injury (A)"] },
+      injury: { label: "Other injury", values: ["Suspected Minor Injury (B)", "Possible Injury (C)"] },
+      none: { label: "No one hurt", values: ["No Apparent Injury (O)"] },
+    },
+    // Only filters whose yearly numbers run on smoothly across 2021, when CDOT's columns and words changed (decision 143).
+    flags: ["pedestrian", "bicycle", "motorcycle", "hvy_truck_related", "alcohol_related", "drowsy", "deer_related", "elk_related", "moose_related",
+      "animal_related", "overturned", "intersection", "interstate", "urban", "rural", "wet_road", "icy_road", "snow_slush_road", "dark"],
+    codeFilters: {
+      dark: { sql: "illumination in ('Dark - Lighted', 'Dark - Unlighted')", title: "Lighting was dark: with lights or without" },
+      rural: { sql: "urban = 0", title: "CDOT gives no city or town for the crash" },
+    },
+    // what each filter counts: pipeline/co_values.csv
+    flagWords: {
+      pedestrian: { title: "Hitting a pedestrian was one of the harmful things that happened" },
+      bicycle: { title: "Hitting a bicycle was one of the harmful things that happened" },
+      motorcycle: { title: "One of the first two vehicles was a motorcycle. The data only describes two vehicles per crash" },
+      hvy_truck_related: { label: "Truck or bus", title: "One of the first two vehicles was a truck over 10,000 pounds or a bus" },
+      alcohol_related: { title: "Police suspected alcohol for a driver, pedestrian or bicyclist in the crash. It doesn't mean over the legal limit" },
+      drowsy: { title: "Police listed one of the first two drivers as asleep or tired" },
+      deer_related: { title: "The wild animal in the crash was a deer or a fawn" },
+      elk_related: { title: "The wild animal in the crash was an elk" },
+      moose_related: { title: "The wild animal in the crash was a moose" },
+      animal_related: { label: "Any wild animal", title: "Hitting a wild animal was one of the harmful things that happened" },
+      overturned: { title: "Rolling over was one of the harmful things that happened" },
+      intersection: { title: "At an intersection, related to one, or in a roundabout" },
+      urban: { label: "In a city or town", title: "CDOT gives a city or town for the crash" },
+      rural: { label: "Outside towns", title: "CDOT gives no city or town for the crash" },
+      icy_road: { title: "Ice on the road" },
+    },
+    compareCounties: ["Denver", "El Paso"],
+    crnHeading: "",
+    hotspots: true, // pipeline/hotspots_co.py
+    miles: false, // no official county table for all roads (docs/co/DATA_NOTES.md)
+    ruleChange: { year: 2021, text: "From 2021 on, CDOT's data has other columns and other words. Crashes, deaths and serious injuries run on without a jump, " +
+      "but details like the weather and the type of crash were written down differently before and after." },
+    typeNote: "CDOT's list of crash types changed in 2021. Many types kept their name, but some were split or merged (\"Tree/Shrubbery\" became \"Tree\"), " +
+      "so types can't be compared well across that year.",
+    weatherNote: "CDOT's words for the weather changed in 2021. Before, there was one word for snow, sleet and hail, and none for clear or cloudy. In early 2021, " +
+      "\"Sleet or Hail\" was also used for ordinary snow.",
+    mapGaps: "From 2009 to 2011 and in 2021, a quarter to a third of Colorado's crashes have no map point, and in some cities half of them. " +
+      "So a spot can look safer in those years than it was. Since 2023, over 90% have a point.",
+  },
   // One statewide file from the California Highway Patrol, with the reports of every police department (docs/ca/DATA_NOTES.md).
   ca: {
     key: "ca", name: "California", agency: "CHP", agencyLong: "California Highway Patrol (CHP)",
@@ -423,11 +477,11 @@ export const STATES: Record<UsState["key"], UsState> = {
     },
     compareCounties: ["Riverside", "San Bernardino"],
     crnHeading: "", noVehicles: true,
-    hotspots: false, // too many map points are missing in the biggest cities (decision 145)
+    hotspots: false, // too many map points are missing in the biggest cities (decision 159)
     miles: true, milesSource: "Caltrans' yearly California Public Road Data",
     towns: true,
     mapGaps: "Many crashes in California have no map point: about 1 in 4 since 2022, and more before. In Los Angeles and San Diego it's over " +
-      "4 in 10, and in Oakland, San Francisco and Sacramento over half.",
+      "4 in 10, and in Oakland, San Francisco and Sacramento over half. Those crashes have no dot, and they aren't counted around a spot.",
     undercount: "Some California police departments, like San Diego's, send in almost no crashes without injuries. So California has more crashes than shown " +
       "here, and its totals can't be compared well with another state's or between cities.",
     openNote: "Many of those crashes don't say yet how many people were killed or hurt, so deaths and injuries are too low.",

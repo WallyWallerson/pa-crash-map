@@ -49,7 +49,7 @@ California's file has them, but not every police department sends them in. This 
 
 ## Map points
 
-Under 80% in every year, so the site colors whole cities (and the rest of each county) instead of hexagons, like New York (decisions 92 and 142). Only crashes with a real point have a dot.
+Under 80% in every year, so the site colors whole cities (and the rest of each county) instead of hexagons, like New York (decisions 92 and 156). Only crashes with a real point have a dot.
 Nothing was guessed from street names. The Highway Patrol's crashes nearly all have a point; many cities' crashes don't. With a point in 2022-2026: Los Angeles 55%, San Diego 57%, Oakland 41%,
 Sacramento 35%, San Francisco 34%. A point more than 3 km outside the crash's own county counts as wrong (2,200 to 12,600 a year).
 
@@ -133,7 +133,7 @@ Percent of crashes with a usable point, by county:
 
 ## What the data can't support
 
-- Hexagons, hot spots and before/after a road change: too many missing map points, and different shares per year and city (decision 145).
+- Hexagons, hot spots and before/after a road change: too many missing map points, and different shares per year and city (decision 159).
 - Filters for motorcycles, trucks, drivers' ages, seat belts and distraction: only in the files about people and vehicles. School buses: police nearly stopped marking them in 2025.
 - Fair comparisons of *all* crashes between cities or with other states.
 

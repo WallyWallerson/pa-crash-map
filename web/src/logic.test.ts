@@ -4,12 +4,12 @@ import { finderUrl, readMatches } from "./address";
 import { countyName, crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
 import { STATES, csvColumns, inState, listName, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
-import { colorBreaks, findPlace, legendLabels, sumTable, toCsv, twoPlaces } from "./stats";
+import { colorBreaks, findPlace, legendLabels, poorlyMapped, sumTable, toCsv, twoPlaces } from "./stats";
 import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
 import { PART_BYTES, readParts } from "./tiles";
 import { hexBoundary, hexFlatKm2 } from "./hexgrid";
-import { dotLayer, hexLegendLabels, hexShapes, outlineBox, townShapes, townValues, unfinishedNote } from "./look";
+import { dotLayer, hexShapes, outlineBox, townName, unfinishedNote } from "./look";
 import { OUTLINES, REGIONS } from "./outlines";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
 import { milesDriven, milesRate, perMiles, perPeople, personYears, placePeople, rateText, roundRate, statePeople, type People } from "./rates";
@@ -543,10 +543,11 @@ describe("Maine", () => {
     expect(columns(STATES.va)).toContain("vehicle_count");
     expect(columns(STATES.md)).not.toContain("weather1"); // nor Maryland's: it has no weather
   });
-  test("moose is a filter in Vermont and Maine only, and any animal only in Maine and California", () => {
+  test("moose is a filter in Vermont, Maine and Colorado, any animal in the last two and California, and elk only in Colorado", () => {
     const having = (flag: string) => Object.values(STATES).filter((us) => us.flags.includes(flag)).map((us) => us.key);
-    expect(having("moose_related")).toEqual(["vt", "me"]);
-    expect(having("animal_related")).toEqual(["me", "ca"]);
+    expect(having("moose_related")).toEqual(["vt", "me", "co"]);
+    expect(having("animal_related")).toEqual(["me", "co", "ca"]);
+    expect(having("elk_related")).toEqual(["co"]);
   });
   test("a hot spot explains MaineDOT's own number, not Virginia's 250 feet", () => {
     const rule = spotRule({ from: 2022, to: 2026, all_from: 2016, radius_m: 0, method: "primary", spots: [] });
@@ -659,21 +660,41 @@ describe("Oregon", () => {
   });
 });
 
+describe("Colorado", () => {
+  const byYear = { columns: ["year", "crashes", "deaths", "serious_injuries", "fatal_crashes", "not_on_map"],
+    rows: [[2020, 1000, 1, 1, 1, 139], [2021, 1000, 1, 1, 1, 242], [2022, 1000, 1, 1, 1, 159], [2023, 1000, 1, 1, 1, 75]] };
+  test("whole towns are colored when under 80% of the chosen years' crashes have a map point", () => {
+    expect(poorlyMapped(byYear, [2021])).toBe(true);
+    expect(poorlyMapped(byYear, [2021, 2022])).toBe(true); // 79.95%
+    expect(poorlyMapped(byYear, [2020, 2021, 2022])).toBe(false);
+    expect(poorlyMapped(byYear, [])).toBe(false); // no data for these years
+  });
+  test("a town's name says its county, and Denver is its own", () => {
+    expect(townName({ name: "Outside a town", county: "Adams" })).toBe("Outside a town, Adams County");
+    expect(townName({ name: "Denver", county: "Denver" })).toBe("Denver");
+    expect(countyName("Denver, City and County")).toBe("Denver, City and County");
+  });
+  test("road names keep their capitals", () => {
+    expect(titleCase("I-70 EB OFF RAMP & CR 18E")).toBe("I-70 EB Off Ramp & CR 18E");
+    expect(titleCase("14TH ST SE")).toBe("14th St SE");
+    expect(titleCase("MILL CR RD")).toBe("Mill Cr Rd"); // here it's "creek"
+  });
+  test("has its own page in the West, its own filters, and no crash numbers", () => {
+    const co = stateFromSearch("?state=co");
+    expect([co.key, REGIONS.West.includes(co.key)]).toEqual(["co", true]);
+    expect(whereSql(parseState("?state=co&flags=elk_related,dark,distracted&sev=killed", [2025, 2026], co), co))
+      .toBe("severity in ('Fatal Injury (K)') and elk_related = 1 and illumination in ('Dark - Lighted', 'Dark - Unlighted')");
+    expect(csvColumns(co).map((c) => c[0])).not.toContain("crn");
+    expect(inState(co, [-104.99, 39.74])).toBe(true); // Denver
+    expect(new URL(finderUrl("200 E Colfax Ave, Denver", co, "x")).searchParams.get("address")).toBe("200 E Colfax Ave, Denver, CO");
+  });
+  test("its hot spots say why they start in 2024", () => {
+    expect(spotRule({ from: 2024, to: 2026, all_from: 2024, radius_m: 76, method: "roads", spots: [] })).toContain("Only from 2024 on: before that, too many crashes at intersections have no map point");
+  });
+});
+
 describe("California (colored towns, patchy reports)", () => {
   const ca = STATES.ca;
-  const square = (code: string, km2: number) => ({ type: "Feature" as const, properties: { code, name: code, county: "Kern", km2, c2024: 9 }, geometry: { type: "Point" as const, coordinates: [0, 0] } });
-  const totals = new Map([["Big", { crashes: 1000, deaths: 5, serious_injuries: 0, injuries: 20 }]]);
-  const shapes = townShapes({ type: "FeatureCollection", features: [square("Big", 1000), square("Empty", 50)] }, totals);
-
-  test("a town carries its real numbers, and one without crashes has 0, not nothing", () => {
-    expect(shapes.features.map((f) => f.properties!.crashes)).toEqual([1000, 0]);
-    expect(shapes.features[0].properties).toMatchObject({ name: "Big", county: "Kern", deaths: 5 });
-  });
-  test("color steps are per 100 km², and a big area weighs more", () => {
-    expect(townValues(shapes, "crashes")).toEqual([...Array(10).fill(100), 0]);
-    expect(hexLegendLabels([5, 20], true)).toEqual(["under 5", "5–19", "20 or more"]); // a town can have fewer than 1 per 100 km²
-    expect(hexLegendLabels([5, 20])[0]).toBe("1–4");
-  });
   test("filters use the data's own words and columns; no hot spots, crash numbers or vehicles", () => {
     const s = parseState("?flags=fog,highway,dark,motorcycle&sev=killed,serious", YEARS, ca);
     expect(whereSql(s, ca)).toBe("severity in ('Fatal') and fog = 1 and highway = 1 and illumination in ('Dark (street lights)', 'Dark (no street lights)', 'Dark (street lights not working)')");

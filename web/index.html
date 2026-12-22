@@ -6,12 +6,12 @@
     <title>Keystone Crash Map: every reported crash in Pennsylvania</title>
     <!-- The plain address opens all states (decision 84). Any settings or map position = a link to one state. -->
     <script>if (!location.search && !location.hash) location.replace("both.html");</script>
-    <meta name="description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, California and Oregon, and of fatal crashes in New Hampshire and Rhode Island, from public data. A student project." />
+    <meta name="description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, Oregon, Colorado and California, and of fatal crashes in New Hampshire and Rhode Island, from public data. A student project." />
     <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
     <link rel="canonical" href="https://keystone-crash-map.pages.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine, California and Oregon" />
-    <meta property="og:description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, California and Oregon, and of fatal crashes in New Hampshire and Rhode Island, from public data." />
+    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine, Oregon, Colorado and California" />
+    <meta property="og:description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, Oregon, Colorado and California, and of fatal crashes in New Hampshire and Rhode Island, from public data." />
     <meta property="og:url" content="https://keystone-crash-map.pages.dev/" />
     <meta property="og:image" content="https://keystone-crash-map.pages.dev/share.png" />
     <meta property="og:image:width" content="1200" />
@@ -201,6 +201,15 @@
         federal law (Title 23, United States Code, Section 409), this crash information can't be used as evidence in a lawsuit for damages about the
         place where a crash happened.
       </p>
+      <p data-us="co">
+        This map shows every crash in the <a href="https://www.codot.gov/safety/traffic-safety/data-analysis/crash-data" target="_blank" rel="noopener">public crash listings</a>
+        of the Colorado Department of Transportation (CDOT) from <span class="about-years"></span>. It is a student project,
+        <strong>not an official Colorado website</strong>. The states record crashes differently, so their numbers aren't always comparable.
+      </p>
+      <p data-us="co">
+        <strong>CDOT's note:</strong> CDOT keeps this data to improve traffic safety, and it is protected under federal law (Title 23, United States Code,
+        Section 407). CDOT calls its 2026 data "preliminary and rough", and may still correct every year since 2021.
+      </p>
       <p data-us="ca">
         This map uses the "California Crash Reporting System (CCRS)", the
         <a href="https://data.ca.gov/dataset/ccrs" target="_blank" rel="noopener">public crash data</a> of the California Highway Patrol (CHP), from
@@ -250,6 +259,12 @@
       <p data-us="or">
         Oregon asks drivers for a report when someone was killed or hurt, or when the damage is more than $2,500. Before 2018, that was $1,500. So there are
         fewer crashes without injuries since then, and years before and after 2018 can't be compared.
+      </p>
+
+      <h3 data-us="co">Which crashes are in the data</h3>
+      <p data-us="co">
+        The state's crash records, without those on private property and without "counter reports", which people file
+        themselves. This site shows every crash in them.
       </p>
 
       <h3 data-us="vt">Which crashes are in the data</h3>
@@ -369,6 +384,20 @@
         <li data-us="me">Crash rates: per 10,000 people a year (U.S. Census Bureau population). A year that isn't over counts only for the part
           the data covers. Places with few people, like most unorganized areas, can swing a lot by chance.</li>
         <li data-us="me">A few crashes at exactly 12:00 AM may be ones where the time wasn't known: more of them were in daylight than in the minutes after midnight.</li>
+        <li data-us="co">Colorado's files have no crash number that stays the same from the first year to the last, so none is shown. In the files before 2021,
+          rows that are exactly the same are counted as one crash (302 rows in 14 years).</li>
+        <li data-us="co">Crashes without a map point are not spread evenly. From 2009 to 2011 and in 2021 they are a quarter to a third of all crashes, and about half in
+          some cities, because only city streets and county roads miss them. When under 80% of the crashes in the chosen years have a point, the map colors
+          whole towns instead of hexagons: every crash names its county and, inside a town, its town.</li>
+        <li data-us="co">Six police departments wrote times without AM or PM for part of 2021 to 2024, among them the ones of Colorado Springs, Grand Junction, Broomfield and
+          Fountain. Those crashes count as "no recorded hour". So do crashes at 0:00 before 2021: half of them were in daylight, so it meant "unknown".</li>
+        <li data-us="co">Denver and Broomfield are a city and a county at once. They are counted once, and stand in the list of counties. Places without a town
+          government, like Highlands Ranch, are listed as "Outside a town" in their county.</li>
+        <li data-us="co">The data describes only the first two vehicles of a crash, so the filters for motorcycles, trucks and buses, alcohol and tiredness miss a few. Filters for
+          speeding, distraction, drugs, seat belts and hit-and-run aren't offered, because they can't be followed from before 2021 to after.</li>
+        <li data-us="co">The hot spots only use 2024 and later, because before that too many crashes at intersections have no map point.</li>
+        <li data-us="co">Crash rates: per 10,000 people a year (U.S. Census Bureau population). A year that isn't over counts only for the part the data covers. Places with
+          few people, like small mountain towns with many visitors, can have a high rate that says little about the people who live there.</li>
         <li><span id="about-missing"></span></li>
         <li><span id="about-hour"></span></li>
         <li data-us="pa">Totals here can differ slightly from PennDOT's yearly <em>Crash Facts</em> booklets, which are made on a
@@ -381,7 +410,7 @@
       <h3>No personal information</h3>
       <p>
         The public crash data has no names, license plates or birth dates, and this site never adds any. For
-        Massachusetts, Virginia, Vermont, Maryland and California, house numbers and police report numbers are left out on purpose, and for Maine police report numbers. For California, the files about the people in each crash were never downloaded. A crash card only shows when, where,
+        Massachusetts, Virginia, Vermont, Maryland and California, house numbers and police report numbers are left out on purpose, and for Maine police report numbers, and for Colorado house numbers. For California, the files about the people in each crash were never downloaded. A crash card only shows when, where,
         how bad, and what kind of crash.
       </p>
 

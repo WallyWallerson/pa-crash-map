@@ -1,0 +1,323 @@
+field,cdot_word,our_word
+collision_type,REAR-END,Rear-End
+collision_type,BROADSIDE,Broadside
+collision_type,SIDESWIPE SAME DIRECTION,Sideswipe Same Direction
+collision_type,SIDESWIPE OPPOSITE DIRECTION,Sideswipe Opposite Direction
+collision_type,PARKED MOTOR VEHICLE,Parked Motor Vehicle
+collision_type,APPROACH TURN,Approach Turn
+collision_type,OVERTAKING TURN,Overtaking Turn
+collision_type,HEAD-ON,Head-On
+collision_type,WILD ANIMAL,Wild Animal
+collision_type,DOMESTIC ANIMAL,Domestic Animal
+collision_type,OVERTURNING/ROLLOVER,Overturning/Rollover
+collision_type,PEDESTRIAN,Pedestrian
+collision_type,FENCE,Fence
+collision_type,SIGN,Sign
+collision_type,CURB,Curb
+collision_type,CONCRETE HIGHWAY BARRIER,Concrete Highway Barrier
+collision_type,LIGHT POLE/UTILITY POLE,Light Pole/Utility Pole
+collision_type,EMBANKMENT,Embankment
+collision_type,TREE,Tree
+collision_type,DITCH,Ditch
+collision_type,LARGE ROCKS OR BOULDER,Large Rocks or Boulder
+collision_type,VEHICLE DEBRIS OR CARGO,Vehicle Debris or Cargo
+collision_type,OTHER NON-COLLISION,Other Non-Collision
+collision_type,CABLE RAIL,Cable Rail
+collision_type,WALL OR BUILDING,Wall or Building
+collision_type,DELINEATOR/MILEPOST,Delineator/Milepost
+collision_type,TRAFFIC SIGNAL POLE,Traffic Signal Pole
+collision_type,MAILBOX,Mailbox
+collision_type,ELECTRICAL/UTILITY BOX,Electrical/Utility Box
+collision_type,GROUND,Ground
+collision_type,BARRICADE,Barricade
+collision_type,CRASH CUSHION/TRAFFIC BARREL,Crash Cushion/Traffic Barrel
+collision_type,CULVERT OR HEADWALL,Culvert or Headwall
+collision_type,BRIDGE STRUCTURE (NOT OVERHEAD),Bridge Structure (Not Overhead)
+collision_type,BRIDGE STRUCTURE,Bridge Structure
+collision_type,OVERHEAD STRUCTURE (NOT BRIDGE),Overhead Structure (Not Bridge)
+collision_type,OVERHEAD STRUCTURE (BRIDGE),Overhead Structure (Bridge)
+collision_type,RAILROAD CROSSING EQUIPMENT,Railroad Crossing Equipment
+collision_type,FELL FROM MOTOR VEHICLE,Fell from Motor Vehicle
+collision_type,SCHOOL AGE TO/FROM SCHOOL,School Age To/From School
+collision_type,"IMMERSION, FULL OR PARTIAL","Immersion, Full or Partial"
+collision_type,BRIDGE RAIL,Bridge Rail
+collision_type,CRASH CUSHION,Crash Cushion
+collision_type,DELINEATOR POST,Delineator Post
+collision_type,BARRICADE/TRAFFIC BARRIER,Barricade/Traffic Barrier
+collision_type,ROAD MAINTENANCE EQUIPMENT,Road Maintenance Equipment
+collision_type,RAILWAY VEHICLE,Railway Vehicle
+collision_type,TREE/SHRUBBERY,Tree/Shrubbery
+collision_type,CURB/RAISED MEDIAN,Curb/Raised Median
+collision_type,UNKNOWN,Unknown
+collision_type,SIDESWIPE (SAME DIRECTION),Sideswipe Same Direction
+collision_type,SIDESWIPE (OPPOSITE DIRECTION),Sideswipe Opposite Direction
+collision_type,OVERTURNING,Overturning/Rollover
+collision_type,BICYCLE,Bicycle
+collision_type,BICYCLE/MOTORIZED BICYCLE,Bicycle
+collision_type,GUARD RAIL,Guardrail
+collision_type,GUARDRAIL FACE,Guardrail
+collision_type,GUARDRAIL END,Guardrail
+collision_type,LIGHT/UTILITY POLE,Light Pole/Utility Pole
+collision_type,EMBANKMENT CUT/FILL SLOPE,Embankment
+collision_type,CONCRETE BARRIER,Concrete Highway Barrier
+collision_type,LARGE BOULDERS OR ROCKS,Large Rocks or Boulder
+collision_type,VEHICLE CARGO/DEBRIS,Vehicle Debris or Cargo
+collision_type,WALL/BUILDING,Wall or Building
+collision_type,CULVERT/HEADWALL,Culvert or Headwall
+collision_type,OTHER FIXED OBJECT,Other Fixed Object
+collision_type,OTHER FIXED OBJECT (DESCRIBE IN NARRATIVE),Other Fixed Object
+collision_type,INVOLVING OTHER OBJECT,Other Object
+collision_type,OTHER NON-FIXED OBJECT DESCRIBE IN NARRATIVE),Other Object
+collision_type,OTHER NON-FIXED OBJECT (DESCRIBE IN NARRATIVE),Other Object
+weather1,NONE,No Adverse Weather
+weather1,RAIN,Rain
+weather1,FOG,Fog
+weather1,DUST,Dust
+weather1,WIND,Wind
+weather1,UNKNOWN,Unknown
+weather1,CLEAR,Clear
+weather1,CLOUDY,Cloudy
+weather1,SNOW,Snow
+weather1,BLOWING SNOW,Blowing Snow
+weather1,SLEET OR HAIL,Sleet or Hail
+weather1,FREEZING RAIN OR FREEZING DRIZZLE,Freezing Rain or Freezing Drizzle
+weather1,SNOW/SLEET/HAIL,"Snow, Sleet or Hail"
+illumination,DAYLIGHT,Daylight
+illumination,DAWN OR DUSK,Dawn or Dusk
+illumination,DARK-LIGHTED,Dark - Lighted
+illumination,DARK - LIGHTED,Dark - Lighted
+illumination,DARK-UNLIGHTED,Dark - Unlighted
+illumination,DARK - UNLIGHTED,Dark - Unlighted
+illumination,UNKNOWN,Unknown
+road_condition,DRY,Dry
+road_condition,WET,Wet
+road_condition,ICY,Icy
+road_condition,SNOWY,Snowy
+road_condition,SLUSHY,Slushy
+road_condition,MUDDY,Muddy
+road_condition,FOREIGN MATERIAL,Foreign Material
+road_condition,SAND/GRAVEL,Sand/Gravel
+road_condition,ROTO-MILLED,Roto-Milled
+road_condition,UNKNOWN,Unknown
+road_condition,DRY W/VIS ICY ROAD TREATMENT,Dry
+road_condition,DRY W/VISIBLE ICY ROAD TREATMENT,Dry
+road_condition,WET W/VIS ICY ROAD TREATMENT,Wet
+road_condition,WET W/VISIBLE ICY ROAD TREATMENT,Wet
+road_condition,ICY W/VIS ICY ROAD TREATMENT,Icy
+road_condition,ICY W/VISIBLE ICY ROAD TREATMENT,Icy
+road_condition,SNOWY W/VIS ICY ROAD TREATMENT,Snowy
+road_condition,SNOWY W/VISIBLE ICY ROAD TREATMENT,Snowy
+road_condition,SLUSHY W/VIS ICY ROAD TREATMENT,Slushy
+road_condition,SLUSHY W/VISIBLE ICY ROAD TREATMENT,Slushy
+system,INTERSTATE,interstate
+system,INTERSTATE HIGHWAY,interstate
+system,CITY STREET,
+system,STATE HIGHWAY,
+system,COUNTY ROAD,
+system,FRONTAGE ROAD,
+system,UNKNOWN/PRIVATE,
+place,AT INTERSECTION,intersection
+place,INTERSECTION RELATED,intersection
+place,ROUNDABOUT,intersection
+place,NON-INTERSECTION,
+place,AT DRIVEWAY ACCESS,
+place,DRIVEWAY ACCESS RELATED,
+place,RAMP,
+place,RAMP-RELATED,
+place,IN ALLEY,
+place,ALLEY RELATED,
+place,PARKING LOT,
+place,EXPRESS/MANAGED/HOV LANE,
+place,CROSSOVER-RELATED,
+place,MID-BLOCK CROSSWALK,
+place,AUXILIARY LANE,
+place,RAILROAD CROSSING RELATED,
+place,SHARED-USE PATH OR TRAIL,
+place,UNKNOWN,
+animal,DEER,deer_related
+animal,FAWN,deer_related
+animal,ELK,elk_related
+animal,MOOSE,moose_related
+animal,UNKNOWN,
+animal,BEAR,
+animal,ANTELOPE,
+animal,COYOTE,
+animal,CATTLE,
+animal,RACCOON,
+animal,LION,
+animal,SHEEP,
+animal,HORSE,
+animal,FOX,
+animal,RABBIT,
+animal,TURKEY,
+animal,BIRD,
+animal,EAGLE,
+animal,GOOSE,
+animal,OTHER,
+animal,BOBCAT,
+animal,OWL,
+animal,HAWK,
+animal,GOAT,
+animal,BEAVER,
+animal,PORCUPINE,
+animal,PHEASANT,
+animal,BADGER,
+vehicle,MOTORCYCLE,motorcycle
+vehicle,TRUCK GVW > 10K/BUSSES > 15 PEOPLE,hvy_truck_related
+vehicle,NON-SCHOOL BUS < 15 PEOPLE,hvy_truck_related
+vehicle,SCHOOL BUS < 15 PEOPLE,hvy_truck_related
+vehicle,"MEDIUM/HEAVY TRUCKS, GVWR/GCWR 16,001 OR OVER",hvy_truck_related
+vehicle,"MEDIUM/HEAVY TRUCKS, GVWR/GCWR 10,001 OR OVER",hvy_truck_related
+vehicle,TRANSIT BUS,hvy_truck_related
+vehicle,SCHOOL BUS (ALL SCHOOL BUSES),hvy_truck_related
+vehicle,NON-SCHOOL BUS (NINE OCCUPANTS OR MORE INCLUDING DRIVER) IN COMMERCE,hvy_truck_related
+vehicle,PASSENGER CAR/VAN,
+vehicle,PASSENGER CAR/VAN W/TRAILER,
+vehicle,SUV,
+vehicle,SUV W/TRAILER,
+vehicle,PICKUP TRUCK/UTILITY VAN,
+vehicle,PICKUP TRUCK/UTILITY VAN W/TRAILER,
+vehicle,HIT & RUN - UNKNOWN,
+vehicle,OTHER - SEE REPORT,
+vehicle,BICYCLE,
+vehicle,MOTORIZED BICYCLE,
+vehicle,MOTOR HOME,
+vehicle,FARM EQUIPMENT,
+vehicle,UNKNOWN,
+vehicle,PASSENGER CAR/PASSENGER VAN,
+vehicle,OTHER VEHICLE TYPE (DESCRIBE IN NARRATIVE),
+vehicle,WORKING VEHICLE/EQUIPMENT,
+vehicle,OFF HIGHWAY VEHICLE/ATV,
+vehicle,LOW SPEED VEHICLE,
+vehicle,AUTOCYCLE,
+vehicle,HEAVY TRAIN,
+vehicle,LIGHT RAIL,
+vehicle,SNOWMOBILE,
+vehicle,PASSENGER CAR/PASSENGER VAN WITH TRAILER - RET,
+vehicle,PICKUP TRUCK/UTILITY VAN WITH TRAILER - RET,
+vehicle,SUV WITH TRAILER - RET,
+alcohol,ALCOHOL INVOLVED,alcohol_related
+alcohol,ALCOHOL/DRUGS,alcohol_related
+alcohol,YES - OBSERVED,alcohol_related
+alcohol,YES - SFST,alcohol_related
+alcohol,YES - OTHER METHOD,alcohol_related
+alcohol,YES - PRELIMINARY BREATH TEST,alcohol_related
+alcohol,NO IMPAIRMENT SUSPECTED,
+alcohol,RX/MEDICATION/DRUGS,
+alcohol,NO - OBSERVED,
+alcohol,NO - SFST,
+alcohol,NO - OTHER METHOD,
+alcohol,NO - PRELIMINARY BREATH TEST,
+alcohol,UNKNOWN,
+factor,ASLEEP AT WHEEL,drowsy
+factor,DRIVER FATIGUE,drowsy
+factor,ASLEEP OR FATIGUED,drowsy
+factor,ASLEEP AT THE WHEEL,drowsy
+factor,NO APPARENT CONTRIBUTING FACTOR,
+factor,UNKNOWN,
+factor,DRIVER PREOCCUPIED,
+factor,DRIVER INEXPERIENCE,
+factor,DRIVER UNFAMILIAR WITH AREA,
+factor,DISTRACTED BY PASSENGER,
+factor,ILLNESS,
+factor,DRIVER EMOTIONALLY UPSET,
+factor,EVADING LAW ENFORCEMENT OFFICER,
+factor,PHYSICAL DISABILITY,
+factor,NOT OBSERVED,
+factor,LOOKED/DID NOT SEE,
+factor,OTHER FACTOR (DESCRIBE IN NARRATIVE),
+factor,AGGRESSIVE DRIVING,
+factor,DISTRACTED - OTHER INTERIOR,
+factor,DISTRACTED - OTHER EXTERIOR,
+factor,AGE/DRIVER ABILITY,
+factor,DISTRACTED/OTHER OCCUPANT,
+factor,MEDICAL,
+factor,SUN GLARE,
+factor,DISTRACTED - MANIPULATING ELECTRONIC DEVICE,
+factor,DISTRACTED/OTHER,
+factor,DISTRACTED - MANIPULATING VEHICLE CONTROL,
+factor,DISTRACTED - EATING/DRINKING,
+factor,"DUI, DWAI, DUID",
+factor,DISTRACTED - TALKING ON PHONE/HOLDING,
+factor,DISTRACTED/CELL PHONE,
+factor,DISTRACTED - SMOKING,
+factor,DISTRACTED - TALKING ON PHONE/ HANDS FREE,
+factor,DISTRACTED/RADIO,
+event,APPROACH TURN,
+event,BARRICADE,
+event,BARRICADE/TRAFFIC BARRIER,
+event,BICYCLE,bicycle
+event,BICYCLE/MOTORIZED BICYCLE,bicycle
+event,BRIDGE RAIL,
+event,BRIDGE STRUCTURE,
+event,BRIDGE STRUCTURE (NOT OVERHEAD),
+event,BROADSIDE,
+event,CABLE RAIL,
+event,CONCRETE BARRIER,
+event,CONCRETE HIGHWAY BARRIER,
+event,CRASH CUSHION,
+event,CRASH CUSHION/TRAFFIC BARREL,
+event,CULVERT OR HEADWALL,
+event,CULVERT/HEADWALL,
+event,CURB,
+event,CURB/RAISED MEDIAN,
+event,DELINEATOR POST,
+event,DELINEATOR/MILEPOST,
+event,DITCH,
+event,DOMESTIC ANIMAL,
+event,ELECTICAL/UTILITY BOX,
+event,ELECTRICAL/UTILITY BOX,
+event,EMBANKMENT,
+event,EMBANKMENT CUT/FILL SLOPE,
+event,FELL FROM MOTOR VEHICLE,
+event,FENCE,
+event,FRONT TO FRONT,
+event,FRONT TO REAR,
+event,FRONT TO SIDE,
+event,GROUND,
+event,GUARD RAIL,
+event,GUARDRAIL END,
+event,GUARDRAIL FACE,
+event,HEAD-ON,
+event,"IMMERSION, FULL OR PARTIAL",
+event,INVOLVING OTHER OBJECT,
+event,LARGE BOULDERS OR ROCKS,
+event,LARGE ROCKS OR BOULDER,
+event,LIGHT POLE/UTILITY POLE,
+event,LIGHT/UTILITY POLE,
+event,MAILBOX,
+event,OTHER FIXED OBJECT,
+event,OTHER FIXED OBJECT (DESCRIBE IN NARRATIVE),
+event,OTHER NON-COLLISION,
+event,OTHER NON-FIXED OBJECT (DESCRIBE IN NARRATIVE),
+event,OTHER NON-FIXED OBJECT DESCRIBE IN NARRATIVE),
+event,OVERHEAD STRUCTURE (BRIDGE),
+event,OVERHEAD STRUCTURE (NOT BRIDGE),
+event,OVERTAKING TURN,
+event,OVERTURNING,overturned
+event,OVERTURNING/ROLLOVER,overturned
+event,PARKED MOTOR VEHICLE,
+event,PEDESTRIAN,pedestrian
+event,RAILROAD CROSSING EQUIPMENT,
+event,RAILWAY VEHICLE,
+event,REAR TO REAR,
+event,REAR TO SIDE,
+event,REAR-END,
+event,ROAD MAINTENANCE EQUIPMENT,
+event,SCHOOL AGE TO/FROM SCHOOL,
+event,SIDE TO SIDE-OPPOSITE DIRECTION,
+event,SIDE TO SIDE-SAME DIRECTION,
+event,SIDESWIPE (OPPOSITE DIRECTION),
+event,SIDESWIPE (SAME DIRECTION),
+event,SIDESWIPE OPPOSITE DIRECTION,
+event,SIDESWIPE SAME DIRECTION,
+event,SIGN,
+event,TRAFFIC SIGNAL POLE,
+event,TREE,
+event,TREE/SHRUBBERY,
+event,UNKNOWN,
+event,VEHICLE CARGO/DEBRIS,
+event,VEHICLE DEBRIS OR CARGO,
+event,WALL OR BUILDING,
+event,WALL/BUILDING,
+event,WILD ANIMAL,animal_related

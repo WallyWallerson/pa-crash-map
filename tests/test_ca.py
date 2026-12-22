@@ -91,8 +91,6 @@ def test_the_site_files(tmp_path):
     summaries_ca.write_all(tmp_path / "ca.parquet", out, census=None)
     year = json.loads((out / "by_year.json").read_text())
     assert dict(zip(year["columns"], year["rows"][0])) == {"year": 2024, "crashes": 3, "deaths": 1, "injuries": 0, "fatal_crashes": 1, "not_on_map": 1, "not_counted_yet": 1}
-    town = json.loads((out / "by_town.json").read_text())
-    assert [dict(zip(town["columns"], r)) for r in town["rows"]] == [{"year": 2024, "municipality": "Fresno", "crashes": 3, "deaths": 1, "injuries": 0}]
     crashes = (out / "crashes" / "2024.parquet").as_posix()
     columns = {r[0] for r in duckdb.sql(f"describe select * from '{crashes}'").fetchall()}
     assert not {"police", "highway_patrol", "cross_street", "r5"} & columns
