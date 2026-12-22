@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "me";
+  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "me" | "nh";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -38,7 +38,9 @@ export type UsState = {
   ruleChange?: { year: number; text: string; underTotals?: boolean }; // underTotals: also say it under the totals
   /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
   words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
-  mapOnly?: boolean; // only on the all-states map, no page of its own
+  mapOnly?: string; // only on the all-states map, no page of its own: the part of that map the state picker opens
+  /** Its file only has fatal crashes: dots from far out instead of hexagons, and "not published" instead of a total. */
+  fatalOnly?: boolean;
 };
 
 export const STATES: Record<UsState["key"], UsState> = {
@@ -110,7 +112,7 @@ export const STATES: Record<UsState["key"], UsState> = {
       none: { label: "No one hurt", values: ["none"] },
     },
     flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: false,
-    mapOnly: true,
+    mapOnly: "#6.2/42.9/-75.8",
   },
   ct: {
     key: "ct", name: "Connecticut", agency: "CTDOT", agencyLong: "Connecticut Department of Transportation (CTDOT) and University of Connecticut",
@@ -241,7 +243,21 @@ export const STATES: Record<UsState["key"], UsState> = {
     ruleChange: { year: 2023, text: "On October 25, 2023, Maine raised the damage a crash without injuries needs to be counted from $1,000 to $2,000. " +
       "So years before and after that aren't counted exactly the same way." },
   },
+  // Only on the all-states map, and only fatal crashes: New Hampshire publishes no file with every crash (docs/nh/DATA_NOTES.md).
+  nh: {
+    key: "nh", name: "New Hampshire", agency: "U.S. NHTSA (FARS)", agencyLong: "U.S. National Highway Traffic Safety Administration (NHTSA), FARS",
+    dataDir: "data/nh", tilesDir: "tiles/nh",
+    bounds: [[-72.56, 42.69], [-70.60, 45.31]],
+    measures: ["crashes", "deaths", "injuries"],
+    injurySql: "nonfatal_injury_count",
+    severityGroups: { killed: { label: "Someone killed", values: ["killed"] } },
+    flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: false,
+    mapOnly: "#7/44/-71.6", fatalOnly: true,
+  },
 };
+
+/** The state's name, plus what it leaves out, for lists where it stands next to states that show every crash. */
+export const listName = (us: UsState) => (us.fatalOnly ? `${us.name} (fatal crashes only)` : us.name);
 
 /** Which state the address asks for. Anything else (or nothing) means Pennsylvania, so old links keep working. */
 export const stateFromSearch = (search: string): UsState =>

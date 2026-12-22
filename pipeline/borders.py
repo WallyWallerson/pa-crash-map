@@ -5,7 +5,7 @@ Run from the project folder:   python -m pipeline.borders        (once; again on
 - borders.geojson: the lines drawn over the hexagons.
 - hexcuts/r5..r7.json, in each state's folder: the hexagons on that state's edge, cut at its outline, one file per hexagon
   size. hexcuts_all/: the same for the all-states map, where hexagons stay whole between two states and are only cut at the
-  outer edge and at New York.
+  outer edge, at New York and at New Hampshire.
 The cuts come from the outlines and the grid alone, not from the crashes, so new crash data doesn't change them.
 
 From the Census' 2020 county shapes (the file pipeline/places.py downloads), which stop at the water. The background map has
@@ -22,8 +22,9 @@ from pipeline.summaries import _write
 
 WEB_DATA = Path("web/public/data")
 COUNTIES = "cb_2020_us_county_500k"
-STATES = {"42": "pa", "36": "ny", "09": "ct", "25": "ma", "10": "de", "51": "va", "23": "me"}  # Census number -> the site's name for it (usStates.ts)
+STATES = {"42": "pa", "36": "ny", "09": "ct", "25": "ma", "10": "de", "51": "va", "23": "me", "33": "nh"}  # Census number -> the site's name for it (usStates.ts)
 # Folder -> the states whose hexagons it cuts. New York has none: its towns are shaded instead (decision 92).
+# New Hampshire has none either: it only shows fatal crashes, as dots.
 CUTS = {"hexcuts": ["42"], "ct/hexcuts": ["09"], "ma/hexcuts": ["25"], "de/hexcuts": ["10"],
         "va/hexcuts": ["51"], "me/hexcuts": ["23"], "hexcuts_all": ["42", "09", "25", "10", "51", "23"]}
 

@@ -113,31 +113,43 @@ def write_towns(raw: Path = RAW, out: Path = WEB_DATA, folder: Path = CENSUS) ->
     return years
 
 
+def _read(raw: Path, name: str) -> str:
+    return f"""(select *, parse_filename(filename)[{len(name) + 2}:{len(name) + 5}]::int as year from
+        read_csv('{(raw / f"{name}_*.csv.gz").as_posix()}', all_varchar = true, header = true, filename = true))"""
+
+
+def _street(a: str, b: str) -> str:
+    return f"nullif(concat_ws(' & ', nullif(trim({a}), ''), nullif(trim({b}), '')), '')"
+
+
+def fars_sql(raw: Path) -> str:
+    """The federal file's fatal crashes under our own column names. New Hampshire uses this too (build_nh.py)."""
+    word = lambda c: f"case when {c} ilike '%unknown%' or {c} ilike 'not reported' or {c} ilike 'the first harmful%' then null else {c} end"  # noqa: E731
+    number = lambda c, top: f"case when try_cast({c} as int) between 0 and {top} then {c}::int end"  # noqa: E731  (99 = unknown)
+    return f"""select 'U.S. NHTSA (FARS)' as source, year, ST_CASE as crn, try_cast(LATITUDE as double) as lat, try_cast(LONGITUD as double) as lon,
+               {number('MONTH', 12)} as month, {number('DAY_WEEK', 7)} as day_of_week, {number('HOUR', 23)} as hour, {_street('TWAY_ID', 'TWAY_ID2')} as street,
+               array_to_string(list_transform(string_split(trim(regexp_replace(COUNTYNAME, '\\(.*', '')), ' '), lambda x: x[1] || lower(x[2:])), ' ') as county,
+               null as municipality, FATALS::int as fatal_count, 0 as nonfatal_injury_count, VE_TOTAL::int as vehicle_count,
+               {word('MAN_COLLNAME')} as collision_type, {word('WEATHERNAME')} as weather1, {word('LGT_CONDNAME')} as illumination
+        from {_read(raw, 'fars')}"""
+
+
 def export_points(years: list[int], raw: Path = RAW, out: Path = POINTS, web: Path = WEB_DATA) -> list[Path]:
     """One CSV per year with the crashes that have a map point, and labels.json with the words on their cards."""
     out.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect()
-    read = lambda name: f"""(select *, parse_filename(filename)[{len(name) + 2}:{len(name) + 5}]::int as year from
-        read_csv('{(raw / f"{name}_*.csv.gz").as_posix()}', all_varchar = true, header = true, filename = true))"""  # noqa: E731
-    street = lambda a, b: f"nullif(concat_ws(' & ', nullif(trim({a}), ''), nullif(trim({b}), '')), '')"  # noqa: E731
-    word = lambda c: f"case when {c} ilike '%unknown%' or {c} ilike 'not reported' or {c} ilike 'the first harmful%' then null else {c} end"  # noqa: E731
-    number = lambda c, top: f"case when try_cast({c} as int) between 0 and {top} then {c}::int end"  # noqa: E731  (99 = unknown)
     con.sql(f"""create table points as
         select 'NYPD' as source, year, collision_id as crn, try_cast(latitude as double) as lat, try_cast(longitude as double) as lon,
                month::int as month, dow::int + 1 as day_of_week,  -- New York City's Sunday is 0, ours is 1
-               try_cast(split_part(crash_time, ':', 1) as int) as hour, {street('on_street_name', 'cross_street_name')} as street,
+               try_cast(split_part(crash_time, ':', 1) as int) as hour, {_street('on_street_name', 'cross_street_name')} as street,
                null as county,
                case borough {' '.join(f"when '{b.upper()}' then '{b}'" for b in BOROUGHS.values())} else 'New York City' end as municipality,
                coalesce(try_cast(number_of_persons_killed as int), 0) as fatal_count,
                coalesce(try_cast(number_of_persons_injured as int), 0) as nonfatal_injury_count, null::int as vehicle_count,
                null as collision_type, null as weather1, null as illumination
-        from {read('nyc')}
+        from {_read(raw, 'nyc')}
         union all
-        select 'U.S. NHTSA (FARS)', year, ST_CASE, try_cast(LATITUDE as double), try_cast(LONGITUD as double),
-               {number('MONTH', 12)}, {number('DAY_WEEK', 7)}, {number('HOUR', 23)}, {street('TWAY_ID', 'TWAY_ID2')},
-               array_to_string(list_transform(string_split(trim(regexp_replace(COUNTYNAME, '\\(.*', '')), ' '), lambda x: x[1] || lower(x[2:])), ' '),
-               null, FATALS::int, 0, VE_TOTAL::int, {word('MAN_COLLNAME')}, {word('WEATHERNAME')}, {word('LGT_CONDNAME')}
-        from {read('fars')} where COUNTY not in {CITY_COUNTIES}""")
+        {fars_sql(raw)} where COUNTY not in {CITY_COUNTIES}""")
     con.sql("delete from points where lat is null or lat not between 40.4 and 45.1 or lon not between -79.8 and -71.8")  # 0 and 99 = unknown
     files = []
     for year in years:

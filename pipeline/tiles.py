@@ -70,27 +70,28 @@ def linux_path(path: Path, via_wsl: bool) -> str:
 
 
 TIPPECANOE_OPTIONS = [
-    "--force", "--quiet", "-l", "crashes", "-Z", str(MIN_ZOOM), "-z", str(MAX_ZOOM),
+    "--force", "--quiet", "-l", "crashes", "-z", str(MAX_ZOOM),
     "-r1",  # keep EVERY crash at every zoom (tippecanoe normally drops points to save space)
     "--no-feature-limit", "--no-tile-size-limit",  # never drop; measured Dec 2026: biggest tile 75 KB (2025, zoom 13)
     "-T", "crn:string", "-T", "street:string", "-T", "stories:string",  # crn stays text so it matches the crash files
 ]
 
 
-def build_tiles(points: list[Path], tippecanoe: list[str], out: Path = TILES) -> list[Path]:
+def build_tiles(points: list[Path], tippecanoe: list[str], out: Path = TILES, first_zoom: int = MIN_ZOOM) -> list[Path]:
+    options = [*TIPPECANOE_OPTIONS, "-Z", str(first_zoom)]
     out.mkdir(parents=True, exist_ok=True)
     via_wsl = tippecanoe[0] == "wsl"
     made = []
     for csv in points:
         target = out / f"{csv.stem}.pmtiles"
         if not via_wsl:
-            subprocess.run(tippecanoe + ["-o", str(target), *TIPPECANOE_OPTIONS, str(csv)], check=True)
+            subprocess.run(tippecanoe + ["-o", str(target), *options, str(csv)], check=True)
         else:
             # WSL is very slow with files on the Windows drive (3 minutes per year instead of 3 seconds),
             # so copy the CSV into Linux's own /tmp, make the tiles there, then move the result back.
             work = f"/tmp/pa-crash-{csv.stem}"
             steps = [["cp", linux_path(csv, True), f"{work}.csv"],
-                     ["tippecanoe", "-o", f"{work}.pmtiles", *TIPPECANOE_OPTIONS, f"{work}.csv"],
+                     ["tippecanoe", "-o", f"{work}.pmtiles", *options, f"{work}.csv"],
                      ["mv", f"{work}.pmtiles", linux_path(target, True)],
                      ["rm", f"{work}.csv"]]
             subprocess.run(["wsl", "-e", "sh", "-c", " && ".join(shlex.join(s) for s in steps)], check=True)
