@@ -4,6 +4,7 @@ The crash data names the county but no town, so build_de.py looks up each crash'
 Delaware isn't in any city or town. Those crashes are "Outside a town", one place per county: the Census has the number of
 people there too (its "balance of county" rows). A few towns lie in two counties (Milford, Smyrna): places.json names the
 county that holds most of their land.
+Utah works the same way and uses this file too, with its own Census number (`state`).
 """
 
 import csv
@@ -14,6 +15,7 @@ from pathlib import Path
 from pipeline.places import CENSUS, _box, _connect, by_year, download
 from pipeline.places_ma import COUNTIES_ZIP, POPULATION, plain_name
 
+TOWNS_YEAR = {"49": 2024}  # the year of the town borders, 2020 if not named: Utah has two cities that are newer (Erda and Lake Point)
 OUTSIDE = "Outside a town"
 
 
@@ -23,11 +25,12 @@ def outside(county: str) -> str:
 
 
 def shapes(folder: Path = CENSUS, state: str = "10"):
-    """state: 10 = Delaware, 08 = Colorado. A database with tables `towns` (name, fips, county, geom) and `counties` (name, fips, geom)."""
+    """state: 10 = Delaware, 08 = Colorado, 49 = Utah. A database with tables `towns` (name, fips, county, geom) and `counties` (name, fips, geom)."""
     download(folder)
-    towns_zip = f"cb_2020_{state}_place_500k.zip"
+    year = TOWNS_YEAR.get(state, 2020)
+    towns_zip = f"cb_{year}_{state}_place_500k.zip"
     if not (folder / towns_zip).exists():
-        url = f"https://www2.census.gov/geo/tiger/GENZ2020/shp/{towns_zip}"
+        url = f"https://www2.census.gov/geo/tiger/GENZ{year}/shp/{towns_zip}"
         print(f"Downloading {url}")
         urllib.request.urlretrieve(url, folder / towns_zip)
     con = _connect()

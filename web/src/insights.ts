@@ -130,8 +130,9 @@ export function initInsights(ctx: Ctx) {
   const RATE_SOURCES = "Population: U.S. Census Bureau (the April 2020 count, then its yearly estimates; years before 2020 " +
     "use the 2020 count, years after the last estimate use that one)." +
     (US.miles ? ` Miles driven: ${US.milesSource}, all public roads in each county${US.counties ? " or city" : ""}, ${milesSpan}.` : "") +
-    (share < 1 ? ` ${newest} isn't over: rates count ${Math.round(share * 100)}% of that year, the part that had passed when the ` +
-      "data was downloaded. Its latest crashes may still be missing, so its rate can still be a little low." : "");
+    (share < 1 ? (US.stopped ? ` ${newest} is not complete: rates count ${Math.round(share * 100)}% of that year, because ${US.stopped}.`
+      : ` ${newest} isn't over: rates count ${Math.round(share * 100)}% of that year, the part that had passed when the ` +
+      "data was downloaded. Its latest crashes may still be missing, so its rate can still be a little low.") : "");
 
   // ----- tabs -----
   for (const t of tabs) {

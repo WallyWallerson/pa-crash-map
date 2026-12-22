@@ -2,9 +2,9 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, with Delaware, Maryland, Connecticut, Virginia, Vermont, Maine, Oregon, Colorado and California (colored by town), joined by New York (towns, and dots where a public map point exists) and by New Hampshire and Rhode Island (fatal crashes only); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt`, `?state=me`, `?state=or`, `?state=co` and `?state=ca` open one state with its filters, charts and stories.
+together, with Delaware, Maryland, Connecticut, Virginia, Vermont, Maine, Oregon, Colorado, Utah and California (colored by town), joined by New York (towns, and dots where a public map point exists) and by New Hampshire and Rhode Island (fatal crashes only); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt`, `?state=me`, `?state=or`, `?state=co`, `?state=ut` and `?state=ca` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, Oregon, Colorado, California, and the fatal crashes of New Hampshire and Rhode Island).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, Oregon, Colorado, Utah, California, and the fatal crashes of New Hampshire and Rhode Island).
 
 ## Where the data comes from (free, no account)
 
@@ -220,7 +220,7 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
-## New York, New Hampshire, Rhode Island, Connecticut, Delaware, Virginia, Vermont, Maine, Maryland, Oregon, Colorado and California
+## New York, New Hampshire, Rhode Island, Connecticut, Delaware, Virginia, Vermont, Maine, Maryland, Oregon, Colorado, Utah and California
 
 New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 ```
@@ -292,7 +292,14 @@ python -m pipeline.summaries_co
 python -m pipeline.tiles_co
 ```
 Windows: the same with `python -X utf8 -m`, for example `python -X utf8 -m pipeline.build_co`.
-
+Utah (`docs/ut/DATA_NOTES.md`), `?state=ut`. `miles_ut` is only for a new year of miles:
+```
+python -m pipeline.download_ut
+python -m pipeline.miles_ut
+python -m pipeline.build_ut
+python -m pipeline.summaries_ut
+python -m pipeline.tiles_ut
+```
 California (`docs/ca/DATA_NOTES.md`), `?state=ca`. `miles_ca` is only for a new year of miles (save Caltrans' PDF first, see the file):
 ```
 python -m pipeline.download_ca

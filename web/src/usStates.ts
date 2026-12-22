@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "md" | "nh" | "ri" | "or" | "co" | "ca";
+  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "md" | "nh" | "ri" | "or" | "co" | "ut" | "ca";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -45,6 +45,8 @@ export type UsState = {
   mapGaps?: string;
   /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
   words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
+  /** Why the newest year isn't complete, for a state that has stopped adding crashes to its public file. */
+  stopped?: string;
   /** Whole towns are colored instead of hexagons, because many crashes have no map point (decisions 92 and 156). */
   towns?: boolean;
   undercount?: string; // said next to every total and comparison, when some police departments don't report every crash
@@ -324,6 +326,52 @@ export const STATES: Record<UsState["key"], UsState> = {
       "but details like lighting were written down a little differently before and after." },
     typeNote: "Maryland's list of crash types changed on January 1, 2024. Older crashes use other words than newer ones (\"Same Direction Rear End\" " +
       "and \"Front to Rear\"), so types can't be compared across that date.",
+  },
+  ut: {
+    key: "ut", name: "Utah", agency: "UDOT", agencyLong: "Utah Department of Transportation (UDOT)",
+    dataDir: "data/ut", tilesDir: "tiles/ut",
+    bounds: [[-114.06, 36.99], [-109.04, 42.01]],
+    measures: ["crashes", "deaths", "serious_injuries"],
+    injurySql: "serious_injury_count",
+    // UDOT's own words (pipeline/ut_values.csv)
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatal"] },
+      serious: { label: "Serious injury", values: ["Suspected Serious Injury"] },
+      injury: { label: "Other injury", values: ["Suspected Minor Injury", "Possible Injury"] },
+      none: { label: "No one hurt", values: ["No Injury/PDO"] },
+    },
+    // Not offered: hit and run, work zone, commercial vehicle. Their yearly numbers jump, and UDOT doesn't say why (decision 150).
+    flags: ["pedestrian", "bicycle", "motorcycle", "train", "transit", "young_driver", "mature_driver", "speeding_related", "impaired", "distracted",
+      "drowsy", "unbelted", "wild_animal", "lane_departure", "overturned", "intersection", "interstate", "curved_road", "wet_road", "icy_road",
+      "snow_slush_road", "dark"],
+    codeFilters: { dark: { sql: "illumination in ('Dark - Lighted', 'Dark - Not Lighted', 'Dark - Unknown Lighting')",
+      title: "Lighting was dark: with lights, without lights, or unknown lighting" } },
+    // shortened from UDOT's "Rollup Definitions" (docs/ut/DATA_NOTES.md)
+    flagWords: {
+      motorcycle: { title: "A motorcycle, scooter or moped was involved" },
+      train: { title: "A freight train, light rail train or passenger train was involved" },
+      transit: { title: "A school bus, city bus, coach, other bus, light rail train or passenger train was involved" },
+      young_driver: { label: "Driver 15–19", title: "Any driver who was 15 to 19 years old" },
+      mature_driver: { label: "Driver 65+", title: "Any driver who was 65 or older" },
+      speeding_related: { title: "A driver was over the speed limit, or too fast for the conditions" },
+      impaired: { title: "A driver's test was positive for alcohol or drugs. UDOT calls this \"DUI / Impaired\"" },
+      distracted: { title: "UDOT marks the crash as having a distracted driver" },
+      drowsy: { title: "A driver was drowsy, asleep or fatigued" },
+      unbelted: { title: "Someone in a car, van or truck wore no seatbelt" },
+      wild_animal: { title: "A wild animal was hit at some point in the crash. The data doesn't say which animal" },
+      lane_departure: { label: "Left the lane", title: "A vehicle ran off the road, or crossed the middle of it" },
+      intersection: { title: "Where roads meet, at a roundabout, or where a ramp meets a road" },
+      icy_road: { title: "Ice on the road" },
+    },
+    compareCounties: ["Salt Lake", "Utah"],
+    stopped: "UDOT's public file stops on August 4, 2025",
+    crnHeading: "udot_crash_id",
+    hotspots: true, // pipeline/hotspots_ut.py
+    miles: true, milesSource: "UDOT",
+    ruleChange: { year: 2019, text: "On May 14, 2019, Utah raised the damage a crash without injuries needs to be reported from $1,500 to $2,500. " +
+      "So years before and after that aren't counted exactly the same way." },
+    typeNote: "Some types changed a lot from year to year: head-on crashes went from 1,341 in 2018 to 597 in 2021 and 963 in 2024, and most \"Unknown\" types are " +
+      "in 2019 to 2021. UDOT doesn't say why, so it may be how they were written down.",
   },
   // Only on the all-states map, and only fatal crashes: New Hampshire publishes no file with every crash (docs/nh/DATA_NOTES.md).
   nh: {

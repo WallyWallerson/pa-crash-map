@@ -176,6 +176,7 @@ export function unfinishedNote(us: UsState, unfinished: number[], s: { from: num
   const open = unfinished.filter((y) => y >= s.from && y <= s.to);
   const rule = us.ruleChange?.underTotals && s.to >= us.ruleChange.year ? ` ${us.ruleChange.text}` : "";
   return (!open.length ? "" : us.key === "pa" ? ` *${open[0]} is preliminary.`
+    : us.stopped ? ` *${open[0]} is not complete: ${us.stopped}.`
     : ` *${yearsText({ from: open[0], to: open[open.length - 1] })} still being updated by ${us.agency}.${us.openNote ? ` ${us.openNote}` : ""}`) + rule;
 }
 
@@ -192,7 +193,7 @@ export function showCrashCards(map: MapLibreMap, popup: Popup, features: MapGeoJ
   let index = 0;
   const render = () => {
     const f = crashes[index], from = source(f);
-    const card = crashCard(from.codes, f.properties as CrashProps, from.year, from.unfinished, from.us.agency, !!from.us.mapOnly || from.us.crnHeading !== "");
+    const card = crashCard(from.codes, f.properties as CrashProps, from.year, from.unfinished, from.us.agency, !!from.us.mapOnly || from.us.crnHeading !== "", from.us.stopped);
     const box = el("div", { className: "card" });
     if (crashes.length > 1) {
       const arrow = (text: string, label: string, step: number) => {

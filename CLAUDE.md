@@ -46,12 +46,13 @@ python -m pipeline.summaries_md # Maryland, after downloading by hand (docs/md/D
 python -m pipeline.download_vt # then summaries_vt (runs build_vt first), tiles_vt: Vermont (miles_vt: only for a new year of miles)
 python -m pipeline.download_me # then build_me, summaries_me, tiles_me: Maine
 python -m pipeline.download_or # then summaries_or (runs build_or first), tiles_or: Oregon
+python -m pipeline.download_ut # then build_ut, summaries_ut, tiles_ut: Utah (miles_ut: only for a new year of miles)
 python -m pipeline.download_ri ; python -m pipeline.build_ri   # Rhode Island (fatal crashes only, all-states map only)
 python -m pipeline.download_co # then build_co, summaries_co, tiles_co: Colorado
 python -m pipeline.download_ca # then build_ca, summaries_ca, tiles_ca: California (miles_ca: only for a new Caltrans PDF)
 python -m pipeline.borders     # the states' outlines, and hexagons cut to fit them (borders.geojson, hexcuts/); only when a state is added
 python -m pipeline.outlines    # the state picker's drawing (web/src/outlines.ts); already holds all 50 states
-pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; VT: tests/test_vt.py; Maine: tests/test_me.py; MD: tests/test_md.py; New Hampshire: tests/test_nh.py; Rhode Island: tests/test_ri.py; Oregon: tests/test_or.py; Colorado: tests/test_co.py; California: tests/test_ca.py
+pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; VT: tests/test_vt.py; Maine: tests/test_me.py; MD: tests/test_md.py; New Hampshire: tests/test_nh.py; Rhode Island: tests/test_ri.py; Oregon: tests/test_or.py; Colorado: tests/test_co.py; Utah: tests/test_ut.py; California: tests/test_ca.py
 ```
 
 Website (from `web/`, or use `npm --prefix web ...` from the root):
@@ -95,7 +96,7 @@ through `fresh()`, which adds a `?v=<build tag>`. Without it, a browser can run 
 after a publish. Keep using `fresh()` for any new file the site loads.
 
 **States.** The plain address forwards to `both.html` (all states, map only, decision 84). `index.html` shows one state:
-`?state=pa`, `de`, `md`, `ct`, `ma`, `va`, `vt`, `me`, `or`, `co` or `ca`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
+`?state=pa`, `de`, `md`, `ct`, `ma`, `va`, `vt`, `me`, `or`, `co`, `ut` or `ca`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
 - **Connecticut (`ct`)** counts crashes, not people (`words` in `usStates.ts`): never write "deaths" for it (decisions 91, 95).
 - **Delaware (`de`)** counts crashes too, has no crash numbers (`crnHeading: ""`), streets or hot spots, and a `ruleChange` note (decisions 102, 103).
 - **Virginia (`va`)**: "county" means a county or an independent city, and the names say which (`countyName()` in `card.ts`). Before 2025-07 and
@@ -111,6 +112,8 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 - The all-states map opens on the eastern states; a button jumps to the western ones and back (decision 139).
 - **Colorado (`co`)** counts people. CDOT said its data may be used (decision 147). Its columns changed in 2021: check `docs/co/DATA_NOTES.md` before using a
   field on both sides. In years with too few map points whole towns are colored instead of hexagons (`poorlyMapped()`, decision 142). Denver and Broomfield are counties, counted once.
+- **Utah (`ut`)** counts people. UDOT's file stopped on August 4, 2025 (`stopped` in `usStates.ts`), and December 31 is missing in every year. UDOT said yes
+  (decisions 148-154, `docs/ut/DATA_NOTES.md`). It uses Delaware's town code (`places_de.py`) and Vermont's hot spot code.
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - **New Hampshire (`nh`)** is `mapOnly` and `fatalOnly`: only FARS' fatal crashes, as dots from every zoom, no hexagons. Its other crashes are
   "not published", never 0 (decision 129). `download_ny.fars()` and `build_ny.fars_sql()` are shared with New York.

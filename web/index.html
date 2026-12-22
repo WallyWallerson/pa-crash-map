@@ -6,12 +6,12 @@
     <title>Keystone Crash Map: every reported crash in Pennsylvania</title>
     <!-- The plain address opens all states (decision 84). Any settings or map position = a link to one state. -->
     <script>if (!location.search && !location.hash) location.replace("both.html");</script>
-    <meta name="description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, Oregon, Colorado and California, and of fatal crashes in New Hampshire and Rhode Island, from public data. A student project." />
+    <meta name="description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, Oregon, Colorado, Utah and California, and of fatal crashes in New Hampshire and Rhode Island, from public data. A student project." />
     <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
     <link rel="canonical" href="https://keystone-crash-map.pages.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine, Oregon, Colorado and California" />
-    <meta property="og:description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, Oregon, Colorado and California, and of fatal crashes in New Hampshire and Rhode Island, from public data." />
+    <meta property="og:title" content="Keystone Crash Map: Virginia to Maine, Oregon, Colorado, Utah and California" />
+    <meta property="og:description" content="A free map of traffic crashes in Virginia, Maryland, Delaware, Pennsylvania, New York, Connecticut, Massachusetts, Vermont, Maine, Oregon, Colorado, Utah and California, and of fatal crashes in New Hampshire and Rhode Island, from public data." />
     <meta property="og:url" content="https://keystone-crash-map.pages.dev/" />
     <meta property="og:image" content="https://keystone-crash-map.pages.dev/share.png" />
     <meta property="og:image:width" content="1200" />
@@ -210,6 +210,16 @@
         <strong>CDOT's note:</strong> CDOT keeps this data to improve traffic safety, and it is protected under federal law (Title 23, United States Code,
         Section 407). CDOT calls its 2026 data "preliminary and rough", and may still correct every year since 2021.
       </p>
+      <p data-us="ut">
+        This map shows the police-reported crashes in the
+        <a href="https://central.udot.utah.gov/central/rest/services/TrafficAndSafety/Crash_Locations/MapServer" target="_blank" rel="noopener">public crash data</a>
+        of the Utah Department of Transportation (UDOT) from <span class="about-years"></span>. It is a student project,
+        <strong>not an official Utah website</strong>. The states record crashes differently, so their numbers aren't always comparable.
+      </p>
+      <p data-us="ut">
+        <strong>UDOT's warning:</strong> the data is for information only, and must be checked in the field before it is used on a project. UDOT
+        doesn't promise that it is accurate, complete or useful.
+      </p>
       <p data-us="ca">
         This map uses the "California Crash Reporting System (CCRS)", the
         <a href="https://data.ca.gov/dataset/ccrs" target="_blank" rel="noopener">public crash data</a> of the California Highway Patrol (CHP), from
@@ -265,6 +275,13 @@
       <p data-us="co">
         The state's crash records, without those on private property and without "counter reports", which people file
         themselves. This site shows every crash in them.
+      </p>
+
+      <h3 data-us="ut">Which crashes are in the data</h3>
+      <p data-us="ut">
+        Utah law asks for a police report when someone was killed or hurt, or when the damage looks like $2,500 or more. Before May 14, 2019, that
+        was $1,500. UDOT's public file stopped changing in August 2025, so 2025 ends on August 4. It also has no crashes on December 31 in any year, and
+        2020 has 1,242 fewer crashes (2%) than Utah's official total. UDOT doesn't say why.
       </p>
 
       <h3 data-us="vt">Which crashes are in the data</h3>
@@ -352,7 +369,7 @@
           which this site doesn't use.</li>
         <li data-us="or">Crash rates: per 10,000 people a year (U.S. Census Bureau population). There are none per mile driven, because ODOT's miles by county only
           count state highways. Places with few people, like small towns, can swing a lot by chance.</li>
-        <li>Each crash is counted once, <span data-us="pa">by its crash number, </span><span data-us="ct">by its crash number, </span><span data-us="ma">by its crash number, </span><span data-us="va">by its crash number, </span><span data-us="me">by its crash number, </span><span data-us="md">by its report number, </span><span data-us="or">by its crash number, </span>however many vehicles or people were in it.</li>
+        <li>Each crash is counted once, <span data-us="pa">by its crash number, </span><span data-us="ct">by its crash number, </span><span data-us="ma">by its crash number, </span><span data-us="va">by its crash number, </span><span data-us="me">by its crash number, </span><span data-us="ut">by its crash number, </span><span data-us="md">by its report number, </span><span data-us="or">by its crash number, </span>however many vehicles or people were in it.</li>
         <li data-us="ma">MassDOT doesn't count seriously injured people separately, so Massachusetts shows all injured
           people together, and some Pennsylvania filters (like speeding or alcohol) aren't offered.</li>
         <li>Crashes are placed where they happened. People in them may live somewhere else, so "per person" numbers
@@ -398,6 +415,15 @@
         <li data-us="co">The hot spots only use 2024 and later, because before that too many crashes at intersections have no map point.</li>
         <li data-us="co">Crash rates: per 10,000 people a year (U.S. Census Bureau population). A year that isn't over counts only for the part the data covers. Places with
           few people, like small mountain towns with many visitors, can have a high rate that says little about the people who live there.</li>
+        <li data-us="ut">The data names the county but no town. Towns come from each crash's map point and the Census Bureau's 2024 borders. Crashes that
+          aren't in any city or town are listed as "Outside a town" in their county.</li>
+        <li data-us="ut">There are no filters for hit and run, work zones and commercial trucks. UDOT's fields for them jump from one year to the
+          next, and UDOT doesn't say why.</li>
+        <li data-us="ut">A map point more than about 1 mile outside the crash's own county must be wrong, so that crash isn't on the map.</li>
+        <li data-us="ut">Too many crashes, mostly in 2018 and 2019, are at exactly 12:00 AM. That is probably how an unknown time was written down, so this site counts
+          them as "no recorded hour".</li>
+        <li data-us="ut">Crash rates: per 10,000 people a year (U.S. Census Bureau population, 2020 onward) and, for counties, per 100 million miles driven (UDOT,
+          2018 to 2024). 2025 counts only for the part the data covers. Places with few people, like small towns, can swing a lot by chance.</li>
         <li><span id="about-missing"></span></li>
         <li><span id="about-hour"></span></li>
         <li data-us="pa">Totals here can differ slightly from PennDOT's yearly <em>Crash Facts</em> booklets, which are made on a
@@ -410,7 +436,7 @@
       <h3>No personal information</h3>
       <p>
         The public crash data has no names, license plates or birth dates, and this site never adds any. For
-        Massachusetts, Virginia, Vermont, Maryland and California, house numbers and police report numbers are left out on purpose, and for Maine police report numbers, and for Colorado house numbers. For California, the files about the people in each crash were never downloaded. A crash card only shows when, where,
+        Massachusetts, Virginia, Vermont, Maryland and California, house numbers and police report numbers are left out on purpose, for Maine police report numbers, and for Colorado and Utah house numbers. For California, the files about the people in each crash were never downloaded. A crash card only shows when, where,
         how bad, and what kind of crash.
       </p>
 

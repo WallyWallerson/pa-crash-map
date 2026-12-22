@@ -18,9 +18,10 @@ export type Spot = {
  *  placed on the same intersection point. "node" (Virginia, pipeline/hotspots_va.py): VDOT's own number for each intersection.
  *  "distance" (Vermont, pipeline/hotspots_vt.py): every intersection crash within radius_m, whatever the street names.
  *  "primary" (Maine, pipeline/hotspots_me.py): MaineDOT's number for a whole intersection, however many corners it has.
+ *  "junction" (Utah, pipeline/hotspots_ut.py): like "distance", with a longer list.
  *  "near" (Maryland, pipeline/hotspots_md.py): like "distance", but around the middle of the corner's own street names.
  *  "roads" (Colorado, pipeline/hotspots_co.py): the same as "near". */
-export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point" | "node" | "distance" | "primary" | "near" | "roads"; spots: Spot[] };
+export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point" | "node" | "distance" | "junction" | "primary" | "near" | "roads"; spots: Spot[] };
 
 const feet = (h: Hotspots) => Math.round((h.radius_m * 3.281) / 50) * 50;
 
@@ -30,7 +31,7 @@ export function spotRule(h: Hotspots, agency = "PennDOT"): string {
     return "Counts the intersection crashes VDOT placed within 250 feet of this intersection, by its own number for it (the \"node\": " +
       "the nearest intersection on VDOT's map of all roads). Intersection crashes without that number aren't counted.";
   }
-  if (h.method === "distance") {
+  if (h.method === "distance" || h.method === "junction") {
     return `Counts the crashes police marked as at an intersection or a roundabout, within ${feet(h)} feet of this point. The name is the two ` +
       "streets police wrote most often there. Two intersections very close together can count as one.";
   }
@@ -85,7 +86,7 @@ export function spotCard(codes: Codes, h: Hotspots, s: Spot, unfinished: number[
   if (h.all_from < h.from) lines.push(`All years (${h.all_from}–${h.to}): ${plural(s.crashes_all_years, "crash", "crashes")}.`);
   const footer = [spotRule(h, us.agency)];
   const open = unfinished.filter((y) => y >= h.from && y <= h.to);
-  if (open.length) footer.push(`${open.length === 1 ? `${open[0]} data is` : `${open[0]}–${open[open.length - 1]} data are`} ` +
+  if (open.length) footer.push(us.stopped ? `${open[0]} is not complete: ${us.stopped}.` : `${open.length === 1 ? `${open[0]} data is` : `${open[0]}–${open[open.length - 1]} data are`} ` +
     `preliminary: ${us.agency} is still receiving reports.`);
   return { title: `Hot spot: ${name}`, lines, footer };
 }

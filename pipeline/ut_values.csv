@@ -1,0 +1,68 @@
+field,ut_value
+severity,No Injury/PDO
+severity,Possible Injury
+severity,Suspected Minor Injury
+severity,Suspected Serious Injury
+severity,Fatal
+weather1,Clear
+weather1,Cloudy
+weather1,Snowing
+weather1,Rain
+weather1,Unknown
+weather1,Blowing Snow
+weather1,"Fog, Smog"
+weather1,"Sleet, Hail"
+weather1,Severe Crosswinds
+weather1,"Blowing Sand, Soil, Dirt"
+illumination,Daylight
+illumination,Dark - Lighted
+illumination,Dark - Not Lighted
+illumination,Dusk
+illumination,Dawn
+illumination,Dark - Unknown Lighting
+illumination,Unknown
+road_condition,Dry
+road_condition,Wet
+road_condition,Snow
+road_condition,Ice
+road_condition,Slush
+road_condition,Unknown
+road_condition,"Water (standing, moving)"
+road_condition,"Sand, Dirt, Gravel"
+road_condition,Other
+road_condition,Mud
+road_condition,Oil
+collision_type,Front to Rear
+collision_type,Not Applicable / Single Vehicle
+collision_type,Angle
+collision_type,Sideswipe Same Direction
+collision_type,Parked Vehicle
+collision_type,Head On (front-to-front)
+collision_type,Sideswipe Opposite Direction
+collision_type,Unknown
+collision_type,Rear to Side
+collision_type,Other
+collision_type,Rear to Rear
+junction,No Special Feature/Junction
+junction,4-Leg Intersection
+junction,T-Intersection
+junction,Business Drive
+junction,Bridge (overpass/underpass)
+junction,Off-Ramp
+junction,Ramp Intersection With Crossroad
+junction,Farm/Residential Drive
+junction,On-Ramp
+junction,On-Ramp Merge Area
+junction,Roundabout
+junction,Off-Ramp Diverge Area
+junction,Other
+junction,5-Leg or More Intersection
+junction,Railroad Crossing
+junction,Y-Intersection
+junction,Crossover in Median
+junction,Bike/Ped Path Intersection
+junction,Unknown
+junction,Alley
+alignment,Straight
+alignment,Curve
+alignment,Unknown

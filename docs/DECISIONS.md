@@ -349,6 +349,19 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     table for all roads was found.
 147. CDOT said yes (told to us by the owner, 22 Dec 2026), so Colorado may be merged and published (ends the waiting in decision 141). The answer itself isn't on file here. The site
     names CDOT as the source and shows its note about the data.
+148. Utah (`ut`) is built, 2018-2025, from UDOT's public map service (docs/ut/DATA_NOTES.md). UDOT's words neither allow nor forbid reuse, so it stays on its branch
+    until UDOT says yes.
+149. UDOT's file stopped on August 4, 2025, though it says it is updated every night. Utah therefore says "2025 is not complete" (`stopped` in usStates.ts), never "still
+    being updated". December 31 is missing in every year, and the About text says so.
+150. Utah has no filters for hit and run, work zone, improper restraint and commercial vehicle: their yearly numbers jump without an explanation. "Alcohol or drugs" is one filter,
+    because UDOT has one field for both.
+151. A Utah hot spot is made Vermont's way (decision 121), with the 50-place list of the bigger states. Crashes at exactly midnight count as "no recorded hour". A point more than about
+    1 mile outside the crash's county isn't on the map, and towns come from the Census Bureau's 2024 borders.
+152. The all-states map opens on the newest years that every eastern state has, as before. A western state without some of them, like Utah, shows "–" there.
+153. Utah has five stories (pipeline/tours_ut.py), 2020-2024: wild animals, snow in the canyons, I-15, teenage drivers, and roads near the national parks. The first one says "wild animal"
+    and not "deer or elk", because the data doesn't name the animal.
+154. UDOT said yes (told to us by the owner, 22 Dec 2026), so Utah may be merged and published (ends the waiting in decision 148).
+    The answer itself isn't on file here. The site names UDOT as the source.
 155. California (`ca`) is built, 2016-2026, from the Highway Patrol's CCRS crash files on data.ca.gov (docs/ca/DATA_NOTES.md). The page says "Other (Public Domain)" and "No restrictions on
     public use", so it may be published. Only the Crashes files were downloaded, never the ones about people, and report numbers are thrown away before anything is saved.
 156. California has no hexagons: 53% to 78% of a year's crashes have a map point, and in San Francisco about a third. Its cities, and the rest of each county, are colored instead, like New York
@@ -358,6 +371,6 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 158. Some California police departments send in almost no crashes without injuries. The site says so next to every total and comparison (`undercount`), and that Los Angeles' numbers halved in 2021 (`ruleChange`).
 159. California has no hot spots and no before/after tool. Both need map points, and the biggest cities miss 4 to 7 of every 10. A ranking would leave out Los Angeles' and San Francisco's corners.
 160. On the all-states map California joins the western states behind the button (decision 139). A state without data for the chosen years says "no data" there
-    (it was "–", decision 130).
+    (it was "–", decisions 130 and 152).
 161. California's five stories (pipeline/tours_ca.py) use 2020-2024: valley fog, Los Angeles freeways by the hour, drunk or drugged driving, hit and run, and April 2020. No motorcycle story: the file
     doesn't say which vehicles were in a crash. No "first rain" story: it would need the exact dates, which aren't kept.

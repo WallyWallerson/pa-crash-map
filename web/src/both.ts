@@ -43,8 +43,9 @@ async function loadSide(us: UsState): Promise<Side> {
 }
 const SIDES = await Promise.all(Object.values(STATES).map(loadSide)).catch(cantStart);
 const YEARS = sharedYears(SIDES.map((s) => s.meta.years), 2);
-// It opens on years that every state has, so at first a color never means "fewer years of data".
-const START = defaultState(sharedYears(SIDES.map((s) => s.meta.years)));
+const isWest = ({ us }: Side) => REGIONS.West.includes(us.key);
+// It opens on years that every eastern state has, so at first a color never means "fewer years of data" there (decision 152).
+const START = defaultState(sharedYears(SIDES.filter((s) => !isWest(s)).map((s) => s.meta.years)));
 let state: State = parseState(location.search, YEARS, STATES.pa, START);
 /** The chosen years that this state has data for. */
 const yearsOf = (side: Side) => yearRange(state).filter((y) => side.meta.years.includes(y));
@@ -59,7 +60,6 @@ statePicker(null);
 
 // ---------- the map ----------
 // It opens on the eastern states. The western ones are far away, so a button jumps to them and back.
-const isWest = ({ us }: Side) => REGIONS.West.includes(us.key);
 const boxOf = (sides: Side[]) => sides.reduce((box, { us }) => box.extend(us.bounds), new LngLatBounds());
 const EAST = boxOf(SIDES.filter((s) => !isWest(s))), WEST = boxOf(SIDES.filter(isWest));
 const FIT = { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 };
