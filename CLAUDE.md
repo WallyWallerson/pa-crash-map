@@ -105,7 +105,7 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 - **Maryland (`md`)** counts crashes too. "County" means a county or Baltimore City, which isn't in Baltimore County. Its crash report changed on 2024-01-01: check
   `docs/md/DATA_NOTES.md` before using a field on both sides of that date (decisions 124-127). The State Police said yes (decision 128).
 - **Oregon (`or`)** counts people. Never read its tables about vehicles and people. A crash with `UNLOCT_FLG` = 1 has a made-up point: charts only, never the map. It has four breaks between
-  years (`moreRuleChanges`), and yes was -1 in 2017. Not merged or published until ODOT's terms are clear (decisions 133-138).
+  years (`moreRuleChanges`), and yes was -1 in 2017. ODOT said yes (decisions 133-138, 140).
 - The all-states map opens on the eastern states; a button jumps to the western ones and back (decision 139).
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - **New Hampshire (`nh`)** is `mapOnly` and `fatalOnly`: only FARS' fatal crashes, as dots from every zoom, no hexagons. Its other crashes are

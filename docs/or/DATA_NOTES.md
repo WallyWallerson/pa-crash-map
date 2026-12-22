@@ -1,7 +1,7 @@
 # Oregon data notes
 
-**Permission: not clear yet, so Oregon isn't merged or online (decision 133).** The data is public, free and needs no account, and nothing forbids using it.
-But no page of the Oregon Department of Transportation (ODOT) says in plain words that the crash data may be published again. What they do say, word for word:
+**Permission: ODOT said yes, as the owner reported on December 22, 2026 (decision 140). The reply itself is not on file here.** The data is public, free and needs no account, and nothing forbids using it.
+Before that answer, no page of the Oregon Department of Transportation (ODOT) was found that says in plain words that the crash data may be published again. What they do say, word for word:
 
 ODOT's crash data disclaimer (`Crash_Data_Disclaimers.pdf`):
 > The ODOT CAR Unit releases crash data to local and federal governments, private consultants, engineering firms, universities, law enforcement agencies, and
@@ -24,7 +24,7 @@ The general terms of Oregon.gov say "as is" and give no permission to use things
 
 Oregon law, ORS 276A.368(3), 2025: "All publishable data is in the public domain for purposes of applicable copyright laws." ORS 276A.350(4) calls "publishable data"
 "all data and datasets collected by a state agency", with exceptions. That is a strong hint, and the first text above expects people to "re-release" the data. Whether the law covers
-this data is for ODOT to say. Ask: ODOTTDSCrashRequestGroup@odot.oregon.gov.
+this data was for ODOT to say, so the owner asked. Contact: ODOTTDSCrashRequestGroup@odot.oregon.gov.
 
 ## The files
 - **2007-2021:** one zip per year with an ArcGIS geodatabase, on https://www.oregon.gov/odot/Data/Pages/GIS%20Data.aspx.

@@ -334,3 +334,5 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     Portland by the hour, and 2020.
 139. The all-states map still opens on the eastern states. A small button jumps to the western states and back (`EAST` and `REGIONS.West` in both.ts), and new western states join it by
     themselves. The share picture shows Oregon in its own box.
+140. ODOT said Oregon's data can be used (told to us by the owner, 22 Dec 2026), so Oregon may be merged and published (ends the waiting in decision 133).
+    The answer itself isn't on file here. The site names ODOT as the source and shows its disclaimer.

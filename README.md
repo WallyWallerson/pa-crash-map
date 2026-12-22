@@ -4,7 +4,7 @@ A free, public, interactive map of every reportable traffic crash in Pennsylvani
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
 together, with Delaware, Maryland, Connecticut, Virginia, Vermont and Maine, joined by New York (towns, and dots where a public map point exists) and by New Hampshire and Rhode Island (fatal crashes only); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt` and `?state=me` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, and the fatal crashes of New Hampshire and Rhode Island). Oregon is built but not online yet: its reuse terms aren't clear (`docs/or/DATA_NOTES.md`).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, and the fatal crashes of New Hampshire and Rhode Island). Oregon is built and may be published (decision 140), but isn't online yet.
 
 ## Where the data comes from (free, no account)
 
