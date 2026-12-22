@@ -278,7 +278,7 @@ python -m pipeline.miles_md
 python -m pipeline.summaries_md
 python -m pipeline.tiles_md
 ```
-Oregon (`docs/or/DATA_NOTES.md`), `?state=or`, not online yet; `summaries_or` also runs `build_or`:
+Oregon (`docs/or/DATA_NOTES.md`), `?state=or`; `summaries_or` also runs `build_or`:
 ```
 python -m pipeline.download_or
 python -m pipeline.summaries_or
