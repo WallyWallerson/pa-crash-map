@@ -48,7 +48,7 @@ python -m pipeline.download_me # then build_me, summaries_me, tiles_me: Maine
 python -m pipeline.download_ri ; python -m pipeline.build_ri   # Rhode Island (fatal crashes only, all-states map only)
 python -m pipeline.borders     # the states' outlines, and hexagons cut to fit them (borders.geojson, hexcuts/); only when a state is added
 python -m pipeline.outlines    # the state picker's drawing (web/src/outlines.ts); already holds all 50 states
-pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; VT: tests/test_vt.py; Maine: tests/test_me.py; MD: tests/test_md.py; New Hampshire: tests/test_nh.py
+pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; VT: tests/test_vt.py; Maine: tests/test_me.py; MD: tests/test_md.py; New Hampshire: tests/test_nh.py; Rhode Island: tests/test_ri.py
 ```
 
 Website (from `web/`, or use `npm --prefix web ...` from the root):
@@ -106,6 +106,8 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - **New Hampshire (`nh`)** is `mapOnly` and `fatalOnly`: only FARS' fatal crashes, as dots from every zoom, no hexagons. Its other crashes are
   "not published", never 0 (decision 129). `download_ny.fars()` and `build_ny.fars_sql()` are shared with New York.
+- **Rhode Island (`ri`)** works like New Hampshire, with the same code (`build_nh.run()`, `build_ri.py`). RIDOT's draft layer isn't used
+  (decisions 131 and 132, `docs/ri/DATA_NOTES.md`).
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
 - How to add a state, step by step: `docs/ADD_A_STATE.md`.
 - A new state needs its number in `borders.STATES` and `borders.CUTS`, or its hexagons don't load (decision 100).

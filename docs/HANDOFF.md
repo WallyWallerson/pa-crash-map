@@ -40,7 +40,7 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 - `?state=me` is new. No new classes and no change to `style.css`. New filter buttons: Moose and Any animal.
 - The all-states map now opens a little further out, because Maine is far to the northeast.
 
-### Rhode Island, 2026-12-22 (decisions 126-127): for the visual lane
+### Rhode Island, 2026-12-22 (decisions 131-132): for the visual lane
 - Only on `both.html`: orange dots for its fatal crashes at every zoom, like New Hampshire (`fatalOnly` in `usStates.ts`). No new classes, `style.css` wasn't touched.
 - The totals table there now has two rows that say "(fatal crashes only)" and "not published", so it is taller. In the state picker the letters "RI" barely fit.
 - `web/public/share.png` was remade with Vermont, New Hampshire and Rhode Island.
