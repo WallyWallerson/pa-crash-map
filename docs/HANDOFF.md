@@ -24,7 +24,7 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 - Its totals are over a million, which didn't fit in the number cards, so `updateTotals()` in `main.ts` sets a smaller font on those (inline). A rule in `style.css` would be nicer.
 - On `both.html`, California joins Oregon's "Western states" button by itself. New York's map layer is now called `towns-ny`.
 - The text under California's totals is long on purpose: please keep it visible.
-- `web/public/share.png` wasn't remade: it shows the eastern view, which looks the same.
+- `web/public/share.png` was remade: its western box shows Oregon, California, Utah and Colorado.
 
 ### Colorado, 2026-12-22 (decisions 141-147): for the visual lane
 - `?state=co` is new. No change to `style.css`. New filter button: Elk.
