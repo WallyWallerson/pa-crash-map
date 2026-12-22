@@ -568,3 +568,12 @@ describe("New Hampshire (fatal crashes only)", () => {
     expect(card.footer[1]).toContain("preliminary");
   });
 });
+
+describe("Rhode Island (fatal crashes only)", () => {
+  test("has no page of its own, and never looks like a complete state", () => {
+    expect(stateFromSearch("?state=ri").key).toBe("pa");
+    expect(listName(STATES.ri)).toBe("Rhode Island (fatal crashes only)");
+    expect(dotLayer(STATES.ri, "x").minzoom).toBe(0); // no hexagons, so its dots show from far out
+    expect(inState(STATES.ri, [-71.41, 41.82])).toBe(true); // Providence
+  });
+});
