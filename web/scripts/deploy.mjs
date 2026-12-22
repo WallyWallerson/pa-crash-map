@@ -13,8 +13,8 @@ const check = (need) => {
 for (const need of ["towns.geojson", "by_year.json", "labels.json"]) check(`dist/data/ny/${need}`); // New York: only on the all-states map
 for (const need of ["by_year.json", "labels.json"]) check(`dist/data/nh/${need}`); // New Hampshire too, fatal crashes only
 check("dist/data/borders.geojson");
-for (const dir of ["hexcuts", "de/hexcuts", "ct/hexcuts", "ma/hexcuts", "va/hexcuts", "me/hexcuts", "hexcuts_all"]) for (const res of [5, 6, 7]) check(`dist/data/${dir}/r${res}.json`);
-for (const us of ["", "de/", "ny/", "ct/", "ma/", "va/", "me/", "nh/"]) {
+for (const dir of ["hexcuts", "de/hexcuts", "ct/hexcuts", "ma/hexcuts", "va/hexcuts", "vt/hexcuts", "me/hexcuts", "hexcuts_all"]) for (const res of [5, 6, 7]) check(`dist/data/${dir}/r${res}.json`);
+for (const us of ["", "de/", "ny/", "ct/", "ma/", "va/", "vt/", "me/", "nh/"]) {
   check(`dist/data/${us}meta.json`);
   for (const year of JSON.parse(readFileSync(`dist/data/${us}meta.json`, "utf8")).years) { // every year the site offers
     check(`dist/tiles/${us}${year}.pmtiles/0`);

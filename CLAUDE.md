@@ -42,10 +42,11 @@ python -m pipeline.download_nh ; python -m pipeline.build_nh   # New Hampshire: 
 python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut
 python -m pipeline.download_de # then summaries_de (runs build_de first), tiles_de: Delaware; miles_de only for a new HPMS report
 python -m pipeline.download_va # then build_va, summaries_va, tiles_va: Virginia (miles_va: its yearly miles driven)
+python -m pipeline.download_vt # then summaries_vt (runs build_vt first), tiles_vt: Vermont (miles_vt: only for a new year of miles)
 python -m pipeline.download_me # then build_me, summaries_me, tiles_me: Maine
 python -m pipeline.borders     # the states' outlines, and hexagons cut to fit them (borders.geojson, hexcuts/); only when a state is added
 python -m pipeline.outlines    # the state picker's drawing (web/src/outlines.ts); already holds all 50 states
-pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; Maine: tests/test_me.py; New Hampshire: tests/test_nh.py
+pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; VT: tests/test_vt.py; Maine: tests/test_me.py; New Hampshire: tests/test_nh.py
 ```
 
 Website (from `web/`, or use `npm --prefix web ...` from the root):
@@ -89,16 +90,18 @@ through `fresh()`, which adds a `?v=<build tag>`. Without it, a browser can run 
 after a publish. Keep using `fresh()` for any new file the site loads.
 
 **States.** The plain address forwards to `both.html` (all states, map only, decision 84). `index.html` shows one state:
-`?state=pa`, `de`, `ct`, `ma`, `va` or `me`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
+`?state=pa`, `de`, `ct`, `ma`, `va`, `vt` or `me`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
 - **Connecticut (`ct`)** counts crashes, not people (`words` in `usStates.ts`): never write "deaths" for it (decisions 91, 95).
 - **Delaware (`de`)** counts crashes too, has no crash numbers (`crnHeading: ""`), streets or hot spots, and a `ruleChange` note (decisions 102, 103).
 - **Virginia (`va`)**: "county" means a county or an independent city, and the names say which (`countyName()` in `card.ts`). Before 2025-07 and
   after are different reporting rules (decision 106). Published without VDOT's written yes (decision 109).
+- **Vermont (`vt`)** counts crashes too, has no crash numbers and no motorcycle filter, and its hot spots go by distance (decisions 119-122).
+  VTrans said the data can be used (decision 123).
 - **Maine (`me`)**: only public roads count. Small townships are listed under a bigger
   Census area, "(unorganized)" (`places_me.py`).
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - **New Hampshire (`nh`)** is `mapOnly` and `fatalOnly`: only FARS' fatal crashes, as dots from every zoom, no hexagons. Its other crashes are
-  "not published", never 0 (decision 119). `download_ny.fars()` and `build_ny.fars_sql()` are shared with New York.
+  "not published", never 0 (decision 124). `download_ny.fars()` and `build_ny.fars_sql()` are shared with New York.
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
 - How to add a state, step by step: `docs/ADD_A_STATE.md`.
 - A new state needs its number in `borders.STATES` and `borders.CUTS`, or its hexagons don't load (decision 100).

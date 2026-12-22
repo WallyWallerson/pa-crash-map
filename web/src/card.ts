@@ -20,6 +20,8 @@ const PLAIN: Record<string, string> = {
   "Nonvisible Injury": "Someone may have been hurt", "Property Damage Only": "No one was hurt",
   // Delaware
   "Fatality Crash": "Someone was killed", "Personal Injury Crash": "Someone was hurt",
+  // Vermont (its third word, "Property Damage Only", is Virginia's too)
+  "Fatal": "Someone was killed", "Injury": "Someone was hurt",
   // New York (our own words: pipeline/build_ny.py)
   killed: "Someone was killed", injured: "Someone was hurt", none: "No one was hurt",
 };
@@ -76,7 +78,7 @@ export function severityText(codes: Codes, severity: number | string | null): st
 /** "HARLEYSVILLE PK & ALLENTOWN RD" -> "Harleysville Pk & Allentown Rd" (PennDOT writes streets in capitals). */
 export function titleCase(text: string): string {
   return text.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase()).replace(/'S\b/g, "'s") // "Bearse's Way"
-    .replace(/\b(Us|Sr)-\d+[a-z]?\b/g, (road) => road.toUpperCase()); // "US-3", "SR-101A": the federal file's routes
+    .replace(/\b(Us|Vt)(?=[ .-])|\bSr(?=-\d)|\b\d+[a-z]\b/g, (c) => c.toUpperCase()); // "US-7", "SR-101A", "VT Route 2A"
 }
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;

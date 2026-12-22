@@ -251,6 +251,25 @@ describe("Massachusetts (Stage MA-4)", () => {
   });
 });
 
+describe("Vermont", () => {
+  test("counts crashes, not people, on a hot spot's card", () => {
+    const vt: Spot = { rank: 1, name: "PUTNEY RD & US-5", county: "Windham", municipality: "Brattleboro", lon: -72.6, lat: 42.9, crashes: 111, deaths: 0,
+      injuries: 1, crashes_all_years: 527, types: [["Rear End", 8]] };
+    const h: Hotspots = { from: 2022, to: 2026, all_from: 2010, radius_m: 76, method: "distance", spots: [vt] };
+    const codes = wordsAsCodes({ collision_type: ["Rear End"] }, { rows: [["county", "Windham", "Windham"], ["town", "Brattleboro", "Brattleboro"]] });
+    const card = spotCard(codes, h, vt, [2026], STATES.vt);
+    expect(card.title).toBe("Hot spot: Putney Rd & US-5");
+    expect(card.lines[2]).toBe("2022–2026: 111 crashes · 0 fatal crashes · 1 injury crash.");
+    expect(card.footer[0]).toContain("within 250 feet of this point");
+    expect(card.footer[1]).toContain("VTrans");
+  });
+  test("has the moose and night filters, and no motorcycles", () => {
+    const s = parseState("?state=vt&flags=moose_related,night,motorcycle&sev=serious,killed", [2025, 2026], STATES.vt);
+    expect(whereSql(s, STATES.vt)).toBe("severity in ('Fatal') and moose_related = 1 and illumination = 'Night'");
+  });
+  test("writes routes in capitals", () => expect(titleCase("VT ROUTE 2A & 5TH ST")).toBe("VT Route 2A & 5th St"));
+});
+
 describe("hot spot card", () => {
   const spot = (over: Partial<Spot> = {}): Spot => ({
     rank: 2, name: "FIFTH AV & PENN AV", county: 2, municipality: 2301, lon: -80.0, lat: 40.44, crashes: 40, deaths: 1,
@@ -281,7 +300,7 @@ describe("hot spot card", () => {
     const codes = wordsAsCodes({ collision_type: ["Angle"] }, { rows: [["county", "HAMPSHIRE", "Hampshire"], ["town", "NORTHAMPTON", "Northampton"]] });
     const ma = spot({ name: "BRIDGE ST & DAMON RD", county: "HAMPSHIRE", municipality: "NORTHAMPTON", crashes: 10,
       serious_injuries: undefined, injuries: 4, types: [["Angle", 5]] });
-    const card = spotCard(codes, { ...data([ma]), from: 2022, to: 2026, method: "point" }, ma, [2024, 2025, 2026], "MassDOT");
+    const card = spotCard(codes, { ...data([ma]), from: 2022, to: 2026, method: "point" }, ma, [2024, 2025, 2026], STATES.ma);
     expect(card.title).toBe("Hot spot: Bridge St & Damon Rd");
     expect(card.lines[0]).toBe("Northampton, Hampshire County");
     expect(card.lines[2]).toBe("2022–2026: 10 crashes · 1 person killed · 4 people injured.");
@@ -505,8 +524,10 @@ describe("Maine", () => {
     expect(sql("?sev=killed")).toBe("severity in ('Fatal Injury (K)')");
     expect(sql("?flags=alcohol_related,distracted")).toBe(sql("")); // not in Maine's data
   });
-  test("only Maine has the animal filters", () => {
-    expect(Object.values(STATES).filter((us) => us.flags.includes("moose_related")).map((us) => us.key)).toEqual(["me"]);
+  test("moose is a filter in Vermont and Maine only, and any animal only in Maine", () => {
+    const having = (flag: string) => Object.values(STATES).filter((us) => us.flags.includes(flag)).map((us) => us.key);
+    expect(having("moose_related")).toEqual(["vt", "me"]);
+    expect(having("animal_related")).toEqual(["me"]);
   });
   test("a hot spot explains MaineDOT's own number, not Virginia's 250 feet", () => {
     const rule = spotRule({ from: 2022, to: 2026, all_from: 2016, radius_m: 0, method: "primary", spots: [] });
