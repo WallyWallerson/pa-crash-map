@@ -13,6 +13,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { countyName, wordsAsCodes, type Codes } from "./card";
 import { hexFlatKm2 } from "./hexgrid";
 import { addStateBorders, DOT_ZOOM, DOTS, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLayer, hexLegend, hexOpacity, hexShapes, hexSizeAt, hexSwapper, showCrashCards, statePicker, swatch, unfinishedNote, type HexCuts } from "./look";
+import { REGIONS } from "./outlines";
 import { defaultState, parseState, stateToSearch, yearRange, type State } from "./state";
 import { colorBreaks, noTotals, type Totals, type Table } from "./stats";
 import { tileUrl } from "./tiles";
@@ -54,15 +55,27 @@ const shown = (): Shown => (state.show === "deaths" ? "deaths" : "crashes");
 statePicker(null);
 
 // ---------- the map ----------
+// It opens on the eastern states. The western ones are far away, so a button jumps to them and back.
+const isWest = ({ us }: Side) => REGIONS.West.includes(us.key);
+const boxOf = (sides: Side[]) => sides.reduce((box, { us }) => box.extend(us.bounds), new LngLatBounds());
+const EAST = boxOf(SIDES.filter((s) => !isWest(s))), WEST = boxOf(SIDES.filter(isWest));
+const FIT = { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 };
 const map = new MapLibreMap({
   container: "map",
   style: "https://tiles.openfreemap.org/styles/dark",
-  bounds: SIDES.reduce((box, { us }) => box.extend(us.bounds), new LngLatBounds()),
-  fitBoundsOptions: { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 },
+  bounds: EAST,
+  fitBoundsOptions: FIT,
   hash: true,
 });
 plainMapIfDown(map);
 map.addControl(new NavigationControl(), "top-right");
+const inWest = () => map.getCenter().lng < -102; // the West region's eastern edge (Colorado, New Mexico)
+const jump = el("button", { type: "button", className: "about-button glass pill", onclick: () => map.fitBounds(inWest() ? EAST : WEST, FIT) });
+jump.style.marginLeft = "8px";
+const nameJump = () => { jump.textContent = inWest() ? "Eastern states" : "Western states"; };
+nameJump();
+map.on("moveend", nameJump);
+$("state-picker").append(jump);
 
 // ---------- hexagons: one layer per size, every state's totals in it ----------
 type HexTotals = Map<string, Totals>;

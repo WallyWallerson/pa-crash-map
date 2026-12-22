@@ -167,8 +167,8 @@ export function initInsights(ctx: Ctx) {
   }
 
   /** What to say when these years lie on both sides of a change in which crashes the state counts, or [] if they don't. */
-  const ruleChangeNote = (from: number, to: number) => (US.ruleChange && Math.min(from, to) <= US.ruleChange.year && Math.max(from, to) >= US.ruleChange.year
-    ? [el("p", { className: "muted", textContent: US.ruleChange.text })] : []);
+  const ruleChangeNote = (from: number, to: number) => [...(US.ruleChange ? [US.ruleChange] : []), ...(US.moreRuleChanges ?? [])]
+    .filter(({ year }) => Math.min(from, to) <= year && Math.max(from, to) >= year).map(({ text }) => el("p", { className: "muted", textContent: text }));
 
   const words = (s: State) => ctx.measureWords[s.show];
   const filteredNote = (s: State) => (isFiltered(s) ? " (matching your filters)" : "");
@@ -540,8 +540,8 @@ export function initInsights(ctx: Ctx) {
       list,
       el("details", { className: "as-table" }, el("summary", { textContent: "How is one intersection counted?" }),
         el("p", { className: "muted", textContent: (h.method && h.method !== "names" ? spotRule(h) :
-          "PennDOT marks whether each crash happened at an intersection and lists the " +
-          "streets involved. Crashes count for the same intersection when PennDOT marked them as at an intersection, " +
+          `${US.agency} marks whether each crash happened at an intersection and lists the ` +
+          `streets involved. Crashes count for the same intersection when ${US.agency} marked them as at an intersection, ` +
           `with the same two street names, mapped within about ${h.radius_m} m of each other. Crashes with only one street ` +
           "name, or no map location, can't be matched to an intersection and are left out.") +
           ` If there's a tie for the last place, the tied intersections are all left out, so the list can have fewer than ${h.method === "distance" ? 25 : 50}.` })),

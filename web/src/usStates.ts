@@ -12,7 +12,7 @@ export type SeverityRule = { label: string; values: (number | string)[]; column?
 export type SeverityGroup = "killed" | "serious" | "injury" | "none" | "unknown";
 
 export type UsState = {
-  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "md" | "nh" | "ri";
+  key: "pa" | "de" | "ny" | "ct" | "ma" | "va" | "vt" | "me" | "md" | "nh" | "ri" | "or";
   name: string;
   agency: string; // who publishes the data
   agencyLong: string;
@@ -37,6 +37,7 @@ export type UsState = {
   counties?: string; // what its "counties" are called, if they aren't all counties
   /** A year when the state changed which crashes it counts, and what to say next to anything that compares years across it. */
   ruleChange?: { year: number; text: string; underTotals?: boolean }; // underTotals: also say it under the totals
+  moreRuleChanges?: { year: number; text: string }[]; // for a state with more than one
   typeNote?: string; // said under the "type of crash" chart, when the state changed its list of types
   /** For a state that says IF a crash was fatal, not how many people died: "deaths" and "injuries" count crashes there. */
   words?: Record<"many" | "one", Partial<Record<Measure, string>>>;
@@ -337,6 +338,51 @@ export const STATES: Record<UsState["key"], UsState> = {
     severityGroups: { killed: { label: "Someone killed", values: ["killed"] } },
     flags: [], compareCounties: ["", ""], crnHeading: "", hotspots: false, miles: false,
     mapOnly: "#8.7/41.6/-71.5", fatalOnly: true,
+  },
+  or: {
+    key: "or", name: "Oregon", agency: "ODOT", agencyLong: "Oregon Department of Transportation (ODOT)",
+    dataDir: "data/or", tilesDir: "tiles/or",
+    bounds: [[-124.71, 41.99], [-116.46, 46.30]],
+    measures: ["crashes", "deaths", "serious_injuries"],
+    injurySql: "serious_injury_count",
+    // pipeline/or_values.csv. "Serious Injury": ODOT's injury crashes with at least one person seriously injured
+    severityGroups: {
+      killed: { label: "Someone killed", values: ["Fatal Injury"] },
+      serious: { label: "Serious injury", values: ["Serious Injury"] },
+      injury: { label: "Other injury", values: ["Non-Fatal Injury"] },
+      none: { label: "No one hurt", values: ["Property Damage Only"] },
+    },
+    // no motorcycles, trucks, drivers' ages, school buses or distraction: ODOT's crash table doesn't have them (docs/or/DATA_NOTES.md)
+    flags: ["pedestrian", "bicycle", "speeding_related", "alcohol_related", "drug_related", "hit_run", "deer_related", "overturned", "intersection",
+      "work_zone", "school_zone", "interstate", "urban", "rural", "curved_road", "wet_road", "icy_road", "snow_slush_road", "dark"],
+    codeFilters: {
+      dark: { sql: "illumination in ('Darkness - With Street Lights', 'Darkness - No Street Lights')",
+        title: "Lighting was dark: with or without street lights" },
+      rural: { sql: "urban = 0", title: "On a road ODOT calls rural" },
+    },
+    flagWords: {
+      drug_related: { title: "Drugs were involved. Since 2016 ODOT counts marijuana separately, and it isn't part of this" },
+      hit_run: { title: "Someone fled the scene, and someone was hurt or killed. Since 2016 ODOT doesn't record this for crashes without injuries, so no year counts those" },
+      deer_related: { label: "Deer or elk", title: "A deer or an elk was one of the first three things ODOT lists for the crash" },
+      overturned: { title: "A vehicle rolled over, as the first harmful thing that happened or after it" },
+      intersection: { title: "At an intersection" },
+      work_zone: { title: "In a work zone. ODOT leaves this empty for about half of all crashes, so some are missed" },
+      school_zone: { title: "In a school zone. ODOT leaves this empty for about half of all crashes, so some are missed" },
+      interstate: { title: "On a road ODOT classes as an interstate" },
+      urban: { title: "On a road ODOT calls urban" },
+      curved_road: { title: "ODOT lists one kind of place per crash, so a curve at an intersection or on a bridge isn't counted" },
+    },
+    compareCounties: ["Multnomah", "Washington"],
+    crnHeading: "odot_crash_id",
+    hotspots: true, // pipeline/hotspots.py, like Pennsylvania
+    miles: false, // ODOT's miles by county are for state highways only (docs/or/DATA_NOTES.md)
+    ruleChange: { year: 2018, text: "On January 1, 2018, Oregon raised the damage a crash without injuries needs to be counted from $1,500 to $2,500. " +
+      "So years before and after that aren't counted the same way." },
+    moreRuleChanges: [
+      { year: 2011, text: "Since 2011, Oregon's data includes crash reports that ODOT couldn't use before. So a rise from years before 2011 doesn't have to mean that more crashes happened." },
+      { year: 2016, text: "In 2016, ODOT started recording fewer details for crashes without injuries." },
+      { year: 2021, text: "ODOT counts far more people as seriously injured from 2021 on, and its documents don't say why. So don't compare serious injuries with earlier years." },
+    ],
   },
 };
 

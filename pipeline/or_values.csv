@@ -1,7 +1,7 @@
 field,code,odot_word,our_word
 severity,2,Fatal crash,Fatal Injury
 severity,4A,Non-fatal injury crash (with TOT_INJ_LVL_A_CNT above 0),Serious Injury
-severity,4,Non-fatal injury crash,Other Injury
+severity,4,Non-fatal injury crash,Non-Fatal Injury
 severity,5,Property damage only crash (PDO),Property Damage Only
 collision_type,&,Miscellaneous,Miscellaneous
 collision_type,-,Backing,Backing
