@@ -2,9 +2,9 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, with Delaware, Maryland, Connecticut, Virginia, Vermont and Maine, joined by New York (towns, and dots where a public map point exists) and by New Hampshire and Rhode Island (fatal crashes only); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt` and `?state=me` open one state with its filters, charts and stories.
+together, with Delaware, Maryland, Connecticut, Virginia, Vermont, Maine and Colorado, joined by New York (towns, and dots where a public map point exists) and by New Hampshire and Rhode Island (fatal crashes only); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt`, `?state=me` and `?state=co` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, and the fatal crashes of New Hampshire and Rhode Island).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, Colorado, and the fatal crashes of New Hampshire and Rhode Island).
 
 ## Where the data comes from (free, no account)
 
@@ -278,7 +278,7 @@ python -m pipeline.miles_md
 python -m pipeline.summaries_md
 python -m pipeline.tiles_md
 ```
-Colorado (`docs/co/DATA_NOTES.md`), `?state=co`, on the branch `add-colorado` until CDOT says its data may be used. Mac:
+Colorado (`docs/co/DATA_NOTES.md`), `?state=co`. Mac:
 ```
 python -m pipeline.download_co
 python -m pipeline.build_co

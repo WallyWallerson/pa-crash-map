@@ -104,7 +104,7 @@ after a publish. Keep using `fresh()` for any new file the site loads.
   Census area, "(unorganized)" (`places_me.py`).
 - **Maryland (`md`)** counts crashes too. "County" means a county or Baltimore City, which isn't in Baltimore County. Its crash report changed on 2024-01-01: check
   `docs/md/DATA_NOTES.md` before using a field on both sides of that date (decisions 124-127). The State Police said yes (decision 128).
-- **Colorado (`co`)** isn't published: CDOT hasn't said its data may be used (decision 133). It counts people. Its columns changed in 2021: check `docs/co/DATA_NOTES.md` before using a
+- **Colorado (`co`)** counts people. CDOT said its data may be used (decision 140). Its columns changed in 2021: check `docs/co/DATA_NOTES.md` before using a
   field on both sides. In years with too few map points whole towns are colored instead of hexagons (`poorlyMapped()`, decision 134). Denver and Broomfield are counties, counted once.
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - **New Hampshire (`nh`)** is `mapOnly` and `fatalOnly`: only FARS' fatal crashes, as dots from every zoom, no hexagons. Its other crashes are

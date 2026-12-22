@@ -334,3 +334,5 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     table for all roads was found.
 139. The all-states map keeps opening on the eastern states. One button next to the state picker jumps to the western states and back (`#jump`). It takes the states from the West region of the state picker, so a new
     western state joins by itself.
+140. CDOT said yes (told to us by the owner, 22 Dec 2026), so Colorado may be merged and published (ends the waiting in decision 133). The answer itself isn't on file here. The site
+    names CDOT as the source and shows its note about the data.

@@ -1,6 +1,7 @@
 # Colorado data notes
 
-**Permission: not clear, so Colorado isn't on the live site.** No page we found says that the data may be used or published again, and none says it may not. CDOT's exact words on
+**Permission: yes.** CDOT said the data may be used on this site (told to us by the owner, 22 Dec 2026, decision 140; the answer itself isn't on file here). It was asked because no
+page we found says that the data may be used or published again, and none says it may not. CDOT's exact words on
 its [Crash Data page](https://www.codot.gov/safety/traffic-safety/data-analysis/crash-data) (read in December 2026):
 
 > CDOT maintains a crash database for the purpose of improving traffic and highway safety as required by 23 U.S.C. Section 148 and 23 U.S.C. Section 405. All crash data

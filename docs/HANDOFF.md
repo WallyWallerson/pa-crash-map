@@ -19,7 +19,7 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
-### Colorado, 2026-12-22 (decisions 133-139, branch `add-colorado`, not online): for the visual lane
+### Colorado, 2026-12-22 (decisions 133-140): for the visual lane
 - `?state=co` is new. No change to `style.css`. New filter button: Elk.
 - New button `#jump` (classes `.chip .glass`) next to the title of `both.html`: "← Western states", then "Eastern states →". It fits on a 375-pixel phone.
 - In 2009-2011 and 2021 Colorado's towns are colored instead of hexagons, with the hexagons' colors. The legend is longer then.
