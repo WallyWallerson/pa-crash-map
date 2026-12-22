@@ -559,7 +559,7 @@ function hotspotLegend(zoomedIn: boolean): HTMLElement[] {
 
 function updateLegend() {
   const zoom = map.getZoom();
-  $("show-label").textContent = zoom >= DOT_ZOOM ? "Map metric (zoom out for hexes)" : inTowns(state) ? "Towns count" : "Hexagons count";
+  $("show-label").textContent = zoom >= DOT_ZOOM ? `Map metric (zoom out for ${inTowns(state) ? "towns" : "hexes"})` : inTowns(state) ? "Towns count" : "Hexagons count";
   const gaps = inTowns(state) ? [el("div", { className: "legend-hint", textContent: US.mapGaps })] : [];
   if (zoom >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(US), ...gaps, ...hotspotLegend(true));
   const res = hexes.shown() || hexRes() || 5; // describe the hexagons on screen, even if the next size is still loading
