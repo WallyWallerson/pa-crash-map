@@ -276,3 +276,12 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     decision 67, where nearly all of the last fading happened in half a zoom level). The all-states map now swaps hexagon sizes the
     same way as a state's own page: the old size stays until the new one can be drawn, then they cross-fade (decisions 68 and 69,
     now `hexSwapper()` in web/src/look.ts). MapLibre does the animation, because setting the strength every frame made the fade late.
+111. Vermont (`vt`) is built, 2010-2026, from the public map layer behind VTrans' query tool (docs/vt/DATA_NOTES.md). It counts crashes, not people, like
+    Connecticut. No license was found, only "All rights reserved" at the bottom of VTrans' website, so it stays on its branch until the owner decides.
+112. Vermont leaves out rows without a crash type (24,396, nearly all marked "non-reportable") and counts a report that is in the data twice once. No motorcycle filter:
+    the data has none from August 2020 to April 2022. "Night" is a filter of its own next to "Dark", because VTrans goes by the clock, not by the light. Years
+    before and after 2020 carry a warning (`ruleChange`): VTrans says fewer crashes without injuries are reported since the pandemic.
+113. A Vermont hot spot is a point with the intersection crashes within 250 feet, because streets are written in too many ways to match by name and
+    intersections have no number. At most 25 places, each with at least 20 crashes in 5 years: Vermont is small, and further down chance decides the order.
+114. Vermont has four stories (pipeline/tours_vt.py): snow and ice, moose and deer, ski season weekends, and after dark. Moose crashes are rare, so that story uses
+    every complete year, and says so. Essex Junction is counted with Essex, with both populations, because the data rarely names it.

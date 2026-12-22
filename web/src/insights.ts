@@ -542,12 +542,12 @@ export function initInsights(ctx: Ctx) {
       el("div", { className: "spots-head muted" }, el("span", { textContent: "Intersection" }), el("span", { textContent: "Crashes" })),
       list,
       el("details", { className: "as-table" }, el("summary", { textContent: "How is one intersection counted?" }),
-        el("p", { className: "muted", textContent: (h.method === "point" || h.method === "node" ? spotRule(h) :
+        el("p", { className: "muted", textContent: (h.method && h.method !== "names" ? spotRule(h) :
           "PennDOT marks whether each crash happened at an intersection and lists the " +
           "streets involved. Crashes count for the same intersection when PennDOT marked them as at an intersection, " +
           `with the same two street names, mapped within about ${h.radius_m} m of each other. Crashes with only one street ` +
           "name, or no map location, can't be matched to an intersection and are left out.") +
-          " If there's a tie for the last place, the tied intersections are all left out, so the list can have fewer than 50." })),
+          ` If there's a tie for the last place, the tied intersections are all left out, so the list can have fewer than ${h.method === "distance" ? 25 : 50}.` })),
     ];
   }
 

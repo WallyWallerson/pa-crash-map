@@ -6,17 +6,17 @@
     <title>Keystone Crash Map: every reported crash in Pennsylvania</title>
     <!-- The plain address opens all states (decision 84). Any settings or map position = a link to one state. -->
     <script>if (!location.search && !location.hash) location.replace("both.html");</script>
-    <meta name="description" content="A free map of traffic crashes in Delaware, Pennsylvania, New York, Connecticut, Massachusetts and Virginia, from public data. A student project." />
+    <meta name="description" content="A free map of traffic crashes in Virginia, Delaware, Pennsylvania, New York, Connecticut, Massachusetts and Vermont, from public data. A student project." />
     <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
     <link rel="canonical" href="https://keystone-crash-map.pages.dev/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Keystone Crash Map: Virginia to Massachusetts" />
-    <meta property="og:description" content="A free map of traffic crashes in Delaware, Pennsylvania, New York, Connecticut, Massachusetts and Virginia, from public data." />
+    <meta property="og:title" content="Keystone Crash Map: Virginia to Vermont" />
+    <meta property="og:description" content="A free map of traffic crashes in Virginia, Delaware, Pennsylvania, New York, Connecticut, Massachusetts and Vermont, from public data." />
     <meta property="og:url" content="https://keystone-crash-map.pages.dev/" />
     <meta property="og:image" content="https://keystone-crash-map.pages.dev/share.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Map of the states from Virginia to Massachusetts, brighter where there were more crashes" />
+    <meta property="og:image:alt" content="Map of the states from Virginia to Vermont, brighter where there were more crashes" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
@@ -159,6 +159,17 @@
         of the Delaware Department of Safety and Homeland Security (DSHS). It is a student project,
         <strong>not an official Delaware website</strong>. The states record crashes differently, so their numbers aren't always comparable.
       </p>
+      <p data-us="vt">
+        This map shows the police-reported crashes in the
+        <a href="http://apps.vtrans.vermont.gov/CrashPublicQueryTool/" target="_blank" rel="noopener">public crash data</a> of the Vermont Agency of
+        Transportation (VTrans) from <span class="about-years"></span>. It is a student project, <strong>not an official Vermont website</strong>.
+        The states record crashes differently, so their numbers aren't always comparable.
+      </p>
+      <p data-us="vt">
+        <strong>VTrans' warning:</strong> the data may contain mistakes, and the numbers here can differ from the ones VTrans' own staff find. Under
+        federal law (Title 23, United States Code, Section 409), this crash information can't be used as evidence in a lawsuit for damages about the
+        place where a crash happened.
+      </p>
       <p>
         Code and feedback: <a href="https://github.com/WallyWallerson/pa-crash-map" target="_blank" rel="noopener">github.com/WallyWallerson/pa-crash-map</a>
         (to report a mistake, open an "issue" there).
@@ -185,8 +196,26 @@
         2025 and later can't be compared with earlier years.
       </p>
 
+      <h3 data-us="vt">Which crashes are in the data</h3>
+      <p data-us="vt">
+        Crashes that VTrans lists as fatal, injury or property damage only. Another <span id="about-no-type"></span> rows in these years have no such type, so
+        they are left out: VTrans marks nearly all of them as "non-reportable", and the rest can't be told apart from those.
+      </p>
+
       <h3>How things are counted</h3>
       <ul>
+        <li data-us="vt">Vermont's data says whether a crash was fatal or caused an injury, not how many people were killed or hurt. So this site counts
+          <em>fatal crashes</em> and <em>injury crashes</em> here, never deaths.</li>
+        <li data-us="vt">When two rows share one report number, day and town, they are counted as one crash. VTrans updates its data every night, so its own
+          tool can show slightly different numbers.</li>
+        <li data-us="vt">There are about 30% fewer crashes in 2020 than in 2019, and they haven't come back to the old level. VTrans says fewer crashes without
+          injuries are being reported since the COVID-19 pandemic. So years before and after 2020 can't be compared well.</li>
+        <li data-us="vt">There is no motorcycle filter, because the data lists no motorcycles at all from August 2020 to April 2022. The weather and
+          the road surface are missing for 19% to 31% of each year's crashes since 2018.</li>
+        <li data-us="vt">Four pairs of places share a name, so the lists say which one is meant: "Barre City" and "Barre Town", for example. Essex Junction, a city
+          since 2022, is counted with Essex, because the data rarely names it.</li>
+        <li data-us="vt">Crash rates: per 10,000 people a year (U.S. Census Bureau population) and, for counties, per 100 million miles driven (VTrans, 2021 to
+          2025). Many Vermont towns have fewer than 1,000 people, so one or two crashes more can change a town's rate a lot.</li>
         <li data-us="de">Delaware publishes no crash numbers. Rows that are exactly the same, down to the minute and the map point, are
           counted as one crash.</li>
         <li data-us="de">Delaware's data says whether a crash was fatal or caused an injury, not how many people were killed or hurt. So
@@ -236,7 +265,7 @@
       <h3>No personal information</h3>
       <p>
         The public crash data has no names, license plates or birth dates, and this site never adds any. For
-        Massachusetts and Virginia, house numbers and police report numbers are left out on purpose. A crash card only shows when, where,
+        Massachusetts, Virginia and Vermont, house numbers and police report numbers are left out on purpose. A crash card only shows when, where,
         how bad, and what kind of crash.
       </p>
 
