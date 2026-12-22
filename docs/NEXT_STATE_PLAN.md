@@ -10,7 +10,7 @@ Updated on 2026-12-21, after Connecticut went online and the site moved to Cloud
    2015-2018 is possible later, if the open data portal's crash table is downloaded by hand.
 6. **New Hampshire** shows fatal crashes only (decision 129). If NHDOT sends its crash file: `docs/nh/DATA_NOTES.md`, "When the state sends its data".
    **Rhode Island** too. When RIDOT publishes its data: `docs/ri/DATA_NOTES.md`, last part.
-7. **Utah** is finished on the branch `add-utah` and waits for UDOT's yes (decision 133, `docs/ut/DATA_NOTES.md`). Its file ends in August 2025: ask UDOT about newer crashes too.
+7. **Utah** is online: UDOT said yes (decisions 133-139, `docs/ut/DATA_NOTES.md`). Its file ends in August 2025, so ask UDOT about newer crashes.
 8. **More states**, with `docs/ADD_A_STATE.md`. Size is no longer a problem: Cloudflare Pages' limits are 20,000 files (about 9,240 with Utah) and 25 MB per file.
 
 | State | Public statewide crash data | Map location? |

@@ -104,8 +104,8 @@ after a publish. Keep using `fresh()` for any new file the site loads.
   Census area, "(unorganized)" (`places_me.py`).
 - **Maryland (`md`)** counts crashes too. "County" means a county or Baltimore City, which isn't in Baltimore County. Its crash report changed on 2024-01-01: check
   `docs/md/DATA_NOTES.md` before using a field on both sides of that date (decisions 124-127). The State Police said yes (decision 128).
-- **Utah (`ut`)** counts people. UDOT's file stopped on August 4, 2025 (`stopped` in `usStates.ts`), and December 31 is missing in every year. Not published until UDOT says yes
-  (decisions 133-138, `docs/ut/DATA_NOTES.md`). It uses Delaware's town code (`places_de.py`) and Vermont's hot spot code.
+- **Utah (`ut`)** counts people. UDOT's file stopped on August 4, 2025 (`stopped` in `usStates.ts`), and December 31 is missing in every year. UDOT said yes
+  (decisions 133-139, `docs/ut/DATA_NOTES.md`). It uses Delaware's town code (`places_de.py`) and Vermont's hot spot code.
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - **New Hampshire (`nh`)** is `mapOnly` and `fatalOnly`: only FARS' fatal crashes, as dots from every zoom, no hexagons. Its other crashes are
   "not published", never 0 (decision 129). `download_ny.fars()` and `build_ny.fars_sql()` are shared with New York.

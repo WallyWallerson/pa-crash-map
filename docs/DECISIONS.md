@@ -333,3 +333,5 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     eastern state has. A western state without some of them shows "–" there.
 138. Utah has five stories (pipeline/tours_ut.py), 2020-2024: wild animals, snow in the canyons, I-15, teenage drivers, and roads near the national parks. The first one says "wild animal"
     and not "deer or elk", because the data doesn't name the animal.
+139. UDOT said yes (told to us by the owner, 22 Dec 2026), so Utah may be merged and published (ends the waiting in decision 133).
+    The answer itself isn't on file here. The site names UDOT as the source.

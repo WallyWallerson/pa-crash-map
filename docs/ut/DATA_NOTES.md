@@ -1,6 +1,7 @@
 # Utah data notes
 
-**Permission: not clear yet, so Utah must not be merged or published until UDOT says yes** (decision 133). What UDOT's pages say, word for word:
+**Permission: yes.** UDOT said the data may be used on this site (told to us by the owner, 22 Dec 2026, decision 139; the answer itself isn't on file here).
+They were asked because none of their pages says so. What the pages do say, word for word:
 - The layer's own "licenseInfo": "This data is for informational purposes and must be field verified prior to being used on a project. UDOT makes no warranty with
   respect to the accuracy, completeness or usefulness of this content or consequential damages resulting from the use or misuse of the content or any of the
   information contained herein. Please contact the UDOT GIS Department at udotgis@utah.gov for more information."
@@ -9,7 +10,7 @@
 - UDOT's Open Data Guide (July 3, 2017) lists "UDOT's public data layers offered for download through the Open Data site" with the same warning.
 - UDOT's safety website says that its information "may be protected under 23 USC 407".
 
-None of these forbids using the data on a website, and none allows it. Ask: udotgis@utah.gov.
+None of these forbids using the data on a website, and none allows it. Contact: udotgis@utah.gov.
 
 - **Source:** UDOT's map service "Crash Locations", one layer per year, free and without an account:
   https://central.udot.utah.gov/central/rest/services/TrafficAndSafety/Crash_Locations/MapServer. `maps.udot.utah.gov` has the same service, but it refuses Python's

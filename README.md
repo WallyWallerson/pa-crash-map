@@ -4,7 +4,7 @@ A free, public, interactive map of every reportable traffic crash in Pennsylvani
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
 together, with Delaware, Maryland, Connecticut, Virginia, Vermont, Maine and Utah, joined by New York (towns, and dots where a public map point exists) and by New Hampshire and Rhode Island (fatal crashes only); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt`, `?state=me` and `?state=ut` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, and the fatal crashes of New Hampshire and Rhode Island).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, Maryland, Utah, and the fatal crashes of New Hampshire and Rhode Island).
 
 ## Where the data comes from (free, no account)
 
@@ -278,7 +278,7 @@ python -m pipeline.miles_md
 python -m pipeline.summaries_md
 python -m pipeline.tiles_md
 ```
-Utah (`docs/ut/DATA_NOTES.md`), `?state=ut`. It waits for UDOT's permission. `miles_ut` is only for a new year of miles:
+Utah (`docs/ut/DATA_NOTES.md`), `?state=ut`. `miles_ut` is only for a new year of miles:
 ```
 python -m pipeline.download_ut
 python -m pipeline.miles_ut
