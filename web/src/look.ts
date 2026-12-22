@@ -7,7 +7,7 @@ import type { Measure } from "./state";
 import { legendLabels } from "./stats";
 import { OUTLINES, REGIONS } from "./outlines";
 import { $, el, fresh, yearsText } from "./ui";
-import { STATES, type UsState } from "./usStates";
+import { STATES, listName, type UsState } from "./usStates";
 
 export const DOT_ZOOM = 13; // dots from here (Stage 4 tiles start at zoom 13); hexagons below
 // Each hexagon size covers a range of zoom levels: big ones zoomed out, small ones zoomed in.
@@ -107,7 +107,8 @@ export const hexShapes = (res: number, totals: Map<string, Record<Measure, numbe
     ({ type: "Feature", properties: t, geometry: cuts[hex] ?? { type: "Polygon", coordinates: [hexBoundary(hex, res)] } })),
 });
 
-/** The map layer with one state's crash dots for one year. */
+/** The map layer with one state's crash dots for one year. A state with only fatal crashes has no hexagons, so its dots also
+ *  show zoomed out, smaller. */
 export function dotLayer(us: UsState, id: string, light = false): LayerSpecification {
   /** A map style value by severity: killed, serious, injury, then everyone else. */
   const by = (killed: string | number, serious: string | number, injury: string | number, other: string | number) => {
@@ -119,11 +120,11 @@ export function dotLayer(us: UsState, id: string, light = false): LayerSpecifica
   };
   const radius = (i: 0 | 1) => by(DOTS.killed.radius[i], DOTS.serious.radius[i], DOTS.injury.radius[i], DOTS.other.radius[i]);
   return {
-    id, type: "circle", source: id, "source-layer": "crashes", minzoom: DOT_ZOOM,
+    id, type: "circle", source: id, "source-layer": "crashes", minzoom: us.fatalOnly ? 0 : DOT_ZOOM,
     layout: { "circle-sort-key": by(2, 1, 0, 0) }, // fatal on top, then serious
     paint: {
       "circle-color": by(DOTS.killed.color, DOTS.serious.color, DOTS.injury.color, DOTS.other.color),
-      "circle-radius": ["interpolate", ["linear"], ["zoom"], DOT_ZOOM, radius(0), 17, radius(1)],
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], ...(us.fatalOnly ? [6, 2, 9, 4] : []), DOT_ZOOM, radius(0), 17, radius(1)] as ExpressionSpecification,
       "circle-opacity": by(1, 1, 0.75, 0.75),
       "circle-stroke-color": light ? "#fff" : "#000",
       "circle-stroke-width": 0.85,
@@ -186,7 +187,7 @@ export function showCrashCards(map: MapLibreMap, popup: Popup, features: MapGeoJ
   let index = 0;
   const render = () => {
     const f = crashes[index], from = source(f);
-    const card = crashCard(from.codes, f.properties as CrashProps, from.year, from.unfinished, from.us.agency, from.us.mapOnly || from.us.crnHeading !== "");
+    const card = crashCard(from.codes, f.properties as CrashProps, from.year, from.unfinished, from.us.agency, !!from.us.mapOnly || from.us.crnHeading !== "");
     const box = el("div", { className: "card" });
     if (crashes.length > 1) {
       const arrow = (text: string, label: string, step: number) => {
@@ -246,7 +247,7 @@ export function statePicker(current: UsState["key"] | null) {
   const states = Object.values(STATES), name = current ? STATES[current].name : "All states";
   const inRegion = (region: string) => states.filter((us) => REGIONS[region].includes(us.key));
   // a state with no page of its own: show it on the all-states map
-  const href = (us: UsState) => (us.mapOnly ? `${current ? "./both.html" : ""}#6.2/42.9/-75.8` : `./?state=${us.key}`);
+  const href = (us: UsState) => (us.mapOnly ? `${current ? "./both.html" : ""}${us.mapOnly}` : `./?state=${us.key}`);
   const svg = (keys: string[], inside: string) => `<svg viewBox="${outlineBox(keys).join(" ")}" aria-hidden="true">${inside}</svg>`;
   const path = (key: string) => `<path d="${OUTLINES[key].path}"/>`;
   const button = el("button", { type: "button", className: "state-button glass pill" });
@@ -272,7 +273,7 @@ export function statePicker(current: UsState["key"] | null) {
     region.innerHTML = svg(REGIONS[shown], REGIONS[shown].filter((key) => !here.some((us) => us.key === key)).map(path).join("") + here.map((us) =>
       `<a href="${href(us)}" data-state="${us.key}" tabindex="-1"${!current || us.key === current ? ' class="on"' : ""}>
       ${path(us.key)}<text x="${OUTLINES[us.key].label[0]}" y="${OUTLINES[us.key].label[1]}" dy="0.35em" style="font-size:${size}px">${us.key.toUpperCase()}</text></a>`).join(""));
-    region.append(here.length ? el("nav", {}, ...here.map((us) => link(us.key, us.name, href(us), us.key === current)))
+    region.append(here.length ? el("nav", {}, ...here.map((us) => link(us.key, listName(us), href(us), us.key === current)))
       : el("p", { className: "muted", textContent: `No states from the ${shown} on this site yet.` }));
   };
   tabs.append(...Object.keys(REGIONS).map((text) => el("button", { type: "button", textContent: text, onclick: () => showRegion(text) })));
@@ -282,7 +283,7 @@ export function statePicker(current: UsState["key"] | null) {
   const light = (key?: string) => { for (const a of menu.querySelectorAll<HTMLElement>("[data-state]")) a.classList.toggle("hot", a.dataset.state === key || key === "all"); };
   menu.onpointerover = (e) => light((e.target as Element).closest<HTMLElement>("[data-state]")?.dataset.state);
   menu.onpointerleave = () => light();
-  menu.onclick = (e) => { if ((e.target as Element).closest("a")) menu.hidePopover(); }; // New York only moves this page's map
+  menu.onclick = (e) => { if ((e.target as Element).closest("a")) menu.hidePopover(); }; // New York and New Hampshire only move this page's map
   menu.addEventListener("beforetoggle", () => {
     const at = button.getBoundingClientRect();
     menu.style.top = `${at.bottom + 8}px`;

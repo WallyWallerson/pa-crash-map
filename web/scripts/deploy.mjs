@@ -11,13 +11,14 @@ const check = (need) => {
   if (!existsSync(need)) throw new Error(`${need} is missing, so this would publish a site with missing data. Stopped; nothing was uploaded.`);
 };
 for (const need of ["towns.geojson", "by_year.json", "labels.json"]) check(`dist/data/ny/${need}`); // New York: only on the all-states map
+for (const need of ["by_year.json", "labels.json"]) check(`dist/data/nh/${need}`); // New Hampshire too, fatal crashes only
 check("dist/data/borders.geojson");
 for (const dir of ["hexcuts", "de/hexcuts", "ct/hexcuts", "ma/hexcuts", "va/hexcuts", "hexcuts_all"]) for (const res of [5, 6, 7]) check(`dist/data/${dir}/r${res}.json`);
-for (const us of ["", "de/", "ny/", "ct/", "ma/", "va/"]) {
+for (const us of ["", "de/", "ny/", "ct/", "ma/", "va/", "nh/"]) {
   check(`dist/data/${us}meta.json`);
   for (const year of JSON.parse(readFileSync(`dist/data/${us}meta.json`, "utf8")).years) { // every year the site offers
     check(`dist/tiles/${us}${year}.pmtiles/0`);
-    if (us === "ny/") continue;
+    if (us === "ny/" || us === "nh/") continue; // no page of their own
     for (const need of [`crashes/${year}.parquet`, ...[5, 6, 7].map((r) => `hex/r${r}/${year}.json`)]) check(`dist/data/${us}${need}`);
   }
 }

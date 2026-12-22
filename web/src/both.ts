@@ -1,7 +1,8 @@
 // The "all states" page (both.html), which the site opens on: every state in usStates.ts on one map. Map only:
 // hexagons, crash dots and crash cards, with each state's totals kept apart. The only filter is "fatal crashes", because
 // it means the same in every state (decision 93). The other filters, charts and stories stay on each state's own page.
-// New York has no hexagons: its towns are shaded instead, on the same color scale (decision 92). Hexagons stop at its border
+// New York has no hexagons: its towns are shaded instead, on the same color scale (decision 92). New Hampshire only has its fatal
+// crashes, as dots that also show zoomed out (`fatalOnly`). Hexagons stop at both borders
 // and at the outer edge of the states, and stay whole between two states that both have them (decision 100).
 //
 // The states share the hexagon grid (hexgrid.ts), so their hexagons can sit on one map. A hexagon on a border that
@@ -11,11 +12,11 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { countyName, wordsAsCodes, type Codes } from "./card";
 import { hexFlatKm2 } from "./hexgrid";
-import { addStateBorders, DOT_ZOOM, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLayer, hexLegend, hexOpacity, hexShapes, hexSizeAt, hexSwapper, showCrashCards, statePicker, unfinishedNote, type HexCuts } from "./look";
+import { addStateBorders, DOT_ZOOM, DOTS, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLayer, hexLegend, hexOpacity, hexShapes, hexSizeAt, hexSwapper, showCrashCards, statePicker, swatch, unfinishedNote, type HexCuts } from "./look";
 import { defaultState, parseState, stateToSearch, yearRange, type State } from "./state";
 import { colorBreaks, noTotals, type Totals, type Table } from "./stats";
 import { tileUrl } from "./tiles";
-import { STATES, sharedYears, type UsState } from "./usStates";
+import { STATES, listName, sharedYears, type UsState } from "./usStates";
 import { $, cantStart, el, fmt, fresh, loadJson, loadOnce, plainMapIfDown, shareView, yearsText } from "./ui";
 import "./style.css";
 
@@ -72,7 +73,7 @@ const hexes = hexSwapper(map, (res) => { if (res) colorTowns(res); updateLegend(
 
 async function hexTotals(res: number): Promise<HexTotals> {
   const totals: HexTotals = new Map();
-  const files = SIDES.filter((side) => side !== NY).flatMap((side) => yearsOf(side).map((y) => loadOnce<Table>(data(side.us, `hex/r${res}/${y}.json`))));
+  const files = SIDES.filter((side) => !side.us.mapOnly).flatMap((side) => yearsOf(side).map((y) => loadOnce<Table>(data(side.us, `hex/r${res}/${y}.json`))));
   for (const t of await Promise.all(files)) {
     const [crashes, fatal] = [t.columns.indexOf(COLUMNS.crashes), t.columns.indexOf(COLUMNS.deaths)];
     for (const row of t.rows) {
@@ -170,8 +171,7 @@ const popup = new Popup({ maxWidth: "300px" });
 const showCards = (features: MapGeoJSONFeature[], at: LngLat) => showCrashCards(map, popup, features, at,
   (f) => { const { side, year } = dotLayers.get(f.layer.id)!; return { us: side.us, codes: side.codes, year, unfinished: side.unfinished }; },
   ({ us, year }) => `${us.name}, ${year}`);
-const dotsNear = (x: number, y: number, slop: number) => map.getZoom() < DOT_ZOOM ? []
-  : map.queryRenderedFeatures([[x - slop, y - slop], [x + slop, y + slop]], { layers: [...dotLayers.keys()] });
+const dotsNear = (x: number, y: number, slop: number) => map.queryRenderedFeatures([[x - slop, y - slop], [x + slop, y + slop]], { layers: [...dotLayers.keys()] });
 map.on("click", (e) => {
   const hits = dotsNear(e.point.x, e.point.y, 6);
   if (hits.length) return showCards(hits, e.lngLat);
@@ -218,6 +218,7 @@ $("share-view").onclick = () => void shareView($("share-status"));
 function updateTotals() {
   const cell = (side: Side, m: Shown) => {
     const { columns, rows } = side.byYear, years = yearsOf(side), column = columns.indexOf(COLUMNS[m]);
+    if (column < 0) return el("td", { className: "muted", textContent: "not published" }); // never 0: there are crashes, but no numbers
     return el("td", { textContent: years.length ? fmt(rows.filter((r) => years.includes(r[0] as number)).reduce((n, r) => n + (r[column] as number), 0)) : "–" });
   };
   const notes = SIDES.map((side) => {
@@ -230,17 +231,20 @@ function updateTotals() {
   $("totals").replaceChildren(
     el("table", { className: "compare" },
       el("thead", {}, el("tr", {}, el("th", { textContent: yearsText(state) }), el("th", { scope: "col", textContent: "Crashes" }), el("th", { scope: "col", textContent: "Fatal" }))),
-      el("tbody", {}, ...SIDES.map((side) => el("tr", {}, el("th", { scope: "row", textContent: side.us.name }), cell(side, "crashes"), cell(side, "deaths"))))),
+      el("tbody", {}, ...SIDES.map((side) => el("tr", {}, el("th", { scope: "row", textContent: listName(side.us) }), cell(side, "crashes"), cell(side, "deaths"))))),
     ...(notes ? [el("div", { className: "kpi-note", textContent: notes })] : []));
 }
 
 function updateLegend() {
   const hint = (text: string) => el("div", { className: "legend-hint", textContent: text });
   if (map.getZoom() >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(STATES.pa), // Pennsylvania has every dot color
-    hint("In New York, only crashes in New York City and fatal crashes have dots. The state doesn't publish where the others happened."));
+    hint("In New York, only crashes in New York City and fatal crashes have dots. The state doesn't publish where the others happened. " +
+      "In New Hampshire, only fatal crashes have dots. Its other crashes aren't published."));
   const res = hexes.shown() || hexRes() || 5;
   $("legend").replaceChildren(
     ...hexLegend(MEASURE_WORDS[shown()], res, hexBreaks[res] ?? [], yearsText(state)),
+    el("div", { className: "legend-row" }, swatch("swatch dot", `background:${DOTS.killed.color};width:8px;height:8px`),
+      "New Hampshire: each dot is one fatal crash. Other crashes: not published."),
     hint("Zoom in to see each crash. New York is colored by town, because the state only publishes each crash's town: the color " +
       "is what a hexagon would show if the town's crashes were spread evenly. Click a town for its numbers."));
 }

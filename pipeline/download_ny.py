@@ -44,13 +44,14 @@ def socrata(address: str, columns: str, where: str, target: Path) -> int:
     return saved
 
 
-def fars(year: int, target: Path) -> int:
+def fars(year: int, target: Path, state: str = "36") -> int:
+    """`state`: the Census number of the state to keep. 36 = New York; New Hampshire uses this too (download_nh.py)."""
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "fars.zip"
         urllib.request.urlretrieve(FARS.format(year=year), path)
         with zipfile.ZipFile(path) as z:
             name = next(n for n in z.namelist() if n.lower().endswith("accident.csv"))
-            rows = [r for r in csv.DictReader(io.TextIOWrapper(z.open(name), encoding="utf-8-sig", errors="replace")) if r["STATE"] == "36"]
+            rows = [r for r in csv.DictReader(io.TextIOWrapper(z.open(name), encoding="utf-8-sig", errors="replace")) if r["STATE"] == state]
     with gzip.open(target, "wt", newline="", encoding="utf-8") as f:
         out = csv.DictWriter(f, FARS_COLUMNS, extrasaction="ignore")
         out.writeheader()
