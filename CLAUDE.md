@@ -42,9 +42,11 @@ python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecti
 python -m pipeline.download_de # then summaries_de (runs build_de first), tiles_de: Delaware; miles_de only for a new HPMS report
 python -m pipeline.download_va # then build_va, summaries_va, tiles_va: Virginia (miles_va: its yearly miles driven)
 python -m pipeline.summaries_md # Maryland, after downloading by hand (docs/md/DATA_NOTES.md); runs build_md first; then tiles_md. miles_md for a new miles table
+python -m pipeline.download_vt # then summaries_vt (runs build_vt first), tiles_vt: Vermont (miles_vt: only for a new year of miles)
+python -m pipeline.download_me # then build_me, summaries_me, tiles_me: Maine
 python -m pipeline.borders     # the states' outlines, and hexagons cut to fit them (borders.geojson, hexcuts/); only when a state is added
 python -m pipeline.outlines    # the state picker's drawing (web/src/outlines.ts); already holds all 50 states
-pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; MD: tests/test_md.py
+pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; VT: tests/test_vt.py; Maine: tests/test_me.py; MD: tests/test_md.py
 ```
 
 Website (from `web/`, or use `npm --prefix web ...` from the root):
@@ -88,13 +90,17 @@ through `fresh()`, which adds a `?v=<build tag>`. Without it, a browser can run 
 after a publish. Keep using `fresh()` for any new file the site loads.
 
 **States.** The plain address forwards to `both.html` (all states, map only, decision 84). `index.html` shows one state:
-`?state=pa`, `de`, `md`, `ct`, `ma` or `va`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
+`?state=pa`, `de`, `md`, `ct`, `ma`, `va`, `vt` or `me`. What comes next is in `docs/NEXT_STATE_PLAN.md`.
 - **Connecticut (`ct`)** counts crashes, not people (`words` in `usStates.ts`): never write "deaths" for it (decisions 91, 95).
 - **Delaware (`de`)** counts crashes too, has no crash numbers (`crnHeading: ""`), streets or hot spots, and a `ruleChange` note (decisions 102, 103).
 - **Virginia (`va`)**: "county" means a county or an independent city, and the names say which (`countyName()` in `card.ts`). Before 2025-07 and
   after are different reporting rules (decision 106). Published without VDOT's written yes (decision 109).
+- **Vermont (`vt`)** counts crashes too, has no crash numbers and no motorcycle filter, and its hot spots go by distance (decisions 119-122).
+  VTrans said the data can be used (decision 123).
+- **Maine (`me`)**: only public roads count. Small townships are listed under a bigger
+  Census area, "(unorganized)" (`places_me.py`).
 - **Maryland (`md`)** counts crashes too. "County" means a county or Baltimore City, which isn't in Baltimore County. Its crash report changed on 2024-01-01: check
-  `docs/md/DATA_NOTES.md` before using a field on both sides of that date (decisions 111-114). Not published: no clear permission yet.
+  `docs/md/DATA_NOTES.md` before using a field on both sides of that date (decisions 124-127). Not published: no clear permission yet.
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).
 - How to add a state, step by step: `docs/ADD_A_STATE.md`.

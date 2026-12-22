@@ -12,7 +12,7 @@ const FINDER = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddre
 /** The question's web address. The state shown is added when the text doesn't end with a state or ZIP code. */
 export function finderUrl(text: string, us: UsState, callback: string): string {
   const state = us.key.toUpperCase();
-  const complete = new RegExp(`(\\b(pa|ma|ct|${us.key}|${us.name}|pennsylvania|massachusetts|connecticut)|\\b\\d{5}(-\\d{4})?)\\s*$`, "i").test(text);
+  const complete = new RegExp(`(\\b(pa|ma|ct|${state}|${us.name}|pennsylvania|massachusetts|connecticut)|\\b\\d{5}(-\\d{4})?)\\s*$`, "i").test(text);
   return `${FINDER}?${new URLSearchParams({ address: complete ? text.trim() : `${text.trim()}, ${state}`,
     benchmark: "Public_AR_Current", format: "jsonp", callback })}`;
 }

@@ -24,13 +24,13 @@ export const FLAG_GROUPS: Record<string, Record<string, string>> = {
   "What happened": {
     speeding_related: "Speeding", alcohol_related: "Alcohol", drug_related: "Drugs", distracted: "Distracted",
     drowsy: "Drowsy", unbelted: "No seatbelt",
-    hit_run: "Hit and run", deer_related: "Deer", lane_departure: "Left its lane", overturned: "Rollover",
+    hit_run: "Hit and run", deer_related: "Deer", moose_related: "Moose", animal_related: "Any animal", lane_departure: "Left its lane", overturned: "Rollover",
   },
   "Where and conditions": {
     intersection: "Intersection", work_zone: "Work zone", school_zone: "School zone", interstate: "Interstate",
     urban: "Urban area", rural: "Rural area",
     turnpike: "Turnpike", curved_road: "Curve", wet_road: "Wet road", icy_road: "Icy road",
-    snow_slush_road: "Snowy road", dark: "Dark",
+    snow_slush_road: "Snowy road", dark: "Dark", night: "Night",
   },
 };
 

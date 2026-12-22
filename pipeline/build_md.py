@@ -2,7 +2,7 @@
 
 Run from the project folder:   python -m pipeline.build_md
 
-Column names match the other states'. What's special about Maryland (docs/md/DATA_NOTES.md, decisions 111-114):
+Column names match the other states'. What's special about Maryland (docs/md/DATA_NOTES.md, decisions 124-127):
 - Police switched to a new crash report on January 1, 2024. The two kinds of file have other columns and other words, so each has
   its own list in pipeline/md_values.csv (`from_year` 2019 or 2024). The build stops on a word that isn't there.
 - The data says whether a crash was fatal, not how many people died, so fatal_count and nonfatal_injury_count are 1 or 0 PER CRASH,

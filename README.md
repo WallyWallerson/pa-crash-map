@@ -2,9 +2,9 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, with Delaware, Maryland, Connecticut and Virginia, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma` and `?state=va` open one state with its filters, charts and stories.
+together, with Delaware, Maryland, Connecticut, Virginia, Vermont and Maine, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt` and `?state=me` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware and Virginia). Maryland is built but not published yet.
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia and Maine). Vermont is built, but not published yet (decision 123). Maryland is built, but there is no clear permission to publish it yet (decision 124).
 
 ## Where the data comes from (free, no account)
 
@@ -220,7 +220,7 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
-## New York, Connecticut, Delaware, Virginia and Maryland
+## New York, Connecticut, Delaware, Virginia, Vermont, Maine and Maryland
 
 New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 ```
@@ -247,6 +247,20 @@ python -m pipeline.miles_va
 python -m pipeline.build_va
 python -m pipeline.summaries_va
 python -m pipeline.tiles_va
+```
+Maine (`docs/me/DATA_NOTES.md`), `?state=me`:
+```
+python -m pipeline.download_me
+python -m pipeline.build_me
+python -m pipeline.summaries_me
+python -m pipeline.tiles_me
+```
+Vermont (`docs/vt/DATA_NOTES.md`); `summaries_vt` also runs `build_vt`, and `miles_vt` is only for a new year of miles:
+```
+python -m pipeline.download_vt
+python -m pipeline.miles_vt
+python -m pipeline.summaries_vt
+python -m pipeline.tiles_vt
 ```
 Maryland: download the files by hand first (`docs/md/DATA_NOTES.md` has the steps). `summaries_md` also runs `build_md`:
 ```
@@ -327,9 +341,9 @@ GitHub also runs them on every push (the **Actions** tab of the repo; `.github/w
 ## Project layout
 
 ```
-data/raw/         PennDOT zips, data/raw/census, ma, ny, ct, de and va (not in git)
+data/raw/         PennDOT zips, data/raw/census, ma, ny, ct, de, va and me (not in git)
 data/processed/   cleaned data we build (not in git)
-docs/             data dictionary PDF + our notes (docs/ma, docs/ny, docs/ct, docs/de, docs/va: the other states)
+docs/             data dictionary PDF + our notes (docs/ma, docs/ny, docs/ct, docs/de, docs/va, docs/me: the other states)
 pipeline/         Python data steps
 tests/            pytest tests
 web/              the website (Stage 5)

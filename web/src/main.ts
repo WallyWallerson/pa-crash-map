@@ -259,7 +259,7 @@ const spotByRank = new Map(hotspots.spots.map((s) => [s.rank, s]));
 const hotspotLayersHere = () => HOTSPOT_LAYERS.filter((id) => map.getLayer(id));
 
 function showSpotCard(spot: Spot) {
-  const card = spotCard(codes, hotspots, spot, unfinished, US.agency, US.words);
+  const card = spotCard(codes, hotspots, spot, unfinished, US);
   popup.setDOMContent(el("div", { className: "card" }, el("h3", { textContent: card.title }),
     ...card.lines.map((t) => el("p", { textContent: t })), ...storyLinks(spot.stories),
     el("button", { type: "button", className: "chip", textContent: "Before and after a road change →",
@@ -571,14 +571,14 @@ $("open-about").onclick = async () => {
     (a[col("not_on_map")] as number) / (a[col("crashes")] as number) ? r : a));
   const first = meta.years[0], last = meta.years[meta.years.length - 1];
   for (const span of document.querySelectorAll(".about-years")) span.textContent = `${first} to ${last} (${fmt(all)} crashes)`;
-  $("about-missing").textContent = `Crashes with no usable location: ${fmt(off)} (${pct(off, all)}). They are in the ` +
+  $("about-missing").textContent = !off ? "Every crash has a location on the map." : `Crashes with no usable location: ${fmt(off)} (${pct(off, all)}). They are in the ` +
     `totals and charts but not on the map. ${worst[0]} has the most: ${pct(worst[col("not_on_map")] as number, worst[col("crashes")] as number)}.`;
   $("about-prelim").textContent = !meta.open_years
     ? `${meta.preliminary_year} is preliminary: ${US.agency} ${US.key === "pa" ? "is" : "may"} still ${US.key === "pa" ? "adding" : "add"} crash reports to it, so its numbers may still go up. ` +
       `It's marked with a * in the year lists.`
     : `${yearsText({ from: unfinished[0], to: unfinished[unfinished.length - 1] })} are "open" years: MassDOT is still ` +
       `updating them and says they are not final. They're marked with a * in the year lists.`;
-  $("about-non-reportable").textContent = fmt(meta.non_reportable ?? 0);
+  $("about-non-reportable").textContent = $("about-no-type").textContent = fmt(meta.non_reportable ?? 0);
   const day = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString("en-US", { dateStyle: "long" });
   $("about-built").textContent = `Data built on ${day(meta.built)}, with crashes through ${meta.last_day ? day(meta.last_day) : last}.`;
   $<HTMLDialogElement>("about").showModal();

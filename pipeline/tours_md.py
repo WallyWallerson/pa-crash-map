@@ -1,4 +1,4 @@
-"""The Maryland safety stories, written to web/public/data/md/tours.json by summaries_md.py (decision 114).
+"""The Maryland safety stories, written to web/public/data/md/tours.json by summaries_md.py (decision 127).
 
 Same rules as the other states' (pipeline/tours.py): every number is counted here from the crash data, and each story's main
 claim is checked. If new data ever stops supporting a claim, the build stops instead of publishing a wrong story.
