@@ -11,8 +11,10 @@ Updated on 2026-12-21, after Connecticut went online and the site moved to Cloud
 6. **New Hampshire** shows fatal crashes only (decision 129). If NHDOT sends its crash file: `docs/nh/DATA_NOTES.md`, "When the state sends its data".
    **Rhode Island** too. When RIDOT publishes its data: `docs/ri/DATA_NOTES.md`, last part.
 7. **Oregon** is done: ODOT said yes (decision 140, `docs/or/DATA_NOTES.md`).
-8. **Utah** is online: UDOT said yes (decisions 141-147, `docs/ut/DATA_NOTES.md`). Its file ends in August 2025, so ask UDOT about newer crashes.
-9. **More states**, with `docs/ADD_A_STATE.md`. Size is no longer a problem: Cloudflare Pages' limits are 20,000 files (10,221 with Oregon and Utah) and 25 MB per file.
+8. **Colorado** is online (decisions 141-146): CDOT said yes (decision 147, `docs/co/DATA_NOTES.md`). Maybe later: rates per mile, if CDOT has a table
+   of the miles driven on all roads in each county.
+9. **Utah** is online: UDOT said yes (decisions 148-154, `docs/ut/DATA_NOTES.md`). Its file ends in August 2025, so ask UDOT about newer crashes.
+10. **More states**, with `docs/ADD_A_STATE.md`. Size is no longer a problem: Cloudflare Pages' limits are 20,000 files (11,654 with Oregon, Colorado and Utah) and 25 MB per file.
 
 | State | Public statewide crash data | Map location? |
 |---|---|---|

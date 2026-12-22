@@ -336,16 +336,29 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     themselves. The share picture shows Oregon in its own box.
 140. ODOT said Oregon's data can be used (told to us by the owner, 22 Dec 2026), so Oregon may be merged and published (ends the waiting in decision 133).
     The answer itself isn't on file here. The site names ODOT as the source and shows its disclaimer.
-141. Utah (`ut`) is built, 2018-2025, from UDOT's public map service (docs/ut/DATA_NOTES.md). UDOT's words neither allow nor forbid reuse, so it stays on its branch
+141. Colorado (`co`) is built, 2007-2026, from CDOT's yearly crash listings (docs/co/DATA_NOTES.md). It counts people killed and seriously injured, like Pennsylvania. No page clearly allows
+    using the data again, so it stays on the branch `add-colorado`, not merged or published, until CDOT says yes.
+142. In years when under 80% of Colorado's crashes have a map point (2009-2011 and 2021, and longer choices that fall under it), whole towns are colored instead of hexagons, on both pages. The missing
+    points aren't spread evenly, so hexagons would make some cities look safe. The colors work like New York's (decision 92). Dots stay: they are always real points. The rule is counted from the data
+    (`poorlyMapped()` in stats.ts).
+143. Colorado's columns and words changed in 2021. A field is only a filter when its yearly numbers run on smoothly across that year. The weather and the type of crash don't, so they carry a note. Stories use 2021 and later,
+    except the one that compares 2019 with 2020.
+144. Six Colorado police agencies wrote times without AM or PM for part of 2021-2024. Those crashes have no hour, instead of a guess. A crash at 0:00 before 2021 has none either: half of them were in daylight.
+145. Colorado's hot spots use 2024 and later, with Maryland's method and code: before that, too many crashes at intersections have no map point. An interchange is named after its highway, not after one of its ramps.
+146. Denver and Broomfield, each a city and a county at once, are in the list of counties and count once. Colorado shows no crash numbers, because 2007-2020 have none, and no rates per mile, because no official
+    table for all roads was found.
+147. CDOT said yes (told to us by the owner, 22 Dec 2026), so Colorado may be merged and published (ends the waiting in decision 141). The answer itself isn't on file here. The site
+    names CDOT as the source and shows its note about the data.
+148. Utah (`ut`) is built, 2018-2025, from UDOT's public map service (docs/ut/DATA_NOTES.md). UDOT's words neither allow nor forbid reuse, so it stays on its branch
     until UDOT says yes.
-142. UDOT's file stopped on August 4, 2025, though it says it is updated every night. Utah therefore says "2025 is not complete" (`stopped` in usStates.ts), never "still
+149. UDOT's file stopped on August 4, 2025, though it says it is updated every night. Utah therefore says "2025 is not complete" (`stopped` in usStates.ts), never "still
     being updated". December 31 is missing in every year, and the About text says so.
-143. Utah has no filters for hit and run, work zone, improper restraint and commercial vehicle: their yearly numbers jump without an explanation. "Alcohol or drugs" is one filter,
+150. Utah has no filters for hit and run, work zone, improper restraint and commercial vehicle: their yearly numbers jump without an explanation. "Alcohol or drugs" is one filter,
     because UDOT has one field for both.
-144. A Utah hot spot is made Vermont's way (decision 121), with the 50-place list of the bigger states. Crashes at exactly midnight count as "no recorded hour". A point more than about
+151. A Utah hot spot is made Vermont's way (decision 121), with the 50-place list of the bigger states. Crashes at exactly midnight count as "no recorded hour". A point more than about
     1 mile outside the crash's county isn't on the map, and towns come from the Census Bureau's 2024 borders.
-145. The all-states map opens on the newest years that every eastern state has, as before. A western state without some of them, like Utah, shows "–" there.
-146. Utah has five stories (pipeline/tours_ut.py), 2020-2024: wild animals, snow in the canyons, I-15, teenage drivers, and roads near the national parks. The first one says "wild animal"
+152. The all-states map opens on the newest years that every eastern state has, as before. A western state without some of them, like Utah, shows "–" there.
+153. Utah has five stories (pipeline/tours_ut.py), 2020-2024: wild animals, snow in the canyons, I-15, teenage drivers, and roads near the national parks. The first one says "wild animal"
     and not "deer or elk", because the data doesn't name the animal.
-147. UDOT said yes (told to us by the owner, 22 Dec 2026), so Utah may be merged and published (ends the waiting in decision 141).
+154. UDOT said yes (told to us by the owner, 22 Dec 2026), so Utah may be merged and published (ends the waiting in decision 148).
     The answer itself isn't on file here. The site names UDOT as the source.

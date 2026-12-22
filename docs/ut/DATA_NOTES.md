@@ -1,6 +1,6 @@
 # Utah data notes
 
-**Permission: yes.** UDOT said the data may be used on this site (told to us by the owner, 22 Dec 2026, decision 147; the answer itself isn't on file here).
+**Permission: yes.** UDOT said the data may be used on this site (told to us by the owner, 22 Dec 2026, decision 154; the answer itself isn't on file here).
 They were asked because none of their pages says so. What the pages do say, word for word:
 - The layer's own "licenseInfo": "This data is for informational purposes and must be field verified prior to being used on a project. UDOT makes no warranty with
   respect to the accuracy, completeness or usefulness of this content or consequential damages resulting from the use or misuse of the content or any of the

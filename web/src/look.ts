@@ -1,8 +1,8 @@
 // How crashes look on the map: hexagons, dots, their legend and the crash cards. Shared by the one-state page
 // (main.ts) and the all-states page (both.ts), so a color or size changes in one place.
 import type { ExpressionSpecification, LayerSpecification, LngLat, MapGeoJSONFeature, MapLibreMap, Popup } from "maplibre-gl";
-import { crashCard, type Codes, type CrashProps } from "./card";
-import { hexBoundary } from "./hexgrid";
+import { countyName, crashCard, type Codes, type CrashProps } from "./card";
+import { hexBoundary, hexFlatKm2 } from "./hexgrid";
 import type { Measure } from "./state";
 import { legendLabels } from "./stats";
 import { OUTLINES, REGIONS } from "./outlines";
@@ -106,6 +106,11 @@ export const hexShapes = (res: number, totals: Map<string, Record<Measure, numbe
   features: [...totals].filter(([hex]) => cuts[hex] !== null).map(([hex, t]) =>
     ({ type: "Feature", properties: t, geometry: cuts[hex] ?? { type: "Polygon", coordinates: [hexBoundary(hex, res)] } })),
 });
+
+/** Whole towns instead of hexagons (New York, and Colorado in years with too few map points), from a state's towns.geojson. A town's color
+ *  is what one hexagon would hold if the town's crashes were spread evenly over it: its number times this. */
+export const perHexagon = (res: number): ExpressionSpecification => ["/", hexFlatKm2(res), ["get", "flat_km2"]];
+export const townName = (p: Record<string, unknown>) => (p.name === p.county ? String(p.name) : `${p.name}, ${countyName(String(p.county))}`);
 
 /** The map layer with one state's crash dots for one year. A state with only fatal crashes has no hexagons, so its dots also
  *  show zoomed out, smaller. */

@@ -208,6 +208,7 @@ export function initInsights(ctx: Ctx) {
       chart.querySelector("h3")?.after(select);
     }
     if (US.typeNote && condition === "collision_type") chart.append(el("p", { className: "muted", textContent: US.typeNote }));
+    if (US.weatherNote && condition === "weather") chart.append(el("p", { className: "muted", textContent: US.weatherNote }));
     return chart;
   }
 
@@ -425,6 +426,7 @@ export function initInsights(ctx: Ctx) {
         "work or how many cars pass. One spot's numbers also move a lot by chance, and a spot picked because it had many " +
         "crashes often has fewer later even if nothing changed." }),
       ...ruleChangeNote(w.before[0], w.after[1]),
+      ...(US.mapGaps ? [el("p", { className: "muted", textContent: US.mapGaps })] : []),
       el("p", { className: "muted", textContent: `Counts every crash ${US.agency} mapped within ${SPOT_FEET} feet of the spot (the dashed circle), so ` +
         `numbers can differ from a hot spot's card. ${changeYear} itself and years still getting reports are left out of the ` +
         "comparison. Your filters aren't used here." }),
