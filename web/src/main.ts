@@ -320,7 +320,8 @@ async function showNear(here: [number, number], address?: string) {
     el("div", { textContent: (address ? "The U.S. Census Bureau found this address; check that it's the one you meant. "
       : "Your location stays on this device: it isn't sent or saved. ") + `Crashes are counted where ${US.agency} mapped them.` }),
     ...(unfinished.some((y) => y >= s.from && y <= s.to)
-      ? [el("div", { textContent: `Includes years ${US.agency} is still receiving reports for (marked * in the year lists).` })] : [])));
+      ? [el("div", { textContent: US.stopped ? `${meta.preliminary_year} is not complete: ${US.stopped}.`
+        : `Includes years ${US.agency} is still receiving reports for (marked * in the year lists).` })] : [])));
   nearStatus.textContent = "";
   popup.remove();
   drawCircle("near", here, NEAR_MILES);
@@ -573,7 +574,7 @@ $("open-about").onclick = async () => {
   for (const span of document.querySelectorAll(".about-years")) span.textContent = `${first} to ${last} (${fmt(all)} crashes)`;
   $("about-missing").textContent = !off ? "Every crash has a location on the map." : `Crashes with no usable location: ${fmt(off)} (${pct(off, all)}). They are in the ` +
     `totals and charts but not on the map. ${worst[0]} has the most: ${pct(worst[col("not_on_map")] as number, worst[col("crashes")] as number)}.`;
-  $("about-prelim").textContent = !meta.open_years
+  $("about-prelim").textContent = US.stopped ? `${meta.preliminary_year} is not complete: ${US.stopped}. It's marked with a * in the year lists.` : !meta.open_years
     ? `${meta.preliminary_year} is preliminary: ${US.agency} ${US.key === "pa" ? "is" : "may"} still ${US.key === "pa" ? "adding" : "add"} crash reports to it, so its numbers may still go up. ` +
       `It's marked with a * in the year lists.`
     : `${yearsText({ from: unfinished[0], to: unfinished[unfinished.length - 1] })} are "open" years: MassDOT is still ` +

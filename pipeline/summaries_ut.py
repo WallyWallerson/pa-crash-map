@@ -25,7 +25,7 @@ def write_all(parquet: Path = build_ut.PROCESSED, out: Path = WEB_DATA, census: 
     last_day = date.fromisoformat(parquet.with_suffix(".last_day.txt").read_text(encoding="utf-8"))
     _write(out / "meta.json", {"state": "UT", "years": years, "preliminary_year": years[-1],
                                "newest_year_share": newest_year_share(last_day), "last_day": last_day.isoformat(), "built": date.today().isoformat()})
-    _write(out / "labels.json", {"weather" if field == "weather1" else field: sorted(words) for field, words in build_ut.values().items()
+    _write(out / "labels.json", {"weather" if field == "weather1" else field: sorted(w.removeprefix(build_ut.NOT_APPLICABLE) for w in words) for field, words in build_ut.values().items()
                                  if field not in ("junction", "alignment")})  # those two only make yes/no columns
     _write(out / "by_year.json", _table(con, f"""select year, {MEASURES}, count(*) filter (where {FATAL}) as fatal_crashes,
         count(*) filter (where location_status <> 'ok') as not_on_map from crashes group by year order by year"""))

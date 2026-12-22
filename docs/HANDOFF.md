@@ -19,6 +19,12 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
+### Utah, 2026-12-22 (decisions 133-138): for the visual lane
+- `?state=ut` is new, on the branch `add-utah`. No new classes and no change to `style.css`. New filter buttons: Train, Bus or rail transit, Alcohol or drugs, Wild animal.
+- `both.html` has a new button `#west-view` (class `.chip`) at the right end of `.topbar`: it jumps to the western states and back, and its words change.
+- The little icon on the "All states" button shows only the eastern states. With Utah it was two specks.
+- `web/public/share.png` is unchanged: it shows the eastern states, which the map still opens on.
+
 ### New Hampshire, 2026-12-22 (decisions 129-130): for the visual lane
 - On `both.html` only. No change to `style.css`. Its dots (`dotLayer()` in `look.ts`) also show zoomed out, smaller, because it has no hexagons. **Don't make them bigger there:** on a phone
   they would melt into one orange shape and make the state look dangerous.

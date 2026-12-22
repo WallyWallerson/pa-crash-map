@@ -598,6 +598,31 @@ describe("Maryland", () => {
   });
 });
 
+describe("Utah", () => {
+  const ut = STATES.ut, YEARS_UT = [2021, 2022, 2023, 2024, 2025];
+  test("has its own filters, and leaves out the ones whose numbers jump", () => {
+    const s = parseState("?state=ut&flags=impaired,wild_animal,train,transit,hit_run,work_zone&sev=serious", YEARS_UT, ut);
+    expect(whereSql(s, ut)).toBe("severity in ('Suspected Serious Injury') and impaired = 1 and wild_animal = 1 and train = 1 and transit = 1");
+    expect(stateFromSearch("?state=ut").key).toBe("ut");
+  });
+  test("a card has plain words, and says that 2025 stops early instead of promising updates", () => {
+    const codes = wordsAsCodes({ severity: ["Possible Injury"], collision_type: ["Single Vehicle"] });
+    const card = crashCard(codes, { crn: "5", severity: "Possible Injury", collision_type: "Single Vehicle" }, 2025, [2025], ut.agency, true, ut.stopped);
+    expect([card.title, card.lines[1], card.footer]).toEqual(["Someone may have been hurt (Possible Injury)", "Single Vehicle",
+      ["UDOT crash number 5", "2025 is not complete: UDOT's public file stops on August 4, 2025."]]);
+    expect(unfinishedNote(ut, [2025], { from: 2021, to: 2025 })).toBe(" *2025 is not complete: UDOT's public file stops on August 4, 2025.");
+    expect(unfinishedNote(ut, [2025], { from: 2021, to: 2024 })).toBe("");
+  });
+  test("is in the West, so the all-states map doesn't open on it", () => {
+    expect(REGIONS.West).toContain("ut");
+    expect(Object.values(STATES).filter((us) => us.key !== "ut" && us.bounds[1][0] > -100).some((us) => REGIONS.West.includes(us.key))).toBe(false);
+  });
+  test("a typed address that already ends in UT isn't given a second one", () => {
+    expect(new URL(finderUrl("350 N State St, Salt Lake City, UT", ut, "x")).searchParams.get("address")).toBe("350 N State St, Salt Lake City, UT");
+    expect(new URL(finderUrl("350 N State St, Salt Lake City", ut, "x")).searchParams.get("address")).toBe("350 N State St, Salt Lake City, UT");
+  });
+});
+
 describe("New Hampshire (fatal crashes only)", () => {
   test("has no page of its own, and lists say what it leaves out", () => {
     expect(stateFromSearch("?state=nh").key).toBe("pa");

@@ -13,6 +13,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { countyName, wordsAsCodes, type Codes } from "./card";
 import { hexFlatKm2 } from "./hexgrid";
 import { addStateBorders, DOT_ZOOM, DOTS, HEX_FADE_OUT, HEX_ZOOMS, dotLayer, dotLegend, hexColor, hexLayer, hexLegend, hexOpacity, hexShapes, hexSizeAt, hexSwapper, showCrashCards, statePicker, swatch, unfinishedNote, type HexCuts } from "./look";
+import { REGIONS } from "./outlines";
 import { defaultState, parseState, stateToSearch, yearRange, type State } from "./state";
 import { colorBreaks, noTotals, type Totals, type Table } from "./stats";
 import { tileUrl } from "./tiles";
@@ -42,8 +43,11 @@ async function loadSide(us: UsState): Promise<Side> {
 }
 const SIDES = await Promise.all(Object.values(STATES).map(loadSide)).catch(cantStart);
 const YEARS = sharedYears(SIDES.map((s) => s.meta.years), 2);
-// It opens on years that every state has, so at first a color never means "fewer years of data".
-const START = defaultState(sharedYears(SIDES.map((s) => s.meta.years)));
+// The page opens on the eastern states, and a button jumps to the western ones and back: all at once, they'd be tiny (decision 137).
+const isWest = ({ us }: Side) => REGIONS.West.includes(us.key);
+const WEST = SIDES.filter(isWest), EAST = SIDES.filter((s) => !isWest(s));
+// It opens on years that every eastern state has, so at first a color never means "fewer years of data" there.
+const START = defaultState(sharedYears(EAST.map((s) => s.meta.years)));
 let state: State = parseState(location.search, YEARS, STATES.pa, START);
 /** The chosen years that this state has data for. */
 const yearsOf = (side: Side) => yearRange(state).filter((y) => side.meta.years.includes(y));
@@ -54,15 +58,23 @@ const shown = (): Shown => (state.show === "deaths" ? "deaths" : "crashes");
 statePicker(null);
 
 // ---------- the map ----------
+const boxOf = (sides: Side[]) => sides.reduce((box, { us }) => box.extend(us.bounds), new LngLatBounds());
+const FIT = { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 };
 const map = new MapLibreMap({
   container: "map",
   style: "https://tiles.openfreemap.org/styles/dark",
-  bounds: SIDES.reduce((box, { us }) => box.extend(us.bounds), new LngLatBounds()),
-  fitBoundsOptions: { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 },
+  bounds: boxOf(EAST),
+  fitBoundsOptions: FIT,
   hash: true,
 });
 plainMapIfDown(map);
 map.addControl(new NavigationControl(), "top-right");
+const jump = $("west-view");
+const inWest = () => map.getCenter().lng < -102; // Colorado's eastern border
+const nameJump = () => { jump.textContent = inWest() ? "Go to the eastern states" : "Go to the western states"; };
+jump.onclick = () => map.fitBounds(boxOf(inWest() ? EAST : WEST), { ...FIT, animate: !matchMedia("(prefers-reduced-motion: reduce)").matches });
+map.on("moveend", nameJump);
+nameJump();
 
 // ---------- hexagons: one layer per size, every state's totals in it ----------
 type HexTotals = Map<string, Totals>;

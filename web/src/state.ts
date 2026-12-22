@@ -20,11 +20,12 @@ export const FLAG_GROUPS: Record<string, Record<string, string>> = {
   "Who was involved": {
     pedestrian: "Pedestrian", bicycle: "Bicycle", motorcycle: "Motorcycle", hvy_truck_related: "Heavy truck",
     school_bus: "School bus", young_driver: "Driver 16–20", mature_driver: "Driver over 65",
+    train: "Train", transit: "Bus or rail transit",
   },
   "What happened": {
-    speeding_related: "Speeding", alcohol_related: "Alcohol", drug_related: "Drugs", distracted: "Distracted",
+    speeding_related: "Speeding", alcohol_related: "Alcohol", drug_related: "Drugs", impaired: "Alcohol or drugs", distracted: "Distracted",
     drowsy: "Drowsy", unbelted: "No seatbelt",
-    hit_run: "Hit and run", deer_related: "Deer", moose_related: "Moose", animal_related: "Any animal", lane_departure: "Left its lane", overturned: "Rollover",
+    hit_run: "Hit and run", deer_related: "Deer", moose_related: "Moose", animal_related: "Any animal", wild_animal: "Wild animal", lane_departure: "Left its lane", overturned: "Rollover",
   },
   "Where and conditions": {
     intersection: "Intersection", work_zone: "Work zone", school_zone: "School zone", interstate: "Interstate",

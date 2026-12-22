@@ -14,6 +14,7 @@ from pathlib import Path
 import duckdb
 
 from pipeline import places_de
+from pipeline.hotspots_va import SHORT
 from pipeline.places import CENSUS
 
 RAW = Path("data/raw/ut")
@@ -24,6 +25,8 @@ BOX = {"lat_min": 36.99, "lat_max": 42.01, "lon_min": -114.06, "lon_max": -109.0
 WORDS = {"severity": "CRASH_SEVERITY_DESC", "weather1": "WEATHER_CONDITION_DESC", "illumination": "LIGHT_CONDITION_DESC",
          "road_condition": "ROADWAY_SURF_CONDITION_DESC", "collision_type": "MANNER_COLLISION_DESC",
          "junction": "ROADWAY_JUNCT_FEATURE_DESC", "alignment": "HORIZONTAL_ALIGNMENT_DESC"}
+# UDOT writes "Not Applicable / Single Vehicle". The site hides words that start with "Not Applicable", so only the second half is kept.
+NOT_APPLICABLE = "Not Applicable / "
 FATAL, SERIOUS = "Fatal", "Suspected Serious Injury"
 # our name -> UDOT's ready-made yes/no field ("rollup"). Left out, because their yearly numbers jump and UDOT doesn't say why:
 # HIT_AND_RUN, WORK_ZONE_RELATED_YNU, IMPROPER_RESTRAINT and COMMERCIAL_MOTOR_VEH_INVOLVED (docs/ut/DATA_NOTES.md)
@@ -58,6 +61,9 @@ def street_name(text: str | None, route: str | None = None) -> str | None:
         return None
     kept = [m.span() for m in KEEP.finditer(text)]
     text = re.sub(r"\d+", lambda m: m[0] if m[0] == route or any(a <= m.start() < b for a, b in kept) else "", text)
+    text = re.sub(r"(?<=\d )(NORTH|SOUTH|EAST|WEST)\b", lambda m: m[0][0], text)  # "MAIN STREET" and "7200 SOUTH" are "MAIN ST" and "7200 S"
+    text = re.sub(r"(?<=\w )(ROAD|STREET|AVENUE|BOULEVARD|HIGHWAY|PARKWAY|DRIVE|LANE|CIRCLE|COURT)\b", lambda m: SHORT[m[0]], text)
+    text = re.sub(r"^(I-\d+) \(?([NSEW]B?|(NORTH|SOUTH|EAST|WEST)BOUND)\)?$", r"\1", text)  # both directions of a freeway are one road
     return re.sub(r"\s+", " ", text).strip(" ,.#-&/") or None
 
 
@@ -66,7 +72,7 @@ IS_STREET = re.compile(rf"\b{KIND}\b|\b\d+ ?{DIR}\b|\b{DIR} \d+\b|\b{ROUTE}[ .-]
 
 
 def cross_street(place: str | None) -> str | None:
-    """The other street, for the names of hot spots: "MAIN ST, at 20 Feet N of 750 NORTH, at 1 tenths of a mile S of MP 16" -> "750 NORTH"."""
+    """The other street, for the names of hot spots: "MAIN ST, at 20 Feet N of 750 NORTH, at 1 tenths of a mile S of MP 16" -> "750 N"."""
     found = CROSS.search(place or "")
     name = street_name(found[1].split(" & ")[-1]) if found else None
     return name if name and IS_STREET.search(name) and "MILE" not in name else None
@@ -123,7 +129,8 @@ def build(raw: Path = RAW, out: Path = PROCESSED, census: Path | None = CENSUS) 
             -- exactly 00:00 is midnight or "no time": in 2018 it was 42% of all crashes in that hour, in other hours about 7%
             case when hour(t) > 0 or minute(t) > 0 or second(t) > 0 then hour(t)::int end as hour,
             county, case when county is not null and x is not null then coalesce(town, '{places_de.OUTSIDE} (' || county || ')') end as municipality,
-            {", ".join(f"{column} as {name}" for name, column in WORDS.items() if name not in ("junction", "alignment"))},
+            {", ".join(f"{column} as {name}" for name, column in WORDS.items() if name not in ("junction", "alignment", "collision_type"))},
+            replace({WORDS["collision_type"]}, '{NOT_APPLICABLE}', '') as collision_type,
             NUMBER_FATALITIES::int as fatal_count, NUMBER_FOUR_INJURIES::int as serious_injury_count,
             NUMBER_VEHICLES_INVOLVED::double::int as vehicle_count, y as lat, x as lon,
             street_name(MAIN_ROAD_NAME, ROUTE) as street, cross_street(LOCATION_DESC) as cross_street, {yes_no},

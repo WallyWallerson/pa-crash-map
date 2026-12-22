@@ -321,3 +321,15 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     227 fatal crashes, 224 with a map point. No hexagons, hot spots, stories, rates or page of its own.
 132. A public draft layer of Rhode Island's crashes, 2021-2025, isn't used (docs/ri/DATA_NOTES.md). It belongs to a consulting company's account, its own viewer says the
     text "needs review and approval", it has no license, and crashes seem to be missing from it. When RIDOT publishes it, Rhode Island can become a state like Virginia.
+133. Utah (`ut`) is built, 2018-2025, from UDOT's public map service (docs/ut/DATA_NOTES.md). UDOT's words neither allow nor forbid reuse, so it stays on its branch
+    until UDOT says yes.
+134. UDOT's file stopped on August 4, 2025, though it says it is updated every night. Utah therefore says "2025 is not complete" (`stopped` in usStates.ts), never "still
+    being updated". December 31 is missing in every year, and the About text says so.
+135. Utah has no filters for hit and run, work zone, improper restraint and commercial vehicle: their yearly numbers jump without an explanation. "Alcohol or drugs" is one filter,
+    because UDOT has one field for both.
+136. A Utah hot spot is made Vermont's way (decision 121), with the 50-place list of the bigger states. Crashes at exactly midnight count as "no recorded hour". A point more than about
+    1 mile outside the crash's county isn't on the map, and towns come from the Census Bureau's 2024 borders.
+137. The all-states map opens on the eastern states, as before, and a button jumps to the western states (`REGIONS.West` in outlines.ts) and back. The years it opens on are the ones every
+    eastern state has. A western state without some of them shows "–" there.
+138. Utah has five stories (pipeline/tours_ut.py), 2020-2024: wild animals, snow in the canyons, I-15, teenage drivers, and roads near the national parks. The first one says "wild animal"
+    and not "deer or elk", because the data doesn't name the animal.
