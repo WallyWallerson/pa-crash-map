@@ -41,7 +41,7 @@ python -m pipeline.download_ny ; python -m pipeline.build_ny   # New York (all-s
 python -m pipeline.download_ct # then build_ct, summaries_ct, tiles_ct: Connecticut
 python -m pipeline.download_de # then summaries_de (runs build_de first), tiles_de: Delaware; miles_de only for a new HPMS report
 python -m pipeline.download_va # then build_va, summaries_va, tiles_va: Virginia (miles_va: its yearly miles driven)
-python -m pipeline.download_me # then build_me, summaries_me, tiles_me: Maine (on the branch add-maine, not published: decision 111)
+python -m pipeline.download_me # then build_me, summaries_me, tiles_me: Maine
 python -m pipeline.borders     # the states' outlines, and hexagons cut to fit them (borders.geojson, hexcuts/); only when a state is added
 python -m pipeline.outlines    # the state picker's drawing (web/src/outlines.ts); already holds all 50 states
 pytest tests/test_tours_ma.py  # the Massachusetts tests are tests/test_*_ma.py; CT and NY: tests/test_ct_ny.py; Delaware: tests/test_de.py; VA: tests/test_va.py; Maine: tests/test_me.py
@@ -93,7 +93,7 @@ after a publish. Keep using `fresh()` for any new file the site loads.
 - **Delaware (`de`)** counts crashes too, has no crash numbers (`crnHeading: ""`), streets or hot spots, and a `ruleChange` note (decisions 102, 103).
 - **Virginia (`va`)**: "county" means a county or an independent city, and the names say which (`countyName()` in `card.ts`). Before 2025-07 and
   after are different reporting rules (decision 106). Published without VDOT's written yes (decision 109).
-- **Maine (`me`)** isn't published: MaineDOT hasn't said yes yet (decision 111). Only public roads count. Small townships are listed under a bigger
+- **Maine (`me`)**: only public roads count. Small townships are listed under a bigger
   Census area, "(unorganized)" (`places_me.py`).
 - **New York (`ny`)** is `mapOnly`: shaded towns plus dots from two other sources (decision 92, `docs/ny/DATA_NOTES.md`).
 - On `both.html`, `show=deaths` means fatal *crashes* (`fatal_crashes` in the data files), in every state (decision 93).

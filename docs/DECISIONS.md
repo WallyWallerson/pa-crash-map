@@ -287,3 +287,4 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
 116. Maine has the filters "Moose" and "Any animal". It has none for alcohol, drugs, distraction or seat belts, because the public data has no such fields. No rates
     per mile: no official table could be downloaded.
 117. An address that already ends in the shown state's own letters ("Augusta, ME") is sent as typed. Before, only PA, MA and CT were recognized.
+118. MaineDOT said yes (told to us by the owner, 22 Dec 2026), so Maine is merged and goes online (ends the waiting in decision 111).

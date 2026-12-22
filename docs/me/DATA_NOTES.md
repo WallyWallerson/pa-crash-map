@@ -1,7 +1,7 @@
 # Maine data notes
 
-**Permission: not clear, so Maine is NOT published.** The data is a public dataset of MaineDOT on ArcGIS Online, free and without an account. It is
-finished on the branch `add-maine` and waits for MaineDOT's written yes (decision 111). The dataset's complete license text:
+**Permission: yes.** MaineDOT said the data may be used on this site (told to us by the owner, 22 Dec 2026, decision 118; the answer itself isn't
+on file here). It was asked because the license text of this public dataset, free and without an account, doesn't say so. The complete text:
 
 > Users must assume responsibility in determining the usability of this data for their purposes. Digital maps retain the accuracy of their source
 > materials. The best use of data mapped at scales of 1:500,000 and 1:250,000 is in statewide planning and studies; at 1:100,000 in regional planning
@@ -11,7 +11,7 @@ finished on the branch `add-maine` and waits for MaineDOT's written yes (decisio
 > incorporated in the Maine GIS database are made in accordance with "Data Standards for Maine Geographic Information Systems", 2002, and coordinated
 > by MEGIS .
 
-It says nothing about copying, changing or publishing the data again, neither yes nor no. No other text that allows it was found.
+It says nothing about copying, changing or publishing the data again, neither yes nor no.
 
 - **Source:** "MaineDOT Crash Locations - 10 Years Complete", ArcGIS Online item `b8dd5e49520d4b7495ad8aa3e547b255`, owner `MaineDOT.IT`, also in the
   Maine GeoLibrary catalog (https://maine.hub.arcgis.com/). The service is refreshed every week. Its address has "Test_View" in it, so it can move.

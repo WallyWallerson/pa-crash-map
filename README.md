@@ -2,9 +2,9 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, with Delaware, Connecticut and Virginia, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=de`, `?state=ct`, `?state=ma` and `?state=va` open one state with its filters, charts and stories.
+together, with Delaware, Connecticut, Virginia and Maine, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=de`, `?state=ct`, `?state=ma`, `?state=va` and `?state=me` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware and Virginia).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia and Maine).
 
 ## Where the data comes from (free, no account)
 
@@ -248,7 +248,7 @@ python -m pipeline.build_va
 python -m pipeline.summaries_va
 python -m pipeline.tiles_va
 ```
-Maine (`docs/me/DATA_NOTES.md`), `?state=me`. Finished on the branch `add-maine`, but not on the live site: it waits for MaineDOT's permission (decision 111):
+Maine (`docs/me/DATA_NOTES.md`), `?state=me`:
 ```
 python -m pipeline.download_me
 python -m pipeline.build_me

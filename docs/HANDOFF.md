@@ -19,7 +19,7 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
-### Maine, 2026-12-21 (decisions 111-117), only on the branch `add-maine`: for the visual lane
+### Maine, 2026-12-21 (decisions 111-118): for the visual lane
 - `?state=me` is new. No new classes and no change to `style.css`. New filter buttons: Moose and Any animal.
 - The all-states map now opens a little further out, because Maine is far to the northeast.
 - `web/public/share.png` was remade with all seven states.
