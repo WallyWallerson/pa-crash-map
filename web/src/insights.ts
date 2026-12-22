@@ -205,11 +205,13 @@ export function initInsights(ctx: Ctx) {
     const chart = bars(`${words(s)} by ${CONDITIONS[condition].toLowerCase()}`, items, words(s).toLowerCase());
     if (picker) {
       const select: HTMLSelectElement = document.createElement("select");
-      for (const [k, v] of Object.entries(CONDITIONS)) select.add(new Option(v, k, false, k === condition));
+      // Maryland's crash table has no weather, so labels.json has none either
+      for (const [k, v] of Object.entries(CONDITIONS).filter(([k]) => codes[k])) select.add(new Option(v, k, false, k === condition));
       select.addEventListener("change", () => { condition = select.value as Condition; void update(); });
       select.setAttribute("aria-label", "What to group the bars by");
       chart.querySelector("h3")?.after(select);
     }
+    if (US.typeNote && condition === "collision_type") chart.append(el("p", { className: "muted", textContent: US.typeNote }));
     return chart;
   }
 
@@ -542,7 +544,7 @@ export function initInsights(ctx: Ctx) {
       el("div", { className: "spots-head muted" }, el("span", { textContent: "Intersection" }), el("span", { textContent: "Crashes" })),
       list,
       el("details", { className: "as-table" }, el("summary", { textContent: "How is one intersection counted?" }),
-        el("p", { className: "muted", textContent: (h.method === "point" || h.method === "node" ? spotRule(h) :
+        el("p", { className: "muted", textContent: (h.method && h.method !== "names" ? spotRule(h) :
           "PennDOT marks whether each crash happened at an intersection and lists the " +
           "streets involved. Crashes count for the same intersection when PennDOT marked them as at an intersection, " +
           `with the same two street names, mapped within about ${h.radius_m} m of each other. Crashes with only one street ` +
@@ -618,7 +620,8 @@ const CSV_COLUMNS: [string, string, string?][] = [ // [column in the file, CSV h
   ["hour", "hour"], ["county", "county", "county"], ["municipality", "municipality", "municipality"], ["street", "street"],
   ["severity", "worst_injury", "severity"], ["fatal_count", US.words ? "fatal_crash" : "people_killed"],
   US.words ? ["nonfatal_injury_count", "injury_crash"] : US.measures[2] === "serious_injuries" ? ["serious_injury_count", "people_seriously_injured"] : ["nonfatal_injury_count", "people_injured"],
-  ...(US.words ? [] : [["vehicle_count", "vehicles"] as [string, string]]), ["collision_type", "collision_type", "collision_type"], ["weather1", "weather", "weather"],
+  ...(US.words ? [] : [["vehicle_count", "vehicles"] as [string, string]]), ["collision_type", "collision_type", "collision_type"],
+  ...(US.key === "md" ? [] : [["weather1", "weather", "weather"] as [string, string, string]]), // not in Maryland's crash table
   ["illumination", "lighting", "illumination"], ["road_condition", "road_surface", "road_condition"], ["lat", "latitude"], ["lon", "longitude"],
 ];
 

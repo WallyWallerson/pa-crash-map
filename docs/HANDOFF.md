@@ -19,6 +19,11 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
+### Maryland, 2026-12-22 (decisions 111-114): for the visual lane
+- `?state=md` is new, on the branch `add-maryland`, not published. No new classes and no change to `style.css`. New: a muted note under the "type of crash" chart
+  (`typeNote`), and the search answers "Did you mean Baltimore City or Baltimore County?" in `#status`.
+- `web/public/share.png` was remade with all seven states.
+
 ### Virginia, 2026-12-21 (decisions 104-109): for the visual lane
 - `?state=va` is new. No new classes and no change to `style.css`. New filter buttons: Drowsy, No seatbelt, Urban area, Rural area, and Virginia's own
   words "Truck or bus", "Driver 15–20" and "Driver 65+" (`flagWords` in `usStates.ts`).
@@ -26,7 +31,6 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 
 ### Delaware, 2026-12-21 (decisions 102-103): for the visual lane
 - Delaware (`?state=de`) uses only existing classes; `style.css` wasn't touched. New: a muted note under charts and tables that compare years (`ruleChange`).
-- `web/public/share.png` shows four states and is now out of date: remake it once Delaware and Virginia are both in.
 
 ### New York and Connecticut, 2026-12-21 (decisions 91-94): for the visual lane
 - `both.html` shows New York's towns (map layer `ny`) on the hexagons' color scale, and its totals are now one small table

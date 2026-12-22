@@ -1,0 +1,208 @@
+field,from_year,md_word,our_word
+severity,2019,Fatal Crash,Fatal Crash
+severity,2019,Injury Crash,Injury Crash
+severity,2019,Property Damage Crash,Property Damage Crash
+severity,2024,Fatal Crashes,Fatal Crash
+severity,2024,Injury Crashes,Injury Crash
+severity,2024,Property Damage Crashes,Property Damage Crash
+county,2019,Allegany,Allegany
+county,2019,Anne Arundel,Anne Arundel
+county,2019,Baltimore,Baltimore County
+county,2019,Baltimore City,Baltimore City
+county,2019,Calvert,Calvert
+county,2019,Caroline,Caroline
+county,2019,Carroll,Carroll
+county,2019,Cecil,Cecil
+county,2019,Charles,Charles
+county,2019,Dorchester,Dorchester
+county,2019,Frederick,Frederick
+county,2019,Garrett,Garrett
+county,2019,Harford,Harford
+county,2019,Howard,Howard
+county,2019,Kent,Kent
+county,2019,Montgomery,Montgomery
+county,2019,Prince George's,Prince George's
+county,2019,Queen Anne's,Queen Anne's
+county,2019,Somerset,Somerset
+county,2019,St. Mary's,St. Mary's
+county,2019,Talbot,Talbot
+county,2019,Washington,Washington
+county,2019,Wicomico,Wicomico
+county,2019,Worcester,Worcester
+county,2024,Allegany,Allegany
+county,2024,Anne Arundel,Anne Arundel
+county,2024,Baltimore County,Baltimore County
+county,2024,Baltimore City,Baltimore City
+county,2024,Calvert,Calvert
+county,2024,Caroline,Caroline
+county,2024,Carroll,Carroll
+county,2024,Cecil,Cecil
+county,2024,Charles,Charles
+county,2024,Dorchester,Dorchester
+county,2024,Frederick,Frederick
+county,2024,Garrett,Garrett
+county,2024,Harford,Harford
+county,2024,Howard,Howard
+county,2024,Kent,Kent
+county,2024,Montgomery,Montgomery
+county,2024,Prince George's,Prince George's
+county,2024,Queen Anne's,Queen Anne's
+county,2024,Somerset,Somerset
+county,2024,St. Mary's,St. Mary's
+county,2024,Talbot,Talbot
+county,2024,Washington,Washington
+county,2024,Wicomico,Wicomico
+county,2024,Worcester,Worcester
+illumination,2019,Daylight,Daylight
+illumination,2019,Dark Lights On,Dark - Lighted
+illumination,2019,Dark No Lights,Dark - Not Lighted
+illumination,2019,Dark Unknown Lighting,Dark - Unknown Lighting
+illumination,2019,Dusk,Dusk
+illumination,2019,Dawn,Dawn
+illumination,2019,N/A,
+illumination,2019,Unknown,Unknown
+illumination,2019,Other,Other
+illumination,2024,Daylight,Daylight
+illumination,2024,Dark - Lighted,Dark - Lighted
+illumination,2024,Dark - Not Lighted,Dark - Not Lighted
+illumination,2024,Dark - Unknown Lighting,Dark - Unknown Lighting
+illumination,2024,Dusk,Dusk
+illumination,2024,Dawn,Dawn
+illumination,2024,Unknown,Unknown
+illumination,2024,Other,Other
+road_condition,2019,Dry,Dry
+road_condition,2019,Wet,Wet
+road_condition,2019,Snow,Snow
+road_condition,2019,Slush,Slush
+road_condition,2019,"Mud, Dirt, Gravel","Mud, Dirt, Gravel"
+road_condition,2019,Oil,Oil
+road_condition,2019,Sand,Sand
+road_condition,2019,Unknown,Unknown
+road_condition,2019,Other,Other
+road_condition,2019,Ice,Ice/Frost
+road_condition,2019,"Water (Standing, Moving)","Water (standing, moving)"
+road_condition,2019,N/A,
+road_condition,2024,Dry,Dry
+road_condition,2024,Wet,Wet
+road_condition,2024,Snow,Snow
+road_condition,2024,Slush,Slush
+road_condition,2024,"Mud, Dirt, Gravel","Mud, Dirt, Gravel"
+road_condition,2024,Oil,Oil
+road_condition,2024,Sand,Sand
+road_condition,2024,Unknown,Unknown
+road_condition,2024,Other,Other
+road_condition,2024,Ice/Frost,Ice/Frost
+road_condition,2024,"Water (standing, moving)","Water (standing, moving)"
+collision_type,2019,Single Vehicle,Single Vehicle
+collision_type,2019,Same Direction Rear End,Same Direction Rear End
+collision_type,2019,Same Direction Rear End Left Turn,Same Direction Rear End Left Turn
+collision_type,2019,Same Direction Rear End Right Turn,Same Direction Rear End Right Turn
+collision_type,2019,Same Direction Sideswipe,Same Direction Sideswipe
+collision_type,2019,Same Direction Left Turn,Same Direction Left Turn
+collision_type,2019,Same Direction Right Turn,Same Direction Right Turn
+collision_type,2019,Same Direction Both Left Turn,Same Direction Both Left Turn
+collision_type,2019,Opposite Direction Sideswipe,Opposite Direction Sideswipe
+collision_type,2019,Opposite Direction Both Left Turn,Opposite Direction Both Left Turn
+collision_type,2019,Head On,Head On
+collision_type,2019,Head On Left Turn,Head On Left Turn
+collision_type,2019,Straight Movement Angle,Straight Movement Angle
+collision_type,2019,Angle Meets Left Turn,Angle Meets Left Turn
+collision_type,2019,Angle Meets Right Turn,Angle Meets Right Turn
+collision_type,2019,Angle Meets Left Head On,Angle Meets Left Head On
+collision_type,2019,Other,Other
+collision_type,2019,Unknown,Unknown
+collision_type,2019,N/A,
+collision_type,2024,Single Vehicle,Single Vehicle
+collision_type,2024,Front to Rear,Front to Rear
+collision_type,2024,Front to Front,Front to Front
+collision_type,2024,Angle,Angle
+collision_type,2024,"Sideswipe, Same Direction","Sideswipe, Same Direction"
+collision_type,2024,"Sideswipe, Opposite Direction","Sideswipe, Opposite Direction"
+collision_type,2024,Rear To Side,Rear To Side
+collision_type,2024,Rear To Rear,Rear To Rear
+collision_type,2024,Other,Other
+collision_type,2024,Unknown,Unknown
+school_bus,2019,00,
+school_bus,2019,01,no
+school_bus,2019,02,yes
+school_bus,2019,03,yes
+school_bus,2019,99,
+school_bus,2024,01,no
+school_bus,2024,02,yes
+school_bus,2024,03,yes
+work_zone,2019,Y,yes
+work_zone,2019,N,no
+work_zone,2024,Yes,yes
+work_zone,2024,No,no
+work_zone,2024,Unknown,
+harm,2019,Animal,animal
+harm,2019,Backing,
+harm,2019,Bicycle,bicycle
+harm,2019,Downhil Runaway,
+harm,2019,Downhill Runaway,
+harm,2019,Explosion or Fire,
+harm,2019,Fell Jumped from Motor Vehicle,
+harm,2019,Fixed Object,
+harm,2019,Immersion,
+harm,2019,Jacknife,
+harm,2019,N/A,
+harm,2019,Offroad,
+harm,2019,Other,
+harm,2019,Other Conveyance,
+harm,2019,Other Non-Collision,
+harm,2019,Other Object,
+harm,2019,Other Pedalcycle,bicycle
+harm,2019,Other Vehicle,
+harm,2019,Overturn,overturned
+harm,2019,Parked Vehicle,
+harm,2019,Pedestrian,pedestrian
+harm,2019,Railway Train,
+harm,2019,Spilled Cargo,
+harm,2019,Thrown or Falling Object,
+harm,2019,U-Turn,
+harm,2019,Units Separated,
+harm,2019,Unknown,
+harm,2024,Animal (live),animal
+harm,2024,Bridge Overhead Structure,
+harm,2024,Bridge Pier Or Support,
+harm,2024,Bridge Rail,
+harm,2024,Cable Barrier,
+harm,2024,Cargo/Equipment Loss Or Shift,
+harm,2024,Concrete Traffic Barrier,
+harm,2024,Construction Equipment,
+harm,2024,Culvert,
+harm,2024,Curb,
+harm,2024,Ditch,
+harm,2024,Embankment,
+harm,2024,Explosion Or Fire,
+harm,2024,Farm Equipment,
+harm,2024,Fell Jumped from Motor Vehicle,
+harm,2024,Fence,
+harm,2024,Guardrail End Terminal,
+harm,2024,Guardrail Face,
+harm,2024,"Immersion, Full or Partial",
+harm,2024,Impact Attenuator/Crash Cushion,
+harm,2024,Jackknife,
+harm,2024,Mailbox,
+harm,2024,Motor Vehicle In Transport,
+harm,2024,Not Applicable,
+harm,2024,"Other Fixed Object (wall, building, tunnel, etc.)",
+harm,2024,Other Non-Collision,
+harm,2024,Other Non-Fixed Object,
+harm,2024,Other Non-Motorist,
+harm,2024,"Other Post, Pole, Or Support",
+harm,2024,Other Traffic Barrier,
+harm,2024,Overturn/Rollover,overturned
+harm,2024,Parked Vehicle,
+harm,2024,Pedalcycle,bicycle
+harm,2024,Pedestrian,pedestrian
+harm,2024,"Railway Vehicle (train, engine)",
+harm,2024,Spilled Cargo,
+harm,2024,Strikes Object at Rest from Motor Vehicle In Transport,
+harm,2024,"Struck by Falling, Shifting Cargo Or Anything Set In Motion by Motor Vehicle",
+harm,2024,Thrown Or Falling Object,
+harm,2024,Traffic Sign Support,
+harm,2024,Traffic Signal Support,
+harm,2024,Tree (standing),
+harm,2024,Units Separated,
+harm,2024,Utility Pole/Light Support,

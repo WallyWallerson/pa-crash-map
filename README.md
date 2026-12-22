@@ -2,9 +2,9 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, with Delaware, Connecticut and Virginia, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=de`, `?state=ct`, `?state=ma` and `?state=va` open one state with its filters, charts and stories.
+together, with Delaware, Maryland, Connecticut and Virginia, joined by New York (towns, and dots where a public map point exists); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma` and `?state=va` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware and Virginia).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware and Virginia). Maryland is built but not published yet.
 
 ## Where the data comes from (free, no account)
 
@@ -220,7 +220,7 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
-## New York, Connecticut, Delaware and Virginia
+## New York, Connecticut, Delaware, Virginia and Maryland
 
 New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 ```
@@ -247,6 +247,12 @@ python -m pipeline.miles_va
 python -m pipeline.build_va
 python -m pipeline.summaries_va
 python -m pipeline.tiles_va
+```
+Maryland: download the files by hand first (`docs/md/DATA_NOTES.md` has the steps). `summaries_md` also runs `build_md`:
+```
+python -m pipeline.miles_md
+python -m pipeline.summaries_md
+python -m pipeline.tiles_md
 ```
 To add another state, follow `docs/ADD_A_STATE.md`.
 

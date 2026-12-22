@@ -6,12 +6,12 @@
     <title>Keystone Crash Map: every reported crash in Pennsylvania</title>
     <!-- The plain address opens all states (decision 84). Any settings or map position = a link to one state. -->
     <script>if (!location.search && !location.hash) location.replace("both.html");</script>
-    <meta name="description" content="A free map of traffic crashes in Delaware, Pennsylvania, New York, Connecticut, Massachusetts and Virginia, from public data. A student project." />
+    <meta name="description" content="A free map of traffic crashes in Delaware, Maryland, Pennsylvania, New York, Connecticut, Massachusetts and Virginia, from public data. A student project." />
     <!-- What a shared link shows. Previews need full web addresses: change them all if the site moves. -->
     <link rel="canonical" href="https://keystone-crash-map.pages.dev/" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Keystone Crash Map: Virginia to Massachusetts" />
-    <meta property="og:description" content="A free map of traffic crashes in Delaware, Pennsylvania, New York, Connecticut, Massachusetts and Virginia, from public data." />
+    <meta property="og:description" content="A free map of traffic crashes in Delaware, Maryland, Pennsylvania, New York, Connecticut, Massachusetts and Virginia, from public data." />
     <meta property="og:url" content="https://keystone-crash-map.pages.dev/" />
     <meta property="og:image" content="https://keystone-crash-map.pages.dev/share.png" />
     <meta property="og:image:width" content="1200" />
@@ -153,6 +153,16 @@
         data is preliminary and can change. Under federal law (Title 23, United States Code, Section 407), this crash information
         can't be used as evidence in a lawsuit for damages against VDOT or the State of Virginia about the place where a crash happened.
       </p>
+      <p data-us="md">
+        This map shows every crash in the public crash data of the
+        <a href="https://mdsp.maryland.gov/safety-prevention/interactive-data-dashboards/crash-data-2024-present" target="_blank" rel="noopener">Maryland State Police</a> from
+        <span class="about-years"></span>. It comes from the crash reports that police sent to the State Police. It is a student project,
+        <strong>not an official Maryland website</strong>. The states record crashes differently, so their numbers aren't always comparable.
+      </p>
+      <p data-us="md">
+        <strong>The State Police's warning:</strong> they give no guarantee that the data is accurate, current or reliable for any purpose. It is
+        provided "as is" and changes every day. The place of a crash is approximate, as the officer entered it.
+      </p>
       <p data-us="de">
         This map shows Delaware's <strong>reportable</strong> traffic crashes from <span class="about-years"></span>, using the
         <a href="https://enterprise.firstmap.delaware.gov/arcgis/rest/services/Transportation/DE_Public_Crash_Data/MapServer/0" target="_blank" rel="noopener">public crash data</a>
@@ -185,8 +195,30 @@
         2025 and later can't be compared with earlier years.
       </p>
 
+      <h3 data-us="md">Which crashes are in the data</h3>
+      <p data-us="md">
+        Every crash with an approved police report. About 1 in 10 happened off the road, for example in a parking lot. Some other states
+        leave those out, so Maryland's totals can look higher next to theirs.
+      </p>
+
       <h3>How things are counted</h3>
       <ul>
+        <li data-us="md">Maryland's data says whether a crash was fatal or caused an injury, not how many people were killed or hurt. So
+          this site counts <em>fatal crashes</em> and <em>injury crashes</em> here, never deaths.</li>
+        <li data-us="md">Baltimore City and Baltimore County are two different places. The city isn't inside any county, so it stands next to the 23
+          counties in every list. Together they add up to all of Maryland.</li>
+        <li data-us="md">The data names the county but no town. Towns come from each crash's map point and the Census Bureau's 2020 borders. Much of
+          Maryland is outside any city or town, even big places like Silver Spring. Those crashes are listed as "Outside a town" in their county.
+          Baltimore County and Howard County have no towns at all, so they only appear as counties.</li>
+        <li data-us="md">On January 1, 2024, Maryland's police started using a new crash report. Some details changed so much that they can't be compared
+          with earlier years: the type of crash, whether it was at an intersection, and the kind of road. So there are no filters for those, and
+          the hot spots only use 2024 and later. Alcohol, seat belts, motorcycles and trucks are only in the crash table since 2024, and weather
+          only before it, so they aren't offered either. Speeding and distraction are only in tables about drivers, which this site doesn't use.</li>
+        <li data-us="md">A map point more than about 1 mile outside the crash's own county must be wrong, so that crash isn't on the map. The same goes for two
+          points that stand for "place unknown".</li>
+        <li data-us="md">Crash rates: per 10,000 people a year (U.S. Census Bureau population) and, for counties and Baltimore City, per 100 million miles
+          driven (Maryland State Highway Administration, 2019 to 2025). A year that isn't over counts only for the part the data covers. Places with
+          few people, like small towns, can swing a lot by chance.</li>
         <li data-us="de">Delaware publishes no crash numbers. Rows that are exactly the same, down to the minute and the map point, are
           counted as one crash.</li>
         <li data-us="de">Delaware's data says whether a crash was fatal or caused an injury, not how many people were killed or hurt. So
@@ -200,7 +232,7 @@
           seat belt field says "not used" in only 23 of 1,731 fatal crashes from 2010 to 2025, and more often in minor crashes, so it doesn't look complete.</li>
         <li data-us="de">Crash rates: per 10,000 people a year (U.S. Census Bureau population) and, for counties, per 100 million miles
           driven (DelDOT's yearly HPMS reports, 2016 onward). Places with few people, like small towns, can swing a lot by chance.</li>
-        <li>Each crash is counted once, <span data-us="pa">by its crash number, </span><span data-us="ct">by its crash number, </span><span data-us="ma">by its crash number, </span><span data-us="va">by its crash number, </span>however many vehicles or people were in it.</li>
+        <li>Each crash is counted once, <span data-us="pa">by its crash number, </span><span data-us="ct">by its crash number, </span><span data-us="ma">by its crash number, </span><span data-us="va">by its crash number, </span><span data-us="md">by its report number, </span>however many vehicles or people were in it.</li>
         <li data-us="ma">MassDOT doesn't count seriously injured people separately, so Massachusetts shows all injured
           people together, and some Pennsylvania filters (like speeding or alcohol) aren't offered.</li>
         <li>Crashes are placed where they happened. People in them may live somewhere else, so "per person" numbers
@@ -236,7 +268,7 @@
       <h3>No personal information</h3>
       <p>
         The public crash data has no names, license plates or birth dates, and this site never adds any. For
-        Massachusetts and Virginia, house numbers and police report numbers are left out on purpose. A crash card only shows when, where,
+        Massachusetts, Virginia and Maryland, house numbers and police report numbers are left out on purpose. A crash card only shows when, where,
         how bad, and what kind of crash.
       </p>
 

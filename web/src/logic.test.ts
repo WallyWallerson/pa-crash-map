@@ -4,7 +4,7 @@ import { finderUrl, readMatches } from "./address";
 import { countyName, crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
 import { STATES, inState, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
-import { colorBreaks, findPlace, legendLabels, sumTable, toCsv } from "./stats";
+import { colorBreaks, findPlace, legendLabels, sumTable, toCsv, twoPlaces } from "./stats";
 import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
 import { PART_BYTES, readParts } from "./tiles";
@@ -506,5 +506,34 @@ describe("Delaware", () => {
   test("only filters by what its data has", () => {
     const s = parseState("?state=de&flags=wet_road,deer_related,speeding_related&sev=serious,killed", [2024, 2025], STATES.de);
     expect(whereSql(s, STATES.de)).toBe("severity in ('Fatality Crash') and wet_road = 1 and deer_related = 1");
+  });
+});
+
+describe("Maryland", () => {
+  const md = STATES.md, YEARS_MD = [2022, 2023, 2024, 2025, 2026];
+  test("only offers filters that mean the same before and after the new crash report of 2024", () => {
+    const s = parseState("?state=md&flags=dark,deer_related,intersection,interstate,alcohol_related&sev=killed,serious", YEARS_MD, md);
+    expect(whereSql(s, md)).toBe("severity in ('Fatal Crash') and illumination in ('Dark - Lighted', 'Dark - Not Lighted', 'Dark - Unknown Lighting') and deer_related = 1");
+  });
+  test("Baltimore City and Baltimore County keep their own names", () => {
+    expect(["Baltimore City", "Baltimore County", "Prince George's"].map(countyName)).toEqual(["Baltimore City", "Baltimore County", "Prince George's County"]);
+  });
+  test("searching for just Baltimore asks which one", () => {
+    const names = (...all: string[]) => new Map(all.map((name) => [name, { name }]));
+    expect(twoPlaces(" baltimore ", names("Baltimore City", "Baltimore County", "Kent County"))).toEqual(["Baltimore City", "Baltimore County"]);
+    expect(twoPlaces("Baltimore City", names("Baltimore City", "Baltimore County"))).toEqual([]);
+    expect(twoPlaces("york", names("York City, York County", "York County"))).toEqual([]); // Pennsylvania: unchanged
+  });
+  test("a hot spot counts crashes, not people, and says how", () => {
+    const codes = wordsAsCodes({ collision_type: ["Angle"] }, { rows: [["county", "Baltimore City", "Baltimore City"]] });
+    const spot = { rank: 1, name: "ORLEANS ST & GAY ST", county: "Baltimore City", municipality: "", lon: -76.6, lat: 39.3, crashes: 4, deaths: 1, injuries: 2, crashes_all_years: 4, types: [["Angle", 2]] as [string, number][] };
+    const card = spotCard(codes, { from: 2024, to: 2026, all_from: 2024, radius_m: 76, method: "near", spots: [spot] }, spot, [2026], md.agency, md.words);
+    expect(card.lines).toEqual(["Baltimore City", "#1 of the 1 intersections with the most crashes in 2024–2026.",
+      "2024–2026: 4 crashes · 1 fatal crash · 2 injury crashes.", "Most common kinds of crash: Angle 50%."]);
+    expect(card.footer[0]).toContain("within 250 feet");
+  });
+  test("a typed address that already ends in MD isn't given a second one", () => {
+    expect(new URL(finderUrl("100 N Holliday St, Baltimore, MD", md, "x")).searchParams.get("address")).toBe("100 N Holliday St, Baltimore, MD");
+    expect(new URL(finderUrl("100 N Holliday St, Baltimore", md, "x")).searchParams.get("address")).toBe("100 N Holliday St, Baltimore, MD");
   });
 });

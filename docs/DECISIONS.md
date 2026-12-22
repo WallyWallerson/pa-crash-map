@@ -276,3 +276,14 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     decision 67, where nearly all of the last fading happened in half a zoom level). The all-states map now swaps hexagon sizes the
     same way as a state's own page: the old size stays until the new one can be drawn, then they cross-fade (decisions 68 and 69,
     now `hexSwapper()` in web/src/look.ts). MapLibre does the animation, because setting the strength every frame made the fade late.
+111. Maryland (`md`) is built, 2019-2026, from the State Police's own dashboards, downloaded by hand (docs/md/DATA_NOTES.md). It counts crashes, not
+    people, because the numbers of people are in tables about persons, which we don't download. Police report numbers are left out. No page clearly
+    allows reuse, so it isn't merged or published until the owner decides.
+112. Maryland's police got a new crash report on January 1, 2024. A field is only a filter when its numbers run on smoothly across that date. The type of
+    crash changed its list, so the site shows it with a note (`typeNote` in usStates.ts) and never as a trend. Weather, alcohol, seat belts,
+    motorcycles and trucks exist on one side of the date only, so they aren't offered.
+113. A Maryland hot spot is every crash marked "Intersection or Related" within 250 feet of the corner's middle, from 2024 on. Matching street names
+    alone missed up to half of a corner's crashes. "Baltimore" alone in the search now asks: Baltimore City or Baltimore County? The same goes for
+    every name that is both a city and a county, like Virginia's Fairfax.
+114. Maryland's five stories (pipeline/tours_md.py) use 2021-2025 and only fields that run on smoothly across 2024. An I-95 story was dropped, because
+    ramps became their own road type in 2024.
