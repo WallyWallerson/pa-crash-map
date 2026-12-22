@@ -26,7 +26,7 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
 
 ### Utah, 2026-12-22 (decisions 141-147): for the visual lane
 - `?state=ut` is new. No new classes and no change to `style.css`. New filter button words: Train, Bus or rail transit, Alcohol or drugs, Wild animal.
-- `web/public/share.png` doesn't show Utah yet.
+- `web/public/share.png` was remade: Oregon and Utah share the box at the bottom left.
 
 ### New Hampshire, 2026-12-22 (decisions 129-130): for the visual lane
 - On `both.html` only. No change to `style.css`. Its dots (`dotLayer()` in `look.ts`) also show zoomed out, smaller, because it has no hexagons. **Don't make them bigger there:** on a phone
