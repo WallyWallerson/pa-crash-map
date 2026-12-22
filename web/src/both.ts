@@ -71,7 +71,7 @@ plainMapIfDown(map);
 map.addControl(new NavigationControl(), "top-right");
 const inWest = () => map.getCenter().lng < -102; // the West region's eastern edge (Colorado, New Mexico)
 const jump = el("button", { type: "button", className: "about-button glass pill", onclick: () => map.fitBounds(inWest() ? EAST : WEST, FIT) });
-jump.style.marginLeft = "8px";
+$("state-picker").style.cssText = "display: flex; gap: 8px";
 const nameJump = () => { jump.textContent = inWest() ? "Eastern states" : "Western states"; };
 nameJump();
 map.on("moveend", nameJump);
