@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { finderUrl, readMatches } from "./address";
 import { countyName, crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
-import { STATES, inState, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
+import { STATES, csvColumns, inState, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
 import { colorBreaks, findPlace, legendLabels, sumTable, toCsv } from "./stats";
 import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
@@ -504,6 +504,12 @@ describe("Maine", () => {
     expect(sql("?flags=dark")).toContain("'Dark - Not Lighted'");
     expect(sql("?sev=killed")).toBe("severity in ('Fatal Injury (K)')");
     expect(sql("?flags=alcohol_related,distracted")).toBe(sql("")); // not in Maine's data
+  });
+  test("the CSV download asks only for columns Maine's files have", () => {
+    const columns = (us = me) => csvColumns(us).map(([column]) => column);
+    expect(columns()).not.toContain("vehicle_count");
+    expect(columns()).toContain("serious_injury_count");
+    expect(columns(STATES.va)).toContain("vehicle_count");
   });
   test("only Maine has the animal filters", () => {
     expect(Object.values(STATES).filter((us) => us.flags.includes("moose_related")).map((us) => us.key)).toEqual(["me"]);

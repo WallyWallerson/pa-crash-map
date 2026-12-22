@@ -30,6 +30,7 @@ export type UsState = {
   flagWords?: Record<string, { label?: string; title: string }>;
   compareCounties: [number | string, number | string]; // what "Compare" starts with
   crnHeading: string; // the crash number's heading in CSV downloads ("": the state doesn't publish crash numbers)
+  noVehicles?: boolean; // its crash files don't say how many vehicles were in a crash
   hotspots: boolean; // has hotspots.json (pipeline/hotspots.py, Stage 9)
   miles: boolean; // has miles.json, miles driven by county (pipeline/miles.py, Stage 11)
   milesSource?: string; // who counted the miles, for a state that has them
@@ -236,6 +237,7 @@ export const STATES: Record<UsState["key"], UsState> = {
     },
     compareCounties: ["Cumberland", "Penobscot"],
     crnHeading: "maine_crash_number",
+    noVehicles: true, // MaineDOT's count of "units" includes pedestrians and bicyclists (docs/me/DATA_NOTES.md)
     hotspots: true, // pipeline/hotspots_me.py
     miles: false, // no official table we can download (docs/me/DATA_NOTES.md)
     ruleChange: { year: 2023, text: "On October 25, 2023, Maine raised the damage a crash without injuries needs to be counted from $1,000 to $2,000. " +
@@ -264,3 +266,13 @@ export const sharedYears = (lists: number[][], atLeast = lists.length) =>
 /** Is a [lon, lat] point inside a state's outer box? (Near me looks nothing up outside it.) */
 export const inState = (us: UsState, [lon, lat]: [number, number]) =>
   lon >= us.bounds[0][0] && lon <= us.bounds[1][0] && lat >= us.bounds[0][1] && lat <= us.bounds[1][1];
+
+/** The CSV's columns: [column in the state's crash files, CSV heading, code table for words]. A column the files don't have breaks the download. */
+export const csvColumns = (us: UsState): [string, string, string?][] => [
+  ...(us.crnHeading ? [["crn", us.crnHeading] as [string, string]] : []), ["year", "year"], ["month", "month"], ["day_of_week", "day_of_week", "day_of_week"],
+  ["hour", "hour"], ["county", "county", "county"], ["municipality", "municipality", "municipality"], ["street", "street"],
+  ["severity", "worst_injury", "severity"], ["fatal_count", us.words ? "fatal_crash" : "people_killed"],
+  us.words ? ["nonfatal_injury_count", "injury_crash"] : us.measures[2] === "serious_injuries" ? ["serious_injury_count", "people_seriously_injured"] : ["nonfatal_injury_count", "people_injured"],
+  ...(us.words || us.noVehicles ? [] : [["vehicle_count", "vehicles"] as [string, string]]), ["collision_type", "collision_type", "collision_type"], ["weather1", "weather", "weather"],
+  ["illumination", "lighting", "illumination"], ["road_condition", "road_surface", "road_condition"], ["lat", "latitude"], ["lon", "longitude"],
+];
