@@ -4,6 +4,7 @@ The crash data names the county but no town, so build_de.py looks up each crash'
 Delaware isn't in any city or town. Those crashes are "Outside a town", one place per county: the Census has the number of
 people there too (its "balance of county" rows). A few towns lie in two counties (Milford, Smyrna): places.json names the
 county that holds most of their land.
+Utah works the same way and uses this file too, with its own Census number (`fips`).
 """
 
 import csv
@@ -14,8 +15,8 @@ from pathlib import Path
 from pipeline.places import CENSUS, _box, _connect, by_year, download
 from pipeline.places_ma import COUNTIES_ZIP, POPULATION, plain_name
 
-TOWNS_ZIP = "cb_2020_10_place_500k.zip"  # 10 = Delaware
-TOWNS_URL = f"https://www2.census.gov/geo/tiger/GENZ2020/shp/{TOWNS_ZIP}"
+DELAWARE = "10"  # its Census number
+TOWNS_YEAR = {"49": 2024}  # the year of the town borders, 2020 if not named: Utah has two cities that are newer (Erda and Lake Point)
 OUTSIDE = "Outside a town"
 
 
@@ -24,29 +25,32 @@ def outside(county: str) -> str:
     return f"{OUTSIDE} ({county})"
 
 
-def shapes(folder: Path = CENSUS):
+def shapes(folder: Path = CENSUS, fips: str = DELAWARE):
     """A database with tables `towns` (name, fips, county, geom) and `counties` (name, fips, geom)."""
     download(folder)
-    if not (folder / TOWNS_ZIP).exists():
-        print(f"Downloading {TOWNS_URL}")
-        urllib.request.urlretrieve(TOWNS_URL, folder / TOWNS_ZIP)
+    year = TOWNS_YEAR.get(fips, 2020)
+    towns_zip = f"cb_{year}_{fips}_place_500k.zip"
+    if not (folder / towns_zip).exists():
+        url = f"https://www2.census.gov/geo/tiger/GENZ{year}/shp/{towns_zip}"
+        print(f"Downloading {url}")
+        urllib.request.urlretrieve(url, folder / towns_zip)
     con = _connect()
     shp = lambda f: f"ST_Read('/vsizip/{(folder / f).as_posix()}/{f.removesuffix('.zip')}.shp')"  # noqa: E731
-    con.sql(f"create table counties as select NAME as name, COUNTYFP as fips, geom from {shp(COUNTIES_ZIP)} where STATEFP = '10'")
+    con.sql(f"create table counties as select NAME as name, COUNTYFP as fips, geom from {shp(COUNTIES_ZIP)} where STATEFP = '{fips}'")
     # "CDP" = a place name the Census uses for its counts, not a city or town with its own government
     con.sql(f"""create table towns as select p.NAME as name, p.PLACEFP as fips,
                     arg_max(c.name, ST_Area(ST_Intersection(p.geom, c.geom))) as county, any_value(p.geom) as geom
-                from {shp(TOWNS_ZIP)} p join counties c on ST_Intersects(p.geom, c.geom) where p.NAMELSAD not like '%CDP' group by all""")
+                from {shp(towns_zip)} p join counties c on ST_Intersects(p.geom, c.geom) where p.NAMELSAD not like '%CDP' group by all""")
     return con
 
 
-def town_places(folder: Path = CENSUS) -> tuple[list[list], dict]:
+def town_places(folder: Path = CENSUS, fips: str = DELAWARE) -> tuple[list[list], dict]:
     """(rows for places.json, towns GeoJSON). The rows have the same columns as Massachusetts' (places_ma.py)."""
-    con = shapes(folder)
+    con = shapes(folder, fips)
     towns_people, county_people, outside_people = {}, {}, {}
     with (folder / POPULATION).open(encoding="latin-1") as f:
         for r in csv.DictReader(f):
-            if r["STATE"] != "10":
+            if r["STATE"] != fips:
                 continue
             if r["SUMLEV"] == "162":  # a whole city or town, in however many counties
                 towns_people[r["PLACE"]] = by_year(r)

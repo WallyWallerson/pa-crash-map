@@ -35,11 +35,13 @@ def spot_name(streets: list[str]) -> str:
     return " & ".join(found[:2]) or "Unnamed intersection"
 
 
-def hotspots(con, first: int, last: int, least: int = LEAST) -> dict:
-    """`con` has a `crashes` table (data/processed/vt_crashes.parquet). Ranks by crashes in years first..last."""
-    all_years = con.sql("""select year, lat, lon, street, cross_street, county, municipality, fatal_count, nonfatal_injury_count, collision_type
+def hotspots(con, first: int, last: int, least: int = LEAST, top_n: int = TOP_N, latitude: float = 44, hurt: str = "nonfatal_injury_count",
+             name_of=spot_name, method: str = "distance") -> dict:
+    """`con` has a `crashes` table (data/processed/vt_crashes.parquet). Ranks by crashes in years first..last. Utah's list is made here
+    too (hotspots_ut.py): `latitude` is the middle of the state, `hurt` its column with the injured, `name_of` makes a spot's name."""
+    all_years = con.sql(f"""select year, lat, lon, street, cross_street, county, municipality, fatal_count, {hurt} as hurt, collision_type
                            from crashes where intersection = 1 and location_status = 'ok' order by crn""").df()
-    y, x = all_years.lat.to_numpy() * 111_320, all_years.lon.to_numpy() * 111_320 * cos(radians(44))  # flat ground: fine this close
+    y, x = all_years.lat.to_numpy() * 111_320, all_years.lon.to_numpy() * 111_320 * cos(radians(latitude))  # flat ground: fine this close
     recent = np.flatnonzero(all_years.year.between(first, last))
     squares: dict[tuple[int, int], list[int]] = {}  # crashes by RADIUS_M square, so only the 9 squares around a point are searched
     for i in recent:
@@ -51,24 +53,24 @@ def hotspots(con, first: int, last: int, least: int = LEAST) -> dict:
         return there[np.hypot(y[there] - y[i], x[there] - x[i]) <= RADIUS_M]
 
     around, free, spots = {i: near(i) for i in recent}, np.ones(len(all_years), bool), []
-    while len(spots) <= TOP_N:
+    while len(spots) <= top_n:
         count, middle = max(((int(free[js].sum()), -i) for i, js in around.items() if free[i]), default=(0, 0))
         if count < least:
             break
         middle = -middle
         here = all_years.iloc[around[middle][free[around[middle]]]]
         free[here.index] = False
-        name = spot_name([*here.street.dropna(), *here.cross_street.dropna()])
+        name = name_of([*here.street.dropna(), *here.cross_street.dropna()])
         if any(set(name.split(" & ")) == set(s["name"].split(" & ")) for s in spots):
             continue
         types = Counter(t if isinstance(t, str) else None for t in here.collision_type)  # pandas writes an empty one as nan
         spots.append({
             "rank": len(spots) + 1, "name": name, "county": here.county.mode()[0], "municipality": here.municipality.mode()[0],
             "lon": round(all_years.lon[middle], 5), "lat": round(all_years.lat[middle], 5),
-            "crashes": count, "deaths": int(here.fatal_count.sum()), "injuries": int(here.nonfatal_injury_count.sum()),
+            "crashes": count, "deaths": int(here.fatal_count.sum()), "serious_injuries" if hurt == "serious_injury_count" else "injuries": int(here.hurt.sum()),
             "crashes_all_years": int((np.hypot(y - y[middle], x - x[middle]) <= RADIUS_M).sum()),
             "types": sorted(([k, n] for k, n in types.items()), key=lambda t: (-t[1], str(t[0])))[:TOP_TYPES], "stories": [],
         })
-    if len(spots) > TOP_N:  # never split a tie at the cut-off (same rule as Pennsylvania)
-        spots = [s for s in spots[:TOP_N] if s["crashes"] > spots[TOP_N]["crashes"]]
-    return {"from": first, "to": last, "all_from": int(all_years.year.min()), "radius_m": RADIUS_M, "method": "distance", "spots": spots}
+    if len(spots) > top_n:  # never split a tie at the cut-off (same rule as Pennsylvania)
+        spots = [s for s in spots[:top_n] if s["crashes"] > spots[top_n]["crashes"]]
+    return {"from": first, "to": last, "all_from": int(all_years.year.min()), "radius_m": RADIUS_M, "method": method, "spots": spots}

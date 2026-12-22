@@ -26,10 +26,10 @@ FIELDS = ["CrashID", "CrashDateYear", "CrashDateMonth", "DayofWeekNumeric", "Cra
 
 
 def download_year(year: int, folder: Path = OUT, fetch=get_json, layer: str = LAYER, year_field: str = "CrashDateYear",
-                  fields: list[str] = FIELDS) -> int:
+                  fields: list[str] = FIELDS, where: str = "") -> int:
     """Saves one year and returns its number of crashes; raises if the service counts a different number.
-    Delaware's download uses it too, with its own layer and fields."""
-    where, url = f"{year_field} = {year}", layer + "/query"
+    Other states use it too, with their own layer and fields. `where` replaces the year test (Utah: one layer per year)."""
+    where, url = where or f"{year_field} = {year}", layer + "/query"
     expected = fetch({"where": where, "returnCountOnly": "true"}, url=url)["count"]
     final = folder / f"crashes_{year}.csv.gz"
     part = final.with_suffix(".part")  # a temporary name until it's complete
