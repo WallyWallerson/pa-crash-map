@@ -1,8 +1,8 @@
 // The "all states" page (both.html), which the site opens on: every state in usStates.ts on one map. Map only:
 // hexagons, crash dots and crash cards, with each state's totals kept apart. The only filter is "fatal crashes", because
 // it means the same in every state (decision 93). The other filters, charts and stories stay on each state's own page.
-// New York has no hexagons: its towns are shaded instead, on the same color scale (decision 92). New Hampshire only has its fatal
-// crashes, as dots that also show zoomed out (`fatalOnly`). Hexagons stop at both borders
+// New York has no hexagons: its towns are shaded instead, on the same color scale (decision 92). New Hampshire and Rhode Island
+// only have their fatal crashes, as dots that also show zoomed out (`fatalOnly`). Hexagons stop at these borders
 // and at the outer edge of the states, and stay whole between two states that both have them (decision 100).
 //
 // The states share the hexagon grid (hexgrid.ts), so their hexagons can sit on one map. A hexagon on a border that
@@ -48,6 +48,7 @@ let state: State = parseState(location.search, YEARS, STATES.pa, START);
 /** The chosen years that this state has data for. */
 const yearsOf = (side: Side) => yearRange(state).filter((y) => side.meta.years.includes(y));
 const NY = SIDES.find((s) => s.us.key === "ny")!;
+const FATAL_ONLY = SIDES.filter((s) => s.us.fatalOnly).map((s) => s.us.name).join(" and ");
 const shown = (): Shown => (state.show === "deaths" ? "deaths" : "crashes");
 
 statePicker(null);
@@ -239,12 +240,12 @@ function updateLegend() {
   const hint = (text: string) => el("div", { className: "legend-hint", textContent: text });
   if (map.getZoom() >= DOT_ZOOM) return $("legend").replaceChildren(...dotLegend(STATES.pa), // Pennsylvania has every dot color
     hint("In New York, only crashes in New York City and fatal crashes have dots. The state doesn't publish where the others happened. " +
-      "In New Hampshire, only fatal crashes have dots. Its other crashes aren't published."));
+      `In ${FATAL_ONLY}, only fatal crashes have dots. The other crashes there aren't published.`));
   const res = hexes.shown() || hexRes() || 5;
   $("legend").replaceChildren(
     ...hexLegend(MEASURE_WORDS[shown()], res, hexBreaks[res] ?? [], yearsText(state)),
     el("div", { className: "legend-row" }, swatch("swatch dot", `background:${DOTS.killed.color};width:8px;height:8px`),
-      "New Hampshire: each dot is one fatal crash. Other crashes: not published."),
+      `${FATAL_ONLY}: each dot is one fatal crash. Other crashes: not published.`),
     hint("Zoom in to see each crash. New York is colored by town, because the state only publishes each crash's town: the color " +
       "is what a hexagon would show if the town's crashes were spread evenly. Click a town for its numbers."));
 }

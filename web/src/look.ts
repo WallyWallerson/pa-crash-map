@@ -283,7 +283,7 @@ export function statePicker(current: UsState["key"] | null) {
   const light = (key?: string) => { for (const a of menu.querySelectorAll<HTMLElement>("[data-state]")) a.classList.toggle("hot", a.dataset.state === key || key === "all"); };
   menu.onpointerover = (e) => light((e.target as Element).closest<HTMLElement>("[data-state]")?.dataset.state);
   menu.onpointerleave = () => light();
-  menu.onclick = (e) => { if ((e.target as Element).closest("a")) menu.hidePopover(); }; // New York and New Hampshire only move this page's map
+  menu.onclick = (e) => { if ((e.target as Element).closest("a")) menu.hidePopover(); }; // New York, New Hampshire and Rhode Island only move this page's map
   menu.addEventListener("beforetoggle", () => {
     const at = button.getBoundingClientRect();
     menu.style.top = `${at.bottom + 8}px`;

@@ -3,13 +3,13 @@ import { describe, expect, test, vi } from "vitest";
 import { finderUrl, readMatches } from "./address";
 import { countyName, crashCard, hourText, matchingStories, titleCase, whenText, wordsAsCodes, type Codes, type Story } from "./card";
 import { defaultState, parseState, stateToSearch, whereSql, type SeverityGroup } from "./state";
-import { STATES, inState, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
+import { STATES, inState, listName, sharedYears, sqlValue, stateFromSearch, type UsState } from "./usStates";
 import { colorBreaks, findPlace, legendLabels, sumTable, toCsv } from "./stats";
 import { changeText, changeWindows } from "./change";
 import { loadOnce } from "./ui";
 import { PART_BYTES, readParts } from "./tiles";
 import { hexBoundary, hexFlatKm2 } from "./hexgrid";
-import { hexShapes, outlineBox, unfinishedNote } from "./look";
+import { dotLayer, hexShapes, outlineBox, unfinishedNote } from "./look";
 import { OUTLINES, REGIONS } from "./outlines";
 import { circle, milesBetween, nearestSpot, withinSql } from "./near";
 import { milesDriven, perMiles, perPeople, personYears, placePeople, rateText, statePeople, type People } from "./rates";
@@ -526,5 +526,14 @@ describe("Delaware", () => {
   test("only filters by what its data has", () => {
     const s = parseState("?state=de&flags=wet_road,deer_related,speeding_related&sev=serious,killed", [2024, 2025], STATES.de);
     expect(whereSql(s, STATES.de)).toBe("severity in ('Fatality Crash') and wet_road = 1 and deer_related = 1");
+  });
+});
+
+describe("Rhode Island (fatal crashes only)", () => {
+  test("has no page of its own, and never looks like a complete state", () => {
+    expect(stateFromSearch("?state=ri").key).toBe("pa");
+    expect(listName(STATES.ri)).toBe("Rhode Island (fatal crashes only)");
+    expect(dotLayer(STATES.ri, "x").minzoom).toBe(0); // no hexagons, so its dots show from far out
+    expect(inState(STATES.ri, [-71.41, 41.82])).toBe(true); // Providence
   });
 });

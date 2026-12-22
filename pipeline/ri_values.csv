@@ -1,0 +1,30 @@
+fars_column,fars_value
+COUNTYNAME,BRISTOL (1)
+COUNTYNAME,KENT (3)
+COUNTYNAME,NEWPORT (5)
+COUNTYNAME,PROVIDENCE (7)
+COUNTYNAME,WASHINGTON (9)
+LGT_CONDNAME,Dark - Lighted
+LGT_CONDNAME,Dark - Not Lighted
+LGT_CONDNAME,Dark - Unknown Lighting
+LGT_CONDNAME,Dawn
+LGT_CONDNAME,Daylight
+LGT_CONDNAME,Dusk
+LGT_CONDNAME,Other
+LGT_CONDNAME,Reported as Unknown
+MAN_COLLNAME,Angle
+MAN_COLLNAME,Front-to-Front
+MAN_COLLNAME,Front-to-Rear
+MAN_COLLNAME,Other
+MAN_COLLNAME,Sideswipe - Opposite Direction
+MAN_COLLNAME,Sideswipe - Same Direction
+MAN_COLLNAME,The First Harmful Event was Not a Collision with a Motor Vehicle in Transport
+WEATHERNAME,Blowing Snow
+WEATHERNAME,Clear
+WEATHERNAME,Cloudy
+WEATHERNAME,"Fog, Smog, Smoke"
+WEATHERNAME,Not Reported
+WEATHERNAME,Rain
+WEATHERNAME,Reported as Unknown
+WEATHERNAME,Sleet or Hail
+WEATHERNAME,Snow
