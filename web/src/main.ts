@@ -24,7 +24,7 @@ import {
   FLAG_GROUPS, MEASURE_ONE, MEASURE_WORDS, isFiltered, parseState, stateToSearch, whereSql, yearRange, type Measure, type SeverityGroup, type State,
 } from "./state";
 import { US, inState, measureSql } from "./usStates";
-import { colorBreaks, findPlace, sumTable, type Table } from "./stats";
+import { colorBreaks, findPlace, sumTable, twoPlaces, type Table } from "./stats";
 import { tileUrl } from "./tiles";
 import { $, cantStart, el, fmt, loadJson, loadOnce, plainMapIfDown, query, shareView, yearsText } from "./ui";
 import "./style.css";
@@ -554,6 +554,8 @@ $<HTMLInputElement>("search").addEventListener("change", (e) => {
     $<HTMLDialogElement>("tom").showModal();
     return;
   }
+  const two = twoPlaces(text, insights.placeInfo);
+  if (two.length) return void ($("status").textContent = `Did you mean ${two.join(" or ")}? They are different places.`);
   const key = findPlace(text, insights.placeInfo);
   if (key) insights.openByKey(key);
   $("status").textContent = key || !text.trim() ? "" : `No county or town called "${text.trim()}" in ${US.name}.`;

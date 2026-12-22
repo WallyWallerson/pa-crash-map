@@ -19,22 +19,26 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
-### New Hampshire, 2026-12-22 (decisions 124-125): for the visual lane
+### New Hampshire, 2026-12-22 (decisions 129-130): for the visual lane
 - On `both.html` only. No change to `style.css`. Its dots (`dotLayer()` in `look.ts`) also show zoomed out, smaller, because it has no hexagons. **Don't make them bigger there:** on a phone
   they would melt into one orange shape and make the state look dangerous.
 - The legend has one more row for those dots, and the totals say "not published" (class `.muted`) instead of a number.
 - `web/public/share.png` was remade with New Hampshire.
 
+### Maryland, 2026-12-22 (decisions 124-127): for the visual lane
+- `?state=md` is new, not published yet. No new classes and no change to `style.css`. New: a muted note under the "type of crash" chart
+  (`typeNote`), and the search answers "Did you mean Baltimore City or Baltimore County?" in `#status`.
+- `web/public/share.png` was remade with all nine states.
+
 ### Vermont, 2026-12-21 (decisions 119-122): for the visual lane
-- `?state=vt` is new, not published yet. No new classes and no change to `style.css`. New filter buttons: Moose, Night.
+- `?state=vt` is new. No new classes and no change to `style.css`. New filter buttons: Moose, Night.
 - A hot spot's card says "fatal crashes" and "injury crashes" there, because Vermont counts crashes, not people.
 - Street names on cards now write "US", "VT" and route letters in capitals ("US-7", "VT Route 2A"), in every state (`titleCase()` in `card.ts`).
-- `web/public/share.png` was remade with all eight states. The page titles for shared links say "Virginia to Maine".
+- The page titles for shared links say "Virginia to Maine".
 
 ### Maine, 2026-12-21 (decisions 111-118): for the visual lane
 - `?state=me` is new. No new classes and no change to `style.css`. New filter buttons: Moose and Any animal.
 - The all-states map now opens a little further out, because Maine is far to the northeast.
-- `web/public/share.png` was remade with all seven states.
 
 ### Virginia, 2026-12-21 (decisions 104-109): for the visual lane
 - `?state=va` is new. No new classes and no change to `style.css`. New filter buttons: Drowsy, No seatbelt, Urban area, Rural area, and Virginia's own

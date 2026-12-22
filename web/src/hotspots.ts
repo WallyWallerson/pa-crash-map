@@ -17,8 +17,9 @@ export type Spot = {
  *  same two street names within radius_m. "point" (Massachusetts, pipeline/hotspots_ma.py): crashes MassDOT
  *  placed on the same intersection point. "node" (Virginia, pipeline/hotspots_va.py): VDOT's own number for each intersection.
  *  "distance" (Vermont, pipeline/hotspots_vt.py): every intersection crash within radius_m, whatever the street names.
- *  "primary" (Maine, pipeline/hotspots_me.py): MaineDOT's number for a whole intersection, however many corners it has. */
-export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point" | "node" | "distance" | "primary"; spots: Spot[] };
+ *  "primary" (Maine, pipeline/hotspots_me.py): MaineDOT's number for a whole intersection, however many corners it has.
+ *  "near" (Maryland, pipeline/hotspots_md.py): like "distance", but around the middle of the corner's own street names. */
+export type Hotspots = { from: number; to: number; all_from: number; radius_m: number; method?: "names" | "point" | "node" | "distance" | "primary" | "near"; spots: Spot[] };
 
 const feet = (h: Hotspots) => Math.round((h.radius_m * 3.281) / 50) * 50;
 
@@ -35,6 +36,10 @@ export function spotRule(h: Hotspots): string {
   if (h.method === "primary") {
     return "Counts the crashes MaineDOT coded to this intersection, by its own number for it. A big intersection made of several smaller " +
       "ones, like a traffic circle, has one number.";
+  }
+  if (h.method === "near") {
+    return "Counts the crashes police marked as at an intersection or related to one, and placed within 250 feet of the middle of this one. " +
+      `Only from ${h.all_from} on: older reports used "intersection" for about twice as many crashes.`;
   }
   return h.method === "point"
     ? "Counts crashes MassDOT placed on this intersection's point on the map (\"At Intersection\"). Crashes it placed by " +
@@ -72,7 +77,7 @@ export function spotCard(codes: Codes, h: Hotspots, s: Spot, unfinished: number[
   ];
   const types = s.types.map(([code, n]) => `${codes.collision_type?.[String(code)] ?? "Not recorded"} ${Math.round((100 * n) / s.crashes)}%`);
   if (types.length) lines.push(`Most common kinds of crash: ${types.join(" · ")}.`);
-  lines.push(`All years (${h.all_from}–${h.to}): ${plural(s.crashes_all_years, "crash", "crashes")}.`);
+  if (h.all_from < h.from) lines.push(`All years (${h.all_from}–${h.to}): ${plural(s.crashes_all_years, "crash", "crashes")}.`);
   const footer = [spotRule(h)];
   const open = unfinished.filter((y) => y >= h.from && y <= h.to);
   if (open.length) footer.push(`${open.length === 1 ? `${open[0]} data is` : `${open[0]}–${open[open.length - 1]} data are`} ` +

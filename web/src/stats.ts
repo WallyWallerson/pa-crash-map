@@ -57,6 +57,13 @@ export function findPlace(text: string, places: Map<string, { name: string; popu
   return (fits.find((p) => p.name === t) ?? fits.sort((a, b) => b.population - a.population)[0])?.key;
 }
 
+/** "Baltimore" could mean Baltimore City or Baltimore County: two different places, so the search asks which one. */
+export function twoPlaces(text: string, places: Map<string, { name: string }>): string[] {
+  const t = text.trim().toLowerCase();
+  const both = [...places.values()].map((p) => p.name).filter((name) => [`${t} city`, `${t} county`].includes(name.toLowerCase()));
+  return both.length === 2 ? both : [];
+}
+
 /** Turns rows into CSV text (what spreadsheets open). Commas, quotes and line breaks inside a value are made safe. */
 export function toCsv(columns: string[], rows: unknown[][]): string {
   const cell = (v: unknown) => {

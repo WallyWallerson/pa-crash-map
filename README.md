@@ -2,9 +2,9 @@
 
 A free, public, interactive map of every reportable traffic crash in Pennsylvania,
 built from PennDOT's public crash data, and of every Massachusetts crash from MassDOT's. The site opens on all states
-together, with Delaware, Connecticut, Virginia, Vermont and Maine, joined by New York (towns, and dots where a public map point exists) and New Hampshire (fatal crashes only); `?state=pa`, `?state=de`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt` and `?state=me` open one state with its filters, charts and stories.
+together, with Delaware, Maryland, Connecticut, Virginia, Vermont and Maine, joined by New York (towns, and dots where a public map point exists) and New Hampshire (fatal crashes only); `?state=pa`, `?state=de`, `?state=md`, `?state=ct`, `?state=ma`, `?state=va`, `?state=vt` and `?state=me` open one state with its filters, charts and stories.
 
-> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia and Maine). Vermont and New Hampshire's fatal crashes are built, but not published yet (decisions 123 and 124).
+> Status: live at https://keystone-crash-map.pages.dev/ (Stages 0-12 done, plus Massachusetts, Connecticut, New York, Delaware, Virginia, Vermont, Maine, and New Hampshire's fatal crashes). Maryland is built, but not published yet (decision 128).
 
 ## Where the data comes from (free, no account)
 
@@ -220,7 +220,7 @@ left out (decision 81).
   that had passed when it was downloaded (decision 87). No rates per mile driven: no official free table
   of miles driven by Massachusetts county was found (decision 80).
 
-## New York, New Hampshire, Connecticut, Delaware, Virginia, Vermont and Maine
+## New York, New Hampshire, Connecticut, Delaware, Virginia, Vermont, Maine and Maryland
 
 New York is only on the all-states map (`docs/ny/DATA_NOTES.md`):
 ```
@@ -266,6 +266,12 @@ python -m pipeline.download_vt
 python -m pipeline.miles_vt
 python -m pipeline.summaries_vt
 python -m pipeline.tiles_vt
+```
+Maryland: download the files by hand first (`docs/md/DATA_NOTES.md` has the steps). `summaries_md` also runs `build_md`:
+```
+python -m pipeline.miles_md
+python -m pipeline.summaries_md
+python -m pipeline.tiles_md
 ```
 To add another state, follow `docs/ADD_A_STATE.md`.
 

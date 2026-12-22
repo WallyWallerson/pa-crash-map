@@ -299,7 +299,20 @@ Look and feel details are in [DESIGN_BRIEF.md](DESIGN_BRIEF.md).
     every complete year, and says so. Essex Junction is counted with Essex, with both populations, because the data rarely names it.
 123. Vermont may be merged and published: VTrans said the data can be used, as the owner reported on December 22, 2026 (replaces the wait in 119).
     The reply itself is not on file here. The site names VTrans as the source.
-124. New Hampshire (`nh`) is on the all-states map only, with fatal crashes only, from the federal FARS file New York's dots also use (docs/nh/DATA_NOTES.md). No public file with
+124. Maryland (`md`) is built, 2019-2026, from the State Police's own dashboards, downloaded by hand (docs/md/DATA_NOTES.md). It counts crashes, not
+    people, because the numbers of people are in tables about persons, which we don't download. Police report numbers are left out. No page clearly
+    allows reuse, so it isn't merged or published until the owner decides.
+125. Maryland's police got a new crash report on January 1, 2024. A field is only a filter when its numbers run on smoothly across that date. The type of
+    crash changed its list, so the site shows it with a note (`typeNote` in usStates.ts) and never as a trend. Weather, alcohol, seat belts,
+    motorcycles and trucks exist on one side of the date only, so they aren't offered.
+126. A Maryland hot spot is every crash marked "Intersection or Related" within 250 feet of the corner's middle, from 2024 on. Matching street names
+    alone missed up to half of a corner's crashes. "Baltimore" alone in the search now asks: Baltimore City or Baltimore County? The same goes for
+    every name that is both a city and a county, like Virginia's Fairfax.
+127. Maryland's five stories (pipeline/tours_md.py) use 2021-2025 and only fields that run on smoothly across 2024. An I-95 story was dropped, because
+    ramps became their own road type in 2024.
+128. The Maryland State Police said yes (told to us by the owner, 22 Dec 2026), so Maryland may be merged and published (ends the waiting in decision 124).
+    The answer itself isn't on file here. The site names the State Police as the source and shows their warning.
+129. New Hampshire (`nh`) is on the all-states map only, with fatal crashes only, from the federal FARS file New York's dots also use (docs/nh/DATA_NOTES.md). No public file with
     all its crashes was found; the owner asked the state for one. The totals say "not published" for all crashes, never 0. It has no hexagons, because a few pale ones would make it
     look like a safe state. Its dots show from far out instead, very small there, so they don't cover the whole state either. No page, rates, hot spots or stories: too few crashes.
-125. New Hampshire shows 2021-2024, the years the all-states map opens on, and "–" in other years. 2024 is marked preliminary: NHTSA finishes a year when the next one comes out.
+130. New Hampshire shows 2021-2024, the years the all-states map opens on, and "–" in other years. 2024 is marked preliminary: NHTSA finishes a year when the next one comes out.
