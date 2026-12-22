@@ -3,7 +3,7 @@
 Run from the project folder:   python -m pipeline.summaries_co
 
 One thing is extra. In 2009-2011 and 2021 a quarter to a third of the crashes have no map point, so hexagons would make some
-towns look safe that aren't. For such years the site colors whole towns instead (decision 134), like New York. So
+towns look safe that aren't. For such years the site colors whole towns instead (decision 142), like New York. So
 towns.geojson holds each town's numbers per year: crashes (c2021), fatal crashes (f), people killed (d) and seriously injured (s).
 """
 

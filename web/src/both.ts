@@ -2,7 +2,7 @@
 // hexagons, crash dots and crash cards, with each state's totals kept apart. The only filter is "fatal crashes", because
 // it means the same in every state (decision 93). The other filters, charts and stories stay on each state's own page.
 // New York has no hexagons: its towns are shaded instead, on the same color scale (decision 92). So are Colorado's, in years when
-// too few of its crashes have a map point (decision 134). The map opens on the eastern states; a button jumps to the western ones. New Hampshire and Rhode Island
+// too few of its crashes have a map point (decision 142). The map opens on the eastern states; a button jumps to the western ones. New Hampshire and Rhode Island
 // only have their fatal crashes, as dots that also show zoomed out (`fatalOnly`). Hexagons stop at these borders
 // and at the outer edge of the states, and stay whole between two states that both have them (decision 100).
 //
@@ -58,24 +58,27 @@ const shown = (): Shown => (state.show === "deaths" ? "deaths" : "crashes");
 statePicker(null);
 
 // ---------- the map ----------
-const inWest = (us: UsState) => REGIONS.West.includes(us.key);
-const boxOf = (west: boolean) => SIDES.filter(({ us }) => inWest(us) === west).reduce((box, { us }) => box.extend(us.bounds), new LngLatBounds());
+// It opens on the eastern states. The western ones are far away, so a button jumps to them and back.
+const isWest = ({ us }: Side) => REGIONS.West.includes(us.key);
+const boxOf = (sides: Side[]) => sides.reduce((box, { us }) => box.extend(us.bounds), new LngLatBounds());
+const EAST = boxOf(SIDES.filter((s) => !isWest(s))), WEST = boxOf(SIDES.filter(isWest));
 const FIT = { padding: innerWidth > 640 ? { left: 360, right: 60, top: 60, bottom: 30 } : 20 };
 const map = new MapLibreMap({
   container: "map",
   style: "https://tiles.openfreemap.org/styles/dark",
-  bounds: boxOf(false),
+  bounds: EAST,
   fitBoundsOptions: FIT,
   hash: true,
 });
 plainMapIfDown(map);
 map.addControl(new NavigationControl(), "top-right");
-// One button to the western states and back. Halfway across the country, its words change.
-const atWest = () => map.getCenter().lng < -97;
-const updateJump = () => { $("jump").textContent = atWest() ? "Eastern states →" : "← Western states"; };
-$("jump").onclick = () => map.fitBounds(boxOf(!atWest()), FIT);
-map.on("moveend", updateJump);
-updateJump();
+const inWest = () => map.getCenter().lng < -102; // the West region's eastern edge (Colorado, New Mexico)
+const jump = el("button", { type: "button", className: "about-button glass pill", onclick: () => map.fitBounds(inWest() ? EAST : WEST, FIT) });
+$("state-picker").style.cssText = "display: flex; gap: 8px";
+const nameJump = () => { jump.textContent = inWest() ? "Eastern states" : "Western states"; };
+nameJump();
+map.on("moveend", nameJump);
+$("state-picker").append(jump);
 
 // ---------- hexagons: one layer per size, every state's totals in it ----------
 type HexTotals = Map<string, Totals>;

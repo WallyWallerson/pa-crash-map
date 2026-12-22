@@ -27,7 +27,7 @@ export function sumTable(t: Table, from: number, to: number, keys: string[]): Ma
   return out;
 }
 
-/** Too few crashes have a map point in these years for a fair map: under 80% (decision 134). `t` = by_year.json. */
+/** Too few crashes have a map point in these years for a fair map: under 80% (decision 142). `t` = by_year.json. */
 export function poorlyMapped(t: Table, years: number[]): boolean {
   const [year, crashes, off] = ["year", "crashes", "not_on_map"].map((c) => t.columns.indexOf(c));
   const sum = (col: number) => t.rows.filter((r) => years.includes(r[year] as number)).reduce((n, r) => n + (r[col] as number), 0);

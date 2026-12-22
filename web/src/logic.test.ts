@@ -627,6 +627,39 @@ describe("Rhode Island (fatal crashes only)", () => {
   });
 });
 
+describe("Oregon", () => {
+  const or = STATES.or, YEARS_OR = [2017, 2018, 2024, 2025];
+  test("its own filters, in ODOT's words", () => {
+    const sql = (search: string) => whereSql(parseState(search, YEARS_OR, or), or);
+    expect(sql("?flags=dark,deer_related,rural")).toBe("illumination in ('Darkness - With Street Lights', 'Darkness - No Street Lights') and deer_related = 1 and urban = 0");
+    expect(sql("?sev=serious,injury")).toBe("severity in ('Serious Injury', 'Non-Fatal Injury')");
+    expect(sql("?flags=motorcycle,distracted")).toBe(sql("")); // only in ODOT's tables about vehicles and people
+  });
+  test("a crash card: plain words, and highways in capitals", () => {
+    const codes = wordsAsCodes({ severity: ["Serious Injury"] }, { rows: [["county", "Lincoln", "Lincoln"], ["town", "Newport", "Newport"]] });
+    const card = crashCard(codes, { crn: "1", severity: "Serious Injury", county: "Lincoln", municipality: "Newport", street: "OREGON COAST HWY (US 101)", serious_injury_count: 1 }, 2024, [2025], or.agency);
+    expect(card.title).toBe("Someone was seriously hurt (Serious Injury)");
+    expect(card.lines[1]).toBe("Oregon Coast Hwy (US 101) · Newport, Lincoln County");
+    expect(["NE 82ND AVE & NE GLISAN ST", "SALMON RIVER HWY (OR 18)", "OR 99W", "NB EX DIVISION C6", "NF46", "MAIN ST OR OAK ST"].map(titleCase))
+      .toEqual(["NE 82nd Ave & NE Glisan St", "Salmon River Hwy (OR 18)", "OR 99W", "NB Ex Division C6", "NF46", "Main St Or Oak St"]);
+  });
+  test("a typed address that already ends in OR isn't given a second one", () => {
+    const asked = (text: string) => new URL(finderUrl(text, or, "x")).searchParams.get("address");
+    expect(asked("1221 SW 4th Ave, Portland OR")).toBe("1221 SW 4th Ave, Portland OR");
+    expect(asked("1221 SW 4th Ave, Portland")).toBe("1221 SW 4th Ave, Portland, OR");
+  });
+  test("a hot spot names ODOT, not PennDOT", () => {
+    const spot = { rank: 1, name: "SE 82ND AVE & SE POWELL BLVD", county: "Multnomah", municipality: "Portland", lon: -122.6, lat: 45.5, crashes: 4, deaths: 1, serious_injuries: 2, crashes_all_years: 9, types: [] };
+    const card = spotCard(wordsAsCodes({}), { from: 2021, to: 2025, all_from: 2007, radius_m: 150, spots: [spot] }, spot, [2025], or);
+    expect(card.title).toBe("Hot spot: SE 82nd Ave & SE Powell Blvd");
+    expect(card.footer[0]).toContain("ODOT marked");
+    expect(card.footer.join()).not.toContain("PennDOT");
+  });
+  test("comparing years mentions every change in what Oregon counts", () => {
+    expect([or.ruleChange, ...or.moreRuleChanges!].map((c) => c!.year).sort()).toEqual([2011, 2016, 2018, 2021]);
+  });
+});
+
 describe("Colorado", () => {
   const byYear = { columns: ["year", "crashes", "deaths", "serious_injuries", "fatal_crashes", "not_on_map"],
     rows: [[2020, 1000, 1, 1, 1, 139], [2021, 1000, 1, 1, 1, 242], [2022, 1000, 1, 1, 1, 159], [2023, 1000, 1, 1, 1, 75]] };

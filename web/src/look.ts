@@ -256,7 +256,7 @@ export function statePicker(current: UsState["key"] | null) {
   const svg = (keys: string[], inside: string) => `<svg viewBox="${outlineBox(keys).join(" ")}" aria-hidden="true">${inside}</svg>`;
   const path = (key: string) => `<path d="${OUTLINES[key].path}"/>`;
   const button = el("button", { type: "button", className: "state-button glass pill" });
-  const onButton = current ? [current] : states.map((us) => us.key); // its little icon
+  const onButton = current ? [current] : states.map((us) => us.key).filter((key) => !REGIONS.West.includes(key)); // its little icon (with the West in it, every state would be tiny)
   button.innerHTML = `${svg(onButton, onButton.map(path).join(""))}<span></span>`;
   button.querySelector("span")!.textContent = name;
   button.setAttribute("aria-label", `Showing ${name}. Pick another state`);

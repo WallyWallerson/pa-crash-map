@@ -144,7 +144,7 @@ async function hexTotals(res: number, s: State): Promise<HexTotals> {
   return totals;
 }
 
-/** Whole towns are colored instead of hexagons: these years have too few map points (Colorado, decision 134). */
+/** Whole towns are colored instead of hexagons: these years have too few map points (Colorado, decision 142). */
 const inTowns = (s: State) => !!US.mapGaps && poorlyMapped(byYear, yearRange(s));
 
 /** Every town's outline with its crashes, mapped or not, and what they are per hexagon (`scale`, see perHexagon). */

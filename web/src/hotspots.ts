@@ -13,7 +13,7 @@ export type Spot = {
   types: [number | string, number][]; // [collision type code (MA: MassDOT's words), crashes], most common first
   stories?: string[]; // safety stories that more than half of its crashes match (Stage 10)
 };
-/** method: how crashes were put together into one intersection. "names" (Pennsylvania, pipeline/hotspots.py):
+/** method: how crashes were put together into one intersection. "names" (Pennsylvania and Oregon, pipeline/hotspots.py):
  *  same two street names within radius_m. "point" (Massachusetts, pipeline/hotspots_ma.py): crashes MassDOT
  *  placed on the same intersection point. "node" (Virginia, pipeline/hotspots_va.py): VDOT's own number for each intersection.
  *  "distance" (Vermont, pipeline/hotspots_vt.py): every intersection crash within radius_m, whatever the street names.
@@ -25,7 +25,7 @@ export type Hotspots = { from: number; to: number; all_from: number; radius_m: n
 const feet = (h: Hotspots) => Math.round((h.radius_m * 3.281) / 50) * 50;
 
 /** How one intersection is counted, in plain words (the hot spot card and the list's "How is one intersection counted?"). */
-export function spotRule(h: Hotspots): string {
+export function spotRule(h: Hotspots, agency = "PennDOT"): string {
   if (h.method === "node") {
     return "Counts the intersection crashes VDOT placed within 250 feet of this intersection, by its own number for it (the \"node\": " +
       "the nearest intersection on VDOT's map of all roads). Intersection crashes without that number aren't counted.";
@@ -49,7 +49,7 @@ export function spotRule(h: Hotspots): string {
   return h.method === "point"
     ? "Counts crashes MassDOT placed on this intersection's point on the map (\"At Intersection\"). Crashes it placed by " +
       "a street address nearby aren't counted, so the real number can be higher."
-    : `Counts crashes PennDOT marked as at an intersection of these two streets, within about ${h.radius_m} m ` +
+    : `Counts crashes ${agency} marked as at an intersection of these two streets, within about ${h.radius_m} m ` +
       `(${feet(h)} feet) of each other.`;
 }
 
@@ -83,7 +83,7 @@ export function spotCard(codes: Codes, h: Hotspots, s: Spot, unfinished: number[
   const types = s.types.map(([code, n]) => `${codes.collision_type?.[String(code)] ?? "Not recorded"} ${Math.round((100 * n) / s.crashes)}%`);
   if (types.length) lines.push(`Most common kinds of crash: ${types.join(" · ")}.`);
   if (h.all_from < h.from) lines.push(`All years (${h.all_from}–${h.to}): ${plural(s.crashes_all_years, "crash", "crashes")}.`);
-  const footer = [spotRule(h)];
+  const footer = [spotRule(h, us.agency)];
   const open = unfinished.filter((y) => y >= h.from && y <= h.to);
   if (open.length) footer.push(`${open.length === 1 ? `${open[0]} data is` : `${open[0]}–${open[open.length - 1]} data are`} ` +
     `preliminary: ${us.agency} is still receiving reports.`);

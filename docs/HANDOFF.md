@@ -19,11 +19,15 @@ This file coordinates work between **Claude** (architecture, data pipelines, mul
   Massachusetts data, README, size check) is done. The site has since moved to Cloudflare Pages (decision 95).
 - `.claude/worktrees/new-features` is an old, already merged worktree.
 
-### Colorado, 2026-12-22 (decisions 133-140): for the visual lane
+### Colorado, 2026-12-22 (decisions 141-147): for the visual lane
 - `?state=co` is new. No change to `style.css`. New filter button: Elk.
-- New button `#jump` (classes `.chip .glass`) next to the title of `both.html`: "← Western states", then "Eastern states →". It fits on a 375-pixel phone.
 - In 2009-2011 and 2021 Colorado's towns are colored instead of hexagons, with the hexagons' colors. The legend is longer then.
-- `web/public/share.png` wasn't remade: it shows the eastern states, which the map still opens on.
+- `web/public/share.png` was remade: its box now shows Oregon and Colorado together.
+
+### Oregon, 2026-12-22 (decisions 133-139): for the visual lane
+- `?state=or` is new. No new classes and no change to `style.css`. New filter button words: "Deer or elk", "Rollover".
+- `both.html` has a new button "Western states" / "Eastern states" next to the state picker (made in `both.ts`, class `about-button glass pill`; the gap is an inline style on `#state-picker`).
+- `web/public/share.png` was remade: Oregon has its own box at the bottom left.
 
 ### New Hampshire, 2026-12-22 (decisions 129-130): for the visual lane
 - On `both.html` only. No change to `style.css`. Its dots (`dotLayer()` in `look.ts`) also show zoomed out, smaller, because it has no hexagons. **Don't make them bigger there:** on a phone

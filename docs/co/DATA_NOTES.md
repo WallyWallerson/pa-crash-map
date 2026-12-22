@@ -1,6 +1,6 @@
 # Colorado data notes
 
-**Permission: yes.** CDOT said the data may be used on this site (told to us by the owner, 22 Dec 2026, decision 140; the answer itself isn't on file here). It was asked because no
+**Permission: yes.** CDOT said the data may be used on this site (told to us by the owner, 22 Dec 2026, decision 147; the answer itself isn't on file here). It was asked because no
 page we found says that the data may be used or published again, and none says it may not. CDOT's exact words on
 its [Crash Data page](https://www.codot.gov/safety/traffic-safety/data-analysis/crash-data) (read in December 2026):
 
@@ -86,7 +86,7 @@ The files for 2007-2020 and for 2021-2026 have other columns and other words. Th
 ## Map points
 Only city streets and county roads miss them, and not evenly. In 2009-2011 about 58% of Denver's crashes and half of those in Adams, Boulder and Pueblo counties had none. In 2021 it was 42% in
 El Paso County (Colorado Springs) and 45% in Boulder and Pueblo. Hexagons would make those places look safe, so the site colors whole towns when under 80% of the chosen years' crashes have a point
-(decision 134). Every crash names its county, and inside a town its city.
+(decision 142). Every crash names its county, and inside a town its city.
 
 At intersections it's worse: 70.1% have a point in 2021, 79.1% in 2022 (55% in El Paso County), 90.8% in 2023 (77% in Douglas County), and 97.5% or more since 2024. So the hot spots start in 2024.
 
